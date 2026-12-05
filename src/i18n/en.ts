@@ -9,9 +9,50 @@ export const en = {
   "page.leaderboard": "Leaderboard",
   "page.log": "Log",
   "page.admin": "Admin",
-  "page.placeholder": "This page arrives in a later step.",
 
   "money.amount": "{amount} {currency}",
+
+  "member.lifetimeEarned": "Lifetime earned",
+
+  "leaderboard.period": "Period",
+  "leaderboard.period.all": "All time",
+  "leaderboard.period.month": "This month",
+  "leaderboard.period.week": "This week",
+  "leaderboard.rank": "Rank",
+  "leaderboard.member": "Member",
+  "leaderboard.empty": "No players yet.",
+
+  "log.member": "Member",
+  "log.type": "Type",
+  "log.everyone": "Everyone",
+  "log.allTypes": "All types",
+  "log.empty": "No entries yet.",
+
+  "admin.catalog": "Catalog",
+  "admin.members": "Members",
+  "admin.settings": "Settings",
+
+  "catalog.archived": "Archived",
+  "catalog.archive": "Archive",
+  "catalog.restore": "Restore",
+  "catalog.delete": "Delete category",
+  "catalog.deleteHint": "Only an empty category can be deleted.",
+  "catalog.new.categories": "New category",
+  "catalog.new.deeds": "New Deed",
+  "catalog.new.rewards": "New Reward",
+  "catalog.edit.categories": "Edit category",
+  "catalog.edit.deeds": "Edit Deed",
+  "catalog.edit.rewards": "Edit Reward",
+
+  "members.new": "New member",
+  "members.edit": "Edit",
+
+  "groupMenu.rename": "Rename group",
+  "groupMenu.save": "Save",
+  "groupMenu.delete": "Delete group",
+  "groupMenu.deleteTitle": "Delete {name}?",
+  "groupMenu.deleteDescription": "This removes the group's catalog, ledger and members from this device. It can't be undone.",
+  "groupMenu.cancel": "Cancel",
 
   "earn.balance": "Balance",
   "earn.available": "Available",
@@ -70,6 +111,7 @@ export const en = {
 
   "header.group": "Group",
   "header.newGroup": "New group",
+  "header.groupMenu": "Group actions",
   "header.profile": "Profile",
 
   "firstRun.title": "Create a group",

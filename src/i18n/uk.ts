@@ -12,9 +12,50 @@ export const uk: Translation<typeof en, "uk"> = {
   "page.leaderboard": "Рейтинг",
   "page.log": "Журнал",
   "page.admin": "Адмін",
-  "page.placeholder": "Ця сторінка з'явиться на одному з наступних кроків.",
 
   "money.amount": "{amount} {currency}",
+
+  "member.lifetimeEarned": "Зароблено за весь час",
+
+  "leaderboard.period": "Період",
+  "leaderboard.period.all": "За весь час",
+  "leaderboard.period.month": "Цього місяця",
+  "leaderboard.period.week": "Цього тижня",
+  "leaderboard.rank": "Місце",
+  "leaderboard.member": "Учасник",
+  "leaderboard.empty": "Гравців ще немає.",
+
+  "log.member": "Учасник",
+  "log.type": "Тип",
+  "log.everyone": "Усі",
+  "log.allTypes": "Усі типи",
+  "log.empty": "Записів ще немає.",
+
+  "admin.catalog": "Каталог",
+  "admin.members": "Учасники",
+  "admin.settings": "Налаштування",
+
+  "catalog.archived": "Архів",
+  "catalog.archive": "В архів",
+  "catalog.restore": "Відновити",
+  "catalog.delete": "Видалити категорію",
+  "catalog.deleteHint": "Видалити можна лише порожню категорію.",
+  "catalog.new.categories": "Нова категорія",
+  "catalog.new.deeds": "Нова Справа",
+  "catalog.new.rewards": "Нова Нагорода",
+  "catalog.edit.categories": "Редагувати категорію",
+  "catalog.edit.deeds": "Редагувати Справу",
+  "catalog.edit.rewards": "Редагувати Нагороду",
+
+  "members.new": "Новий учасник",
+  "members.edit": "Змінити",
+
+  "groupMenu.rename": "Перейменувати групу",
+  "groupMenu.save": "Зберегти",
+  "groupMenu.delete": "Видалити групу",
+  "groupMenu.deleteTitle": "Видалити «{name}»?",
+  "groupMenu.deleteDescription": "Це видалить каталог, журнал і учасників групи з цього пристрою. Скасувати не можна.",
+  "groupMenu.cancel": "Скасувати",
 
   "earn.balance": "Баланс",
   "earn.available": "Доступно",
@@ -75,6 +116,7 @@ export const uk: Translation<typeof en, "uk"> = {
 
   "header.group": "Група",
   "header.newGroup": "Нова група",
+  "header.groupMenu": "Дії з групою",
   "header.profile": "Профіль",
 
   "firstRun.title": "Створити групу",

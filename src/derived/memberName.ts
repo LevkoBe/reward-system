@@ -1,6 +1,9 @@
 import type { Member, Profile } from "../data/data";
 
+export function profileOf(memberId: string, profiles: readonly Profile[]): Profile | undefined {
+  return profiles.find((profile) => profile.memberId === memberId);
+}
+
 export function memberName(member: Member, profiles: readonly Profile[]): string {
-  const displayName = profiles.find((profile) => profile.memberId === member.id)?.displayName;
-  return displayName || member.name;
+  return profileOf(member.id, profiles)?.displayName || member.name;
 }

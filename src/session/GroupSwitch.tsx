@@ -1,16 +1,30 @@
-import { Plus } from "lucide-react";
-import { Button, Icon, Select } from "@levkobe/c7one-dev";
+import { useState } from "react";
+import { EllipsisVertical, Pencil, Plus, Trash2 } from "lucide-react";
+import { Button, DropdownMenu, Icon, Select } from "@levkobe/c7one-dev";
 import { useI18n } from "../i18n/i18n";
+import { DeleteGroupDialog } from "./DeleteGroupDialog";
+import { RenameGroupDialog } from "./RenameGroupDialog";
 import { useStartNewGroup } from "./sessionContext";
 import { useGroups } from "./useGroups";
 
+type GroupDialog = "rename" | "delete";
+
 export function GroupSwitch() {
   const { t } = useI18n();
-  const { groups, currentGroup, openGroup } = useGroups();
+  const { groups, currentGroup, openGroup, removeGroup } = useGroups();
   const startNewGroup = useStartNewGroup();
+  const [openDialog, setOpenDialog] = useState<GroupDialog>();
+  const closeDialog = () => setOpenDialog(undefined);
   const groupItems = [...groups]
     .sort((first, second) => first.name.localeCompare(second.name))
     .map((group) => ({ value: group.id, label: group.name }));
+  const groupNameIn = (dialog: GroupDialog) => (openDialog === dialog ? currentGroup?.name : undefined);
+
+  const deleteCurrentGroup = () => {
+    if (currentGroup) removeGroup(currentGroup);
+    closeDialog();
+  };
+
   return (
     <>
       <Select
@@ -20,9 +34,20 @@ export function GroupSwitch() {
         onSelect={openGroup}
         width="32-"
       />
-      <Button variant="ghost" size="sm" title={t("header.newGroup")} aria-label={t("header.newGroup")} onClick={startNewGroup}>
-        <Icon icon={Plus} />
-      </Button>
+      <DropdownMenu
+        trigger={
+          <Button variant="ghost" size="sm" title={t("header.groupMenu")} aria-label={t("header.groupMenu")}>
+            <Icon icon={EllipsisVertical} />
+          </Button>
+        }
+        items={[
+          { label: t("header.newGroup"), icon: Plus, onSelect: startNewGroup },
+          { label: t("groupMenu.rename"), icon: Pencil, onSelect: () => setOpenDialog("rename") },
+          { label: t("groupMenu.delete"), icon: Trash2, tone: "error", onSelect: () => setOpenDialog("delete") },
+        ]}
+      />
+      <RenameGroupDialog groupName={groupNameIn("rename")} onClose={closeDialog} />
+      <DeleteGroupDialog groupName={groupNameIn("delete")} onConfirmed={deleteCurrentGroup} onClose={closeDialog} />
     </>
   );
 }

@@ -4,6 +4,7 @@ import { useRows, type Member } from "../data/data";
 import { memberName } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import { AdminPinPrompt } from "./AdminPinPrompt";
+import { MemberAvatar } from "./MemberAvatar";
 import { useCurrentMember } from "./useCurrentMember";
 import { useGroups } from "./useGroups";
 
@@ -34,7 +35,11 @@ export function ProfileSwitch() {
     <>
       <Select
         aria-label={t("header.profile")}
-        items={members.map((member) => ({ value: member.id, label: memberName(member, profiles) }))}
+        items={members.map((member) => ({
+          value: member.id,
+          label: memberName(member, profiles),
+          icon: <MemberAvatar member={member} />,
+        }))}
         value={currentMember?.id}
         onSelect={requestSwitch}
         width="32-"
