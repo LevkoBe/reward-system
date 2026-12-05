@@ -9,4 +9,18 @@ export {
   RecordTable,
 } from "./groupData";
 export { GroupDataProvider } from "./GroupDataProvider";
-export type { TableName, RowIn, NewRowIn, Member, Profile, Settings } from "./rows";
+export type {
+  TableName,
+  RowIn,
+  NewRowIn,
+  Member,
+  Profile,
+  Settings,
+  Category,
+  Deed,
+  Claim,
+  Review,
+  LedgerEntry,
+  Reward,
+  Order,
+} from "./rows";

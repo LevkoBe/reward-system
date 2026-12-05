@@ -1,0 +1,74 @@
+import type { LedgerEntry, Order, Reward, Review } from "../data/data";
+import { balance } from "./balance";
+import { RequestLog } from "./RequestLog";
+import { latestByAt, sum } from "./rowMath";
+
+export type OrderState = "cart" | "placed" | "approved" | "rejected" | "delivered";
+
+export interface RewardMetrics {
+  value: number;
+  pending: number;
+}
+
+const reservingStates: ReadonlySet<OrderState> = new Set(["placed", "approved"]);
+const pendingStates: ReadonlySet<OrderState> = new Set(["cart", "placed", "approved"]);
+
+export class SpendRecords {
+  private readonly requests: RequestLog;
+
+  constructor(
+    readonly orders: readonly Order[],
+    readonly ledger: readonly LedgerEntry[],
+    reviews: readonly Review[],
+    private readonly costOf: (rewardId: string) => number,
+  ) {
+    this.requests = new RequestLog(ledger, reviews);
+  }
+
+  orderState(order: Order): OrderState {
+    if (!order.placed) return "cart";
+    if (this.requests.hasEntry(order.id)) return "delivered";
+    const verdict = this.requests.latestReview(order.id)?.verdict;
+    return verdict === "approved" || verdict === "rejected" ? verdict : "placed";
+  }
+
+  unitsInStates(states: ReadonlySet<OrderState>, memberId?: string): Order[] {
+    return this.orders.filter(
+      (order) => states.has(this.orderState(order)) && (memberId === undefined || order.memberId === memberId),
+    );
+  }
+
+  cartUnits(memberId: string): Order[] {
+    return this.unitsInStates(new Set(["cart"]), memberId);
+  }
+
+  newestCartUnit(memberId: string, rewardId: string): Order | undefined {
+    return latestByAt(this.cartUnits(memberId).filter((order) => order.rewardId === rewardId));
+  }
+
+  cartTotal(memberId: string): number {
+    return this.costOfUnits(this.cartUnits(memberId));
+  }
+
+  reserved(memberId: string): number {
+    return this.costOfUnits(this.unitsInStates(reservingStates, memberId));
+  }
+
+  available(memberId: string): number {
+    return balance(memberId, this.ledger) - this.reserved(memberId);
+  }
+
+  rewardMetrics(reward: Reward, memberId: string): RewardMetrics {
+    const units = this.orders.filter((order) => order.memberId === memberId && order.rewardId === reward.id);
+    const delivered = units.filter((order) => this.orderState(order) === "delivered");
+    const waiting = units.filter((order) => pendingStates.has(this.orderState(order)));
+    return {
+      value: -sum(delivered.flatMap((order) => this.requests.entriesOf(order.id)).map((entry) => entry.amount)),
+      pending: waiting.length * reward.cost,
+    };
+  }
+
+  private costOfUnits(units: readonly Order[]): number {
+    return sum(units.map((order) => this.costOf(order.rewardId)));
+  }
+}

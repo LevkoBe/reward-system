@@ -1,0 +1,96 @@
+import { describe, expect, it } from "vitest";
+import { balance } from "../../derived/derived";
+import { claim, justify, review } from "../commands";
+import { deedRow, memoryGroup, nextTime } from "./memoryGroup";
+
+const ann = "ann";
+const bob = "bob";
+
+function pendingOf(group: ReturnType<typeof memoryGroup>, deed: ReturnType<typeof deedRow>, memberId = ann) {
+  return group.records().deedMetrics(deed, memberId).pending;
+}
+
+describe("claim — a step cancels the opposite pending unit before adding one", () => {
+  it("+1 then −1 leaves nothing pending", () => {
+    const group = memoryGroup();
+    const deed = deedRow();
+    claim(group.tables, group.records(), ann, deed, 1, nextTime());
+    claim(group.tables, group.records(), ann, deed, -1, nextTime());
+    expect(group.claims).toHaveLength(0);
+    expect(pendingOf(group, deed)).toBe(0);
+  });
+
+  it("−1 then +1 leaves nothing pending", () => {
+    const group = memoryGroup();
+    const deed = deedRow();
+    claim(group.tables, group.records(), ann, deed, -1, nextTime());
+    claim(group.tables, group.records(), ann, deed, 1, nextTime());
+    expect(group.claims).toHaveLength(0);
+  });
+
+  it("three +1 and one −1 leave two units pending, in Belevons", () => {
+    const group = memoryGroup();
+    const deed = deedRow({ bills: 3 });
+    for (let step = 0; step < 3; step++) claim(group.tables, group.records(), ann, deed, 1, nextTime());
+    claim(group.tables, group.records(), ann, deed, -1, nextTime());
+    expect(pendingOf(group, deed)).toBe(6);
+  });
+
+  it("−1 cancels only this member's units", () => {
+    const group = memoryGroup();
+    const deed = deedRow();
+    claim(group.tables, group.records(), bob, deed, 1, nextTime());
+    claim(group.tables, group.records(), ann, deed, -1, nextTime());
+    expect(pendingOf(group, deed, bob)).toBe(deed.bills);
+    expect(pendingOf(group, deed, ann)).toBe(-deed.bills);
+  });
+
+  it("−1 with nothing pending records a negative unit, and approving it lowers the balance", () => {
+    const group = memoryGroup();
+    const deed = deedRow({ bills: 4 });
+    claim(group.tables, group.records(), ann, deed, 1, nextTime());
+    review(group.tables, group.claims[0], deed, "approved", undefined, nextTime());
+    claim(group.tables, group.records(), ann, deed, -1, nextTime());
+    expect(group.claims[1].sign).toBe(-1);
+    review(group.tables, group.claims[1], deed, "approved", undefined, nextTime());
+    expect(balance(ann, group.ledger)).toBe(0);
+    expect(group.records().deedMetrics(deed, ann)).toMatchObject({ value: 0, pending: 0, completions: 0 });
+  });
+});
+
+describe("review", () => {
+  it("a questioned unit still counts as pending, and approving it moves it to the ledger", () => {
+    const group = memoryGroup();
+    const deed = deedRow({ bills: 5 });
+    claim(group.tables, group.records(), ann, deed, 1, nextTime());
+    const [unit] = group.claims;
+    review(group.tables, unit, deed, "questioned", "Really?", nextTime());
+    expect(group.records().requestState(unit.id)).toBe("questioned");
+    expect(pendingOf(group, deed)).toBe(5);
+
+    justify(group.tables, unit, "I did it twice");
+    review(group.tables, group.claims[0], deed, "approved", undefined, nextTime());
+    expect(group.records().requestState(unit.id)).toBe("approved");
+    expect(pendingOf(group, deed)).toBe(0);
+    expect(group.ledger).toMatchObject([{ memberId: ann, type: "earn", amount: 5, requestId: unit.id }]);
+    expect(group.claims[0].note).toBe("I did it twice");
+  });
+
+  it("a rejected unit leaves pending and never reaches the ledger", () => {
+    const group = memoryGroup();
+    const deed = deedRow();
+    claim(group.tables, group.records(), ann, deed, 1, nextTime());
+    review(group.tables, group.claims[0], deed, "rejected", undefined, nextTime());
+    expect(pendingOf(group, deed)).toBe(0);
+    expect(group.ledger).toHaveLength(0);
+  });
+
+  it("a −1 step doesn't cancel a questioned unit", () => {
+    const group = memoryGroup();
+    const deed = deedRow();
+    claim(group.tables, group.records(), ann, deed, 1, nextTime());
+    review(group.tables, group.claims[0], deed, "questioned", undefined, nextTime());
+    claim(group.tables, group.records(), ann, deed, -1, nextTime());
+    expect(group.claims.map((unit) => unit.sign)).toEqual([1, -1]);
+  });
+});

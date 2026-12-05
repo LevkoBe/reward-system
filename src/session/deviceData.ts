@@ -8,7 +8,7 @@ const deviceSchema = defineSchema({
       name: field.text(),
       kind: field.choice(groupKinds),
       storageKey: field.text(),
-      openedAt: field.date(),
+      openedAt: field.datetime(),
       currentMemberId: field.text().optional(),
     },
     { labelField: "name" },
