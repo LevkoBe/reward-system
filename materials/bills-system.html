@@ -1,0 +1,987 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Bills System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#15120d;
+    --panel:#211b13;
+    --panel-2:#2a2318;
+    --line:#4a3f2a;
+    --gold:#c9a24b;
+    --gold-bright:#e8c874;
+    --cream:#ece4d3;
+    --muted:#a89a7c;
+    --earn:#6a9a5c;
+    --spend:#b05b42;
+    --radius:2px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:
+      radial-gradient(ellipse at top, #241d13 0%, var(--bg) 60%);
+    color:var(--cream);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,.display{
+    font-family:'Cinzel',serif;
+    letter-spacing:.04em;
+    color:var(--gold-bright);
+    margin:0;
+  }
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  a{color:var(--gold-bright);}
+
+  /* ---- hero banknote ---- */
+  .hero-wrap{padding:40px 20px 20px;display:flex;justify-content:center;}
+  .banknote{
+    width:100%;
+    max-width:720px;
+    border:3px double var(--gold);
+    padding:22px 28px;
+    background:linear-gradient(160deg, #2a2318 0%, #1c170f 100%);
+    box-shadow:0 0 0 1px rgba(201,162,75,.15), 0 30px 60px -30px rgba(0,0,0,.8);
+    position:relative;
+  }
+  .banknote::before,.banknote::after{
+    content:"✺";
+    position:absolute;
+    top:10px;
+    color:var(--gold);
+    opacity:.6;
+    font-size:18px;
+  }
+  .banknote::before{left:12px;}
+  .banknote::after{right:12px;}
+  .note-row{display:flex;justify-content:space-between;align-items:flex-start;}
+  .note-corner{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:13px;
+    color:var(--muted);
+    letter-spacing:.08em;
+  }
+  .note-title{
+    text-align:center;
+    font-size:clamp(30px,6vw,46px);
+    line-height:1;
+    margin:10px 0 4px;
+  }
+  .note-sub{
+    text-align:center;
+    color:var(--muted);
+    font-size:12px;
+    letter-spacing:.25em;
+    text-transform:uppercase;
+    margin-bottom:14px;
+  }
+  .note-serial{
+    text-align:center;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:var(--gold);
+    letter-spacing:.15em;
+    border-top:1px solid var(--line);
+    padding-top:10px;
+    margin-top:6px;
+  }
+
+  /* ---- tabs ---- */
+  .tabbar{
+    display:flex;
+    justify-content:center;
+    gap:6px;
+    margin:22px auto 0;
+    padding:0 16px;
+    max-width:1000px;
+  }
+  .tab-btn{
+    font-family:'Cinzel',serif;
+    background:var(--panel);
+    color:var(--muted);
+    border:1px solid var(--line);
+    border-bottom:none;
+    padding:10px 22px;
+    cursor:pointer;
+    font-size:14px;
+    letter-spacing:.08em;
+    border-radius:var(--radius) var(--radius) 0 0;
+  }
+  .tab-btn.active{
+    color:var(--gold-bright);
+    background:var(--panel-2);
+    border-color:var(--gold);
+  }
+  main{
+    max-width:1000px;
+    margin:0 auto;
+    padding:0 16px 60px;
+  }
+  .page{
+    border:1px solid var(--gold);
+    background:var(--panel-2);
+    padding:26px;
+  }
+  .page[hidden]{display:none;}
+
+  section.block{margin-bottom:34px;}
+  section.block:last-child{margin-bottom:0;}
+  .block h2{font-size:20px;margin-bottom:4px;}
+  .block .lede{color:var(--muted);font-size:13px;margin-bottom:14px;}
+
+  /* filters */
+  .filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;}
+  .chip{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    padding:5px 10px;
+    border:1px solid var(--line);
+    background:var(--panel);
+    color:var(--muted);
+    cursor:pointer;
+    border-radius:12px;
+  }
+  .chip.active{border-color:var(--gold);color:var(--gold-bright);}
+  input[type=text],input[type=number],select{
+    background:var(--panel);
+    border:1px solid var(--line);
+    color:var(--cream);
+    padding:8px 10px;
+    font-family:'Inter',sans-serif;
+    font-size:13px;
+    border-radius:var(--radius);
+    width:100%;
+  }
+  input:focus,select:focus,button:focus{outline:2px solid var(--gold);outline-offset:1px;}
+
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th{
+    text-align:left;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:.06em;
+    color:var(--gold);
+    border-bottom:1px solid var(--gold);
+    padding:8px 10px;
+  }
+  td{padding:8px 10px;border-bottom:1px solid var(--line);color:var(--cream);}
+  tr:hover td{background:rgba(201,162,75,.06);}
+  .num{font-family:'IBM Plex Mono',monospace;color:var(--gold-bright);white-space:nowrap;}
+  .cat-tag{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10px;
+    color:var(--muted);
+    border:1px solid var(--line);
+    padding:2px 6px;
+    border-radius:10px;
+  }
+  .del-cell{width:28px;text-align:center;}
+
+  /* tracker */
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+  @media (max-width:720px){.grid2{grid-template-columns:1fr;} .add-form-grid{grid-template-columns:1fr !important;}}
+  .card{
+    border:1px solid var(--line);
+    background:var(--panel);
+    padding:16px;
+  }
+  .card h3{font-size:15px;margin-bottom:10px;}
+  .player-card{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    border:1px solid var(--line);
+    padding:10px 12px;
+    margin-bottom:8px;
+  }
+  .player-card .name{font-weight:600;}
+  .player-card .stats{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--muted);text-align:right;}
+  .player-card .stats b{color:var(--gold-bright);}
+  .row-inline{display:flex;gap:8px;flex-wrap:wrap;}
+  .row-inline > *{flex:1;min-width:140px;}
+  button.primary{
+    font-family:'Cinzel',serif;
+    background:var(--gold);
+    color:#1a1509;
+    border:none;
+    padding:9px 16px;
+    cursor:pointer;
+    font-size:13px;
+    letter-spacing:.05em;
+  }
+  button.primary:hover{background:var(--gold-bright);}
+  button.ghost{
+    background:none;
+    border:1px solid var(--line);
+    color:var(--muted);
+    padding:5px 9px;
+    cursor:pointer;
+    font-size:11px;
+    font-family:'IBM Plex Mono',monospace;
+  }
+  button.ghost:hover{border-color:var(--spend);color:var(--spend);}
+  button.del-btn{
+    background:none;border:none;color:var(--muted);cursor:pointer;font-size:13px;
+  }
+  button.del-btn:hover{color:var(--spend);}
+  label{display:block;font-size:11px;color:var(--muted);margin-bottom:4px;font-family:'IBM Plex Mono',monospace;text-transform:uppercase;letter-spacing:.05em;}
+  .field{margin-bottom:10px;}
+  .ledger-entry{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:8px 0;
+    border-bottom:1px solid var(--line);
+    font-size:13px;
+  }
+  .ledger-entry:last-child{border-bottom:none;}
+  .ledger-entry .who{color:var(--gold-bright);font-weight:600;}
+  .ledger-entry .amt.earn{color:var(--earn);}
+  .ledger-entry .amt.spend{color:var(--spend);}
+  .empty{color:var(--muted);font-size:13px;font-style:italic;padding:10px 0;}
+  .leaderboard-row{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);}
+  .leaderboard-row:last-child{border-bottom:none;}
+  .rank{font-family:'Cinzel',serif;color:var(--gold);width:22px;}
+  .achv-list{max-height:220px;overflow-y:auto;}
+  .achv-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:12.5px;}
+  .achv-row .req{color:var(--muted);flex:1;padding-right:10px;}
+  .note{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5;}
+
+  /* add-new forms */
+  details.add-block{margin-bottom:14px;border:1px solid var(--line);}
+  details.add-block > summary{
+    cursor:pointer;
+    padding:9px 12px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:.06em;
+    color:var(--gold-bright);
+    text-transform:uppercase;
+    background:var(--panel);
+  }
+  .add-form-body{padding:14px;background:var(--panel);border-top:1px solid var(--line);}
+  .add-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;}
+  footer{text-align:center;color:var(--muted);font-size:11px;padding:30px 16px;font-family:'IBM Plex Mono',monospace;}
+</style>
+</head>
+<body>
+
+<div class="hero-wrap">
+  <div class="banknote">
+    <div class="note-row">
+      <span class="note-corner">10</span>
+      <span class="note-corner">10</span>
+    </div>
+    <div class="note-title">BILLS</div>
+    <div class="note-sub">Family Currency &middot; Earned by Deed, Spent by Choice</div>
+    <div class="note-serial">1 BILL ≈ 1 UAH &nbsp;·&nbsp; NO CASH-OUT &nbsp;·&nbsp; EDIT THE RULES ANYTIME</div>
+  </div>
+</div>
+
+<div class="tabbar">
+  <button class="tab-btn active" data-tab="framework">Framework</button>
+  <button class="tab-btn" data-tab="tracker">Tracker</button>
+</div>
+
+<main>
+  <!-- ============ FRAMEWORK PAGE ============ -->
+  <div class="page" id="page-framework">
+
+    <section class="block">
+      <h2>💰 Deeds — how Bills are earned</h2>
+      <div class="lede">Every earnable action. Filter by category, or add/remove your own.</div>
+
+      <details class="add-block">
+        <summary>+ Add a new Deed</summary>
+        <div class="add-form-body">
+          <div class="add-form-grid">
+            <div class="field"><label>Name</label><input type="text" id="nd-name"></div>
+            <div class="field"><label>Category</label><input type="text" id="nd-cat" placeholder="e.g. Chores"></div>
+            <div class="field"><label>Base Bills (display text)</label><input type="text" id="nd-display" placeholder="e.g. 50 or 30–75"></div>
+            <div class="field"><label>Suggested amount (number)</label><input type="number" id="nd-suggested"></div>
+            <div class="field"><label>Recurring</label><input type="text" id="nd-rec" placeholder="Daily / Weekly / —"></div>
+            <div class="field"><label>Linked Achievement</label><input type="text" id="nd-achv" placeholder="optional"></div>
+          </div>
+          <button class="primary" id="nd-add-btn">Add Deed</button>
+        </div>
+      </details>
+
+      <div class="filters" id="deed-filters"></div>
+      <table>
+        <thead><tr><th>Deed</th><th>Category</th><th>Base Bills</th><th>Recurring</th><th>Linked Achievement</th><th class="del-cell"></th></tr></thead>
+        <tbody id="deed-rows"></tbody>
+      </table>
+    </section>
+
+    <section class="block">
+      <h2>🔄 Player Transactions</h2>
+      <div class="lede">Bills moving directly between people — not through the earn/spend system.</div>
+
+      <details class="add-block">
+        <summary>+ Add a new Transaction type</summary>
+        <div class="add-form-body">
+          <div class="add-form-grid">
+            <div class="field"><label>Type</label><input type="text" id="nt-type"></div>
+            <div class="field"><label>Mechanic</label><input type="text" id="nt-mech"></div>
+          </div>
+          <div class="field"><label>Notes</label><input type="text" id="nt-notes"></div>
+          <button class="primary" id="nt-add-btn">Add Transaction Type</button>
+        </div>
+      </details>
+
+      <table>
+        <thead><tr><th>Type</th><th>Mechanic</th><th>Notes</th><th class="del-cell"></th></tr></thead>
+        <tbody id="txn-rows"></tbody>
+      </table>
+    </section>
+
+    <section class="block">
+      <h2>🎁 Rewards — how Bills are spent</h2>
+      <div class="lede">1 Bill ≈ 1 UAH, so Cost and Price Cap read the same. Filter by category, or add/remove your own.</div>
+
+      <details class="add-block">
+        <summary>+ Add a new Reward</summary>
+        <div class="add-form-body">
+          <div class="add-form-grid">
+            <div class="field"><label>Name</label><input type="text" id="nr-name"></div>
+            <div class="field"><label>Category</label><input type="text" id="nr-cat" placeholder="e.g. Treats"></div>
+            <div class="field"><label>Cost (display text)</label><input type="text" id="nr-display" placeholder="e.g. 300"></div>
+            <div class="field"><label>Suggested amount (number)</label><input type="number" id="nr-suggested"></div>
+            <div class="field"><label>Price Cap (UAH text)</label><input type="text" id="nr-cap"></div>
+            <div class="field"><label>Requirement</label><input type="text" id="nr-req" placeholder="optional"></div>
+          </div>
+          <button class="primary" id="nr-add-btn">Add Reward</button>
+        </div>
+      </details>
+
+      <div class="filters" id="reward-filters"></div>
+      <table>
+        <thead><tr><th>Reward</th><th>Category</th><th>Cost (Bills)</th><th>Price Cap</th><th>Requirement</th><th class="del-cell"></th></tr></thead>
+        <tbody id="reward-rows"></tbody>
+      </table>
+    </section>
+
+    <section class="block">
+      <h2>🏆 Achievements</h2>
+      <div class="lede">Generic on purpose — each one fires off multiple different Deeds.</div>
+
+      <details class="add-block">
+        <summary>+ Add a new Achievement</summary>
+        <div class="add-form-body">
+          <div class="add-form-grid">
+            <div class="field"><label>Name</label><input type="text" id="na-name"></div>
+            <div class="field"><label>Bonus Bills</label><input type="number" id="na-bonus"></div>
+          </div>
+          <div class="field"><label>Requirement</label><input type="text" id="na-req"></div>
+          <button class="primary" id="na-add-btn">Add Achievement</button>
+        </div>
+      </details>
+
+      <input type="text" id="achv-search" placeholder="Search achievements…" style="width:100%;margin-bottom:12px;">
+      <table>
+        <thead><tr><th>Achievement</th><th>Requirement</th><th>Bonus Bills</th><th class="del-cell"></th></tr></thead>
+        <tbody id="achv-rows"></tbody>
+      </table>
+    </section>
+  </div>
+
+  <!-- ============ TRACKER PAGE ============ -->
+  <div class="page" id="page-tracker" hidden>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>Players</h3>
+        <div id="player-list"></div>
+        <div class="row-inline" style="margin-top:10px;">
+          <input type="text" id="new-player-name" placeholder="New player name">
+          <button class="primary" id="add-player-btn">Add player</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Leaderboard <span style="color:var(--muted);font-weight:400;font-size:11px;">(by Lifetime Earned)</span></h3>
+        <div id="leaderboard-list"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:20px;">
+      <h3>Log an entry</h3>
+      <div class="field">
+        <label>Entry type</label>
+        <select id="log-type">
+          <option value="deed">Deed (earn)</option>
+          <option value="reward">Reward (spend)</option>
+          <option value="transfer">Player Transaction (transfer)</option>
+        </select>
+      </div>
+
+      <div id="log-deed-fields" class="log-fields">
+        <div class="row-inline">
+          <div class="field"><label>Player</label><select id="deed-player"></select></div>
+          <div class="field"><label>Deed</label><select id="deed-select"></select></div>
+        </div>
+        <div class="row-inline">
+          <div class="field"><label>Amount (Bills)</label><input type="number" id="deed-amount"></div>
+          <div class="field"><label>Note (optional)</label><input type="text" id="deed-note"></div>
+        </div>
+      </div>
+
+      <div id="log-reward-fields" class="log-fields" style="display:none;">
+        <div class="row-inline">
+          <div class="field"><label>Player</label><select id="reward-player"></select></div>
+          <div class="field"><label>Reward</label><select id="reward-select"></select></div>
+        </div>
+        <div class="row-inline">
+          <div class="field"><label>Cost (Bills)</label><input type="number" id="reward-amount"></div>
+          <div class="field"><label>Note (optional)</label><input type="text" id="reward-note"></div>
+        </div>
+      </div>
+
+      <div id="log-transfer-fields" class="log-fields" style="display:none;">
+        <div class="row-inline">
+          <div class="field"><label>From (pays)</label><select id="transfer-from"></select></div>
+          <div class="field"><label>To (receives)</label><select id="transfer-to"></select></div>
+        </div>
+        <div class="row-inline">
+          <div class="field"><label>Type</label><select id="transfer-type"></select></div>
+          <div class="field"><label>Amount (Bills)</label><input type="number" id="transfer-amount"></div>
+        </div>
+        <div class="field"><label>Note (optional)</label><input type="text" id="transfer-note"></div>
+      </div>
+
+      <button class="primary" id="submit-log-btn">Add to ledger</button>
+      <div class="note" id="log-message"></div>
+    </div>
+
+    <div class="grid2" style="margin-top:20px;">
+      <div class="card">
+        <h3>Grant an achievement</h3>
+        <div class="field"><label>Player</label><select id="achv-player"></select></div>
+        <div class="achv-list" id="achv-grant-list"></div>
+      </div>
+
+      <div class="card">
+        <h3>Ledger</h3>
+        <div id="ledger-list"></div>
+      </div>
+    </div>
+
+    <div class="note" style="margin-top:16px;text-align:center;">
+      Data — players, ledger, and any custom Deeds/Rewards/Achievements you add — is stored per-family inside this artifact. If opened outside Claude.ai it falls back to this-session-only memory.
+      <br><button class="ghost" id="reset-btn" style="margin-top:8px;">Reset all tracker data</button>
+      <button class="ghost" id="reset-framework-btn" style="margin-top:8px;">Reset Deeds/Rewards/Achievements to defaults</button>
+    </div>
+  </div>
+</main>
+
+<footer>THE BILLS SYSTEM &middot; 1 Bill ≈ 1 UAH &middot; tune the economy, not the trust</footer>
+
+<script>
+/* ================= DEFAULT FRAMEWORK DATA ================= */
+const DEEDS_DEFAULT = [
+  {id:"d1",name:"Complete assigned chore", cat:"Chores", display:"30–75 (scale by effort)", suggested:50, rec:"Daily", achv:"Duty Fulfilled"},
+  {id:"d2",name:"Do a chore nobody assigned (self-started)", cat:"Chores", display:"+30 bonus on top of base", suggested:30, rec:"—", achv:"Reliable Helper"},
+  {id:"d3",name:"Complete an assigned quest", cat:"Quests", display:"150–450 (scale by difficulty)", suggested:250, rec:"—", achv:"Mission Accomplished"},
+  {id:"d4",name:"Win an active game/challenge", cat:"Challenges", display:"75–225", suggested:120, rec:"—", achv:"Victor"},
+  {id:"d5",name:"Teach a skill to someone else", cat:"Teaching", display:"75", suggested:75, rec:"—", achv:"Student of Wisdom"},
+  {id:"d6",name:"Learn a new skill", cat:"Teaching", display:"75", suggested:75, rec:"—", achv:"Learner"},
+  {id:"d7",name:"Exercise session completed", cat:"Habit", display:"30", suggested:30, rec:"Daily", achv:"—"},
+  {id:"d8",name:"Homework done before being asked twice", cat:"Milestone", display:"30", suggested:30, rec:"Daily", achv:"Task Complete"},
+  {id:"d9",name:"3-day streak on any tracked habit", cat:"Milestone", display:"+45 bonus", suggested:45, rec:"Weekly check", achv:"Streak Keeper"},
+  {id:"d10",name:"7-day streak on any tracked habit", cat:"Milestone", display:"+120 bonus", suggested:120, rec:"Weekly check", achv:"Unbroken"},
+  {id:"d11",name:"30-day streak on any tracked habit", cat:"Milestone", display:"+375 bonus", suggested:375, rec:"Monthly check", achv:"Iron Will"},
+  {id:"d12",name:"Grade/skill level brought back up after focused effort", cat:"Milestone", display:"150", suggested:150, rec:"—", achv:"Rising Talent"},
+  {id:"d13",name:"Early rising, 5 days straight", cat:"Habit", display:"+75 bonus", suggested:75, rec:"Weekly check", achv:"Streak Keeper"},
+  {id:"d14",name:"Teeth AM+PM, 2 weeks no gaps", cat:"Habit", display:"+150 bonus", suggested:150, rec:"Bi-weekly check", achv:"Steadfast"},
+  {id:"d15",name:"Handled frustration without a meltdown", cat:"Self-Dev", display:"45", suggested:45, rec:"—", achv:"Determined"},
+  {id:"d16",name:"Finished something they were scared to try", cat:"Challenge", display:"225", suggested:225, rec:"—", achv:"Fearless"},
+  {id:"d17",name:"Finished a big project start-to-finish", cat:"Milestone", display:"225", suggested:225, rec:"—", achv:"Mountain Climber"},
+  {id:"d18",name:"Did the thing they kept avoiding", cat:"Challenge", display:"150", suggested:150, rec:"—", achv:"Adventurer"},
+  {id:"d19",name:"Retried after failing", cat:"Habit", display:"75", suggested:75, rec:"—", achv:"Never Back Down"},
+  {id:"d20",name:"Resolved a conflict without adult intervention", cat:"Self-Dev", display:"120", suggested:120, rec:"—", achv:"Pathfinder"},
+  {id:"d21",name:"Owned a mistake, apologized unprompted", cat:"Self-Dev", display:"75", suggested:75, rec:"—", achv:"Hero"},
+  {id:"d22",name:"Habit maintained a full month", cat:"Habit", display:"+300 bonus", suggested:300, rec:"Monthly check", achv:"Iron Will"},
+];
+
+const TRANSACTIONS_DEFAULT = [
+  {id:"t1",type:"Gambling", mech:"Stake agreed before playing — no upper limit, it's a closed system, Bills just move from loser to winner.", notes:"Log as one transfer entry."},
+  {id:"t2",type:"Favor / Trade", mech:"Price negotiated freely between the two players.", notes:"e.g. \"I'll do your dish duty for 30 Bills\""},
+  {id:"t3",type:"NPC Deal", mech:"A parent (or other non-kid player) stakes Bills in a game, commissions a job, or runs a one-off deal.", notes:"Give the NPC their own ledger entries like any player."},
+];
+
+const REWARDS_DEFAULT = [
+  {id:"r1",name:"Extra treat (snack, dessert, etc)", cat:"Treats", display:"45–120", suggested:80, cap:"45–120", req:"—"},
+  {id:"r2",name:"Choose dinner / takeout order", cat:"Treats", display:"225", suggested:225, cap:"225", req:"—"},
+  {id:"r3",name:"Movie or arcade outing", cat:"Treats", display:"300", suggested:300, cap:"300", req:"—"},
+  {id:"r4",name:"Frisbee", cat:"Sports & Outdoor", display:"120", suggested:120, cap:"120", req:"—"},
+  {id:"r5",name:"Ball (soccer / basketball / volleyball)", cat:"Sports & Outdoor", display:"300", suggested:300, cap:"300", req:"—"},
+  {id:"r6",name:"Badminton set", cat:"Sports & Outdoor", display:"375", suggested:375, cap:"375", req:"—"},
+  {id:"r7",name:"Swim goggles", cat:"Sports & Outdoor", display:"180", suggested:180, cap:"180", req:"—"},
+  {id:"r8",name:"Swim fins / floaties / snorkel set", cat:"Sports & Outdoor", display:"450", suggested:450, cap:"450", req:"—"},
+  {id:"r9",name:"Tennis racket", cat:"Sports & Outdoor", display:"600", suggested:600, cap:"600", req:"—"},
+  {id:"r10",name:"Bike accessory or upgrade", cat:"Sports & Outdoor", display:"525", suggested:525, cap:"525", req:"—"},
+  {id:"r11",name:"Skateboard / scooter accessory", cat:"Sports & Outdoor", display:"525", suggested:525, cap:"525", req:"—"},
+  {id:"r12",name:"Soft/foam sword", cat:"Play-Fighting", display:"225", suggested:225, cap:"225", req:"—"},
+  {id:"r13",name:"Safety glasses/goggles", cat:"Play-Fighting", display:"150", suggested:150, cap:"150", req:"—"},
+  {id:"r14",name:"Blaster (Nerf-style)", cat:"Play-Fighting", display:"450", suggested:450, cap:"450", req:"—"},
+  {id:"r15",name:"Blaster ammo/darts refill pack", cat:"Play-Fighting", display:"120", suggested:120, cap:"120", req:"—"},
+  {id:"r16",name:"Full blaster loadout (blaster + mags + vest)", cat:"Play-Fighting", display:"1,050", suggested:1050, cap:"1,050", req:"—"},
+  {id:"r17",name:"Phone/earbuds accessory (case, cable, etc)", cat:"Devices & Tech", display:"300", suggested:300, cap:"300", req:"—"},
+  {id:"r18",name:"Headphones", cat:"Devices & Tech", display:"1,500", suggested:1500, cap:"1,500", req:"—"},
+  {id:"r19",name:"Video game (physical or digital)", cat:"Devices & Tech", display:"1,200", suggested:1200, cap:"1,200", req:"—"},
+  {id:"r20",name:"Device repair (screen, battery, etc)", cat:"Devices & Tech", display:"Actual quote", suggested:0, cap:"Variable", req:"Get a real quote first, then price it"},
+  {id:"r21",name:"Device upgrade (RAM, storage, etc)", cat:"Devices & Tech", display:"Actual quote", suggested:0, cap:"Variable", req:"Get a real quote first, then price it"},
+  {id:"r22",name:"Smartphone (entry-level)", cat:"Devices & Tech", display:"12,000", suggested:12000, cap:"12,000", req:"Requires achievement + parent sign-off"},
+  {id:"r23",name:"Laptop", cat:"Devices & Tech", display:"27,000", suggested:27000, cap:"27,000", req:"Requires achievement + parent sign-off"},
+  {id:"r24",name:"In-game title / cosmetic perk", cat:"Promotions", display:"150–450", suggested:250, cap:"— (not real money)", req:"—"},
+  {id:"r25",name:"Rent Control — pick the group activity", cat:"Control", display:"225", suggested:225, cap:"—", req:"—"},
+  {id:"r26",name:"Rent Control — extended (pick a weekend outing)", cat:"Control", display:"600", suggested:600, cap:"—", req:"Requires an achievement"},
+  {id:"r27",name:"Request a new Reward", cat:"Custom", display:"Proposed price, rounded", suggested:0, cap:"Set per item", req:"Player proposes, parent prices it"},
+];
+
+const ACHIEVEMENTS_DEFAULT = [
+  {id:"a1",name:"First Steps", req:"Completed the very first deed of a brand-new habit or task type", bonus:30},
+  {id:"a2",name:"Task Complete", req:"Finished any single assigned deed", bonus:30},
+  {id:"a3",name:"Duty Fulfilled", req:"Completed a full day's worth of assigned chores", bonus:45},
+  {id:"a4",name:"Another Brick", req:"Repeated the same deed 5 times total", bonus:45},
+  {id:"a5",name:"Work Well Done", req:"Delivered noticeably high-quality effort on a deed", bonus:45},
+  {id:"a6",name:"Mission Accomplished", req:"Completed a multi-step quest end-to-end", bonus:225},
+  {id:"a7",name:"Reliable Helper", req:"Helped without being asked, 3 times", bonus:75},
+  {id:"a8",name:"Finisher", req:"Completed something started weeks/months ago and no longer avoided", bonus:150},
+  {id:"a9",name:"Apprentice", req:"Logged first deed in a brand-new category", bonus:30},
+  {id:"a10",name:"Learner", req:"Learned a new skill", bonus:75},
+  {id:"a11",name:"Student of Wisdom", req:"Taught a skill to someone else", bonus:75},
+  {id:"a12",name:"Growing Mind", req:"Voluntarily studied or read beyond what was required", bonus:75},
+  {id:"a13",name:"Sharpened Skill", req:"Practiced a skill deliberately, 5 sessions", bonus:75},
+  {id:"a14",name:"Rising Talent", req:"Noticeable improvement in a skill or grade, confirmed by a parent", bonus:120},
+  {id:"a15",name:"Master in Training", req:"20 total logged deeds in a single category", bonus:150},
+  {id:"a16",name:"Lifelong Learner", req:"Learned or taught a skill every month for 3 months", bonus:225},
+  {id:"a17",name:"Day One", req:"Started a new streak-based habit", bonus:15},
+  {id:"a18",name:"Streak Keeper", req:"3-day streak, any habit", bonus:45},
+  {id:"a19",name:"Unbroken", req:"7-day streak, any habit", bonus:120},
+  {id:"a20",name:"Steadfast", req:"14-day streak, any habit", bonus:180},
+  {id:"a21",name:"Determined", req:"Restarted a streak after breaking it and kept going", bonus:75},
+  {id:"a22",name:"Iron Will", req:"30-day streak, any habit", bonus:375},
+  {id:"a23",name:"Habit Guardian", req:"Maintained 2 habits at once for a full week", bonus:150},
+  {id:"a24",name:"Living Routine", req:"Habit maintained a full 90 days", bonus:600},
+  {id:"a25",name:"Brave Attempt", req:"Tried something new that felt intimidating", bonus:75},
+  {id:"a26",name:"Challenger", req:"Took on a challenge someone else set", bonus:75},
+  {id:"a27",name:"Mountain Climber", req:"Finished a big project start-to-finish", bonus:225},
+  {id:"a28",name:"Never Back Down", req:"Retried after failing at something", bonus:75},
+  {id:"a29",name:"Trial Conqueror", req:"Won an active challenge/competition", bonus:120},
+  {id:"a30",name:"Fearless", req:"Faced a real fear head-on", bonus:225},
+  {id:"a31",name:"Victor", req:"Won a competitive event against another player", bonus:75},
+  {id:"a32",name:"Legend", req:"Accumulated 25 total achievements", bonus:600},
+  {id:"a33",name:"Beginning", req:"Logged the very first deed ever", bonus:15},
+  {id:"a34",name:"Explorer", req:"Tried a deed from every category at least once", bonus:120},
+  {id:"a35",name:"Pathfinder", req:"Resolved a conflict without adult help", bonus:120},
+  {id:"a36",name:"Adventurer", req:"Did the thing they'd been avoiding", bonus:150},
+  {id:"a37",name:"Hero", req:"Owned a mistake and apologized unprompted", bonus:75},
+  {id:"a38",name:"Champion", req:"Handled a frustrating situation calmly", bonus:45},
+  {id:"a39",name:"Master", req:"Reached the top tier of any single skill or habit track", bonus:375},
+  {id:"a40",name:"Living Legend", req:"100 total logged deeds across all categories", bonus:900},
+];
+
+/* ================= STATE ================= */
+let deeds = [], rewards = [], achievements = [], txns = [];
+let players = [];       // {id, name}
+let ledger = [];         // {id, playerId, direction:'earn'|'spend', kind, label, amount, ts, note}
+let unlocked = {};        // {playerId: [achvName,...]}
+const hasStorage = typeof window.storage !== "undefined";
+
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function fmt(n){ return Number(n||0).toLocaleString(); }
+
+async function getOrDefault(key, fallback){
+  if(!hasStorage) return JSON.parse(JSON.stringify(fallback));
+  try{
+    const r = await window.storage.get(key, true);
+    return r ? JSON.parse(r.value) : JSON.parse(JSON.stringify(fallback));
+  }catch(e){ return JSON.parse(JSON.stringify(fallback)); }
+}
+
+async function loadState(){
+  deeds = await getOrDefault('bills_deeds', DEEDS_DEFAULT);
+  rewards = await getOrDefault('bills_rewards', REWARDS_DEFAULT);
+  achievements = await getOrDefault('bills_achievements', ACHIEVEMENTS_DEFAULT);
+  txns = await getOrDefault('bills_txns', TRANSACTIONS_DEFAULT);
+  players = await getOrDefault('bills_players', []);
+  ledger = await getOrDefault('bills_ledger', []);
+  unlocked = await getOrDefault('bills_unlocked', {});
+}
+async function saveState(){
+  if(!hasStorage) return;
+  const pairs = [
+    ['bills_deeds', deeds], ['bills_rewards', rewards], ['bills_achievements', achievements],
+    ['bills_txns', txns], ['bills_players', players], ['bills_ledger', ledger], ['bills_unlocked', unlocked]
+  ];
+  for(const [k,v] of pairs){ try{ await window.storage.set(k, JSON.stringify(v), true); }catch(e){} }
+}
+
+function balance(pid){
+  return ledger.filter(e=>e.playerId===pid).reduce((s,e)=> s + (e.direction==='earn'? e.amount : -e.amount), 0);
+}
+function lifetimeEarned(pid){
+  return ledger.filter(e=>e.playerId===pid && e.direction==='earn' && e.kind!=='transfer').reduce((s,e)=>s+e.amount,0);
+}
+
+/* ================= FRAMEWORK RENDER ================= */
+let deedFilter = "All", rewardFilter = "All";
+
+function buildFilters(container, items, key, currentVal, onChange){
+  const cats = ["All", ...new Set(items.map(i=>i[key]))];
+  container.innerHTML = cats.map(c=>`<button class="chip ${c===currentVal?'active':''}" data-cat="${c}">${c}</button>`).join('');
+  container.querySelectorAll('.chip').forEach(chip=>{
+    chip.addEventListener('click', ()=>{
+      onChange(chip.dataset.cat);
+    });
+  });
+}
+
+function renderDeeds(){
+  buildFilters(document.getElementById('deed-filters'), deeds, 'cat', deedFilter, (c)=>{ deedFilter=c; renderDeeds(); });
+  const rows = deeds.filter(d=> deedFilter==="All" || d.cat===deedFilter);
+  document.getElementById('deed-rows').innerHTML = rows.map(d=>`
+    <tr><td>${d.name}</td><td><span class="cat-tag">${d.cat}</span></td><td class="num">${d.display}</td><td>${d.rec}</td><td>${d.achv}</td>
+    <td class="del-cell"><button class="del-btn" data-del-deed="${d.id}" title="Remove">✕</button></td></tr>
+  `).join('');
+  document.getElementById('deed-rows').querySelectorAll('[data-del-deed]').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      deeds = deeds.filter(d=>d.id!==btn.dataset.delDeed);
+      await saveState(); renderDeeds(); populateItemSelects();
+    });
+  });
+}
+function renderRewards(){
+  buildFilters(document.getElementById('reward-filters'), rewards, 'cat', rewardFilter, (c)=>{ rewardFilter=c; renderRewards(); });
+  const rows = rewards.filter(r=> rewardFilter==="All" || r.cat===rewardFilter);
+  document.getElementById('reward-rows').innerHTML = rows.map(r=>`
+    <tr><td>${r.name}</td><td><span class="cat-tag">${r.cat}</span></td><td class="num">${r.display}</td><td class="num">${r.cap}</td><td>${r.req}</td>
+    <td class="del-cell"><button class="del-btn" data-del-reward="${r.id}" title="Remove">✕</button></td></tr>
+  `).join('');
+  document.getElementById('reward-rows').querySelectorAll('[data-del-reward]').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      rewards = rewards.filter(r=>r.id!==btn.dataset.delReward);
+      await saveState(); renderRewards(); populateItemSelects();
+    });
+  });
+}
+function renderTxns(){
+  document.getElementById('txn-rows').innerHTML = txns.map(t=>`
+    <tr><td>${t.type}</td><td>${t.mech}</td><td>${t.notes}</td>
+    <td class="del-cell"><button class="del-btn" data-del-txn="${t.id}" title="Remove">✕</button></td></tr>
+  `).join('');
+  document.getElementById('txn-rows').querySelectorAll('[data-del-txn]').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      txns = txns.filter(t=>t.id!==btn.dataset.delTxn);
+      await saveState(); renderTxns(); populateTransferTypes();
+    });
+  });
+}
+function renderAchvTable(q){
+  q = (q||"").toLowerCase();
+  const rows = achievements.filter(a=> a.name.toLowerCase().includes(q) || a.req.toLowerCase().includes(q));
+  document.getElementById('achv-rows').innerHTML = rows.map(a=>`
+    <tr><td>${a.name}</td><td>${a.req}</td><td class="num">${fmt(a.bonus)}</td>
+    <td class="del-cell"><button class="del-btn" data-del-achv="${a.id}" title="Remove">✕</button></td></tr>
+  `).join('');
+  document.getElementById('achv-rows').querySelectorAll('[data-del-achv]').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      achievements = achievements.filter(a=>a.id!==btn.dataset.delAchv);
+      await saveState(); renderAchvTable(document.getElementById('achv-search').value); renderAchvGrantList();
+    });
+  });
+}
+
+/* ================= TRACKER RENDER ================= */
+function playerOptions(selectEl, includeEmpty){
+  selectEl.innerHTML = (includeEmpty? '<option value="">Select…</option>':'') +
+    players.map(p=>`<option value="${p.id}">${p.name}</option>`).join('');
+}
+
+function renderPlayers(){
+  const list = document.getElementById('player-list');
+  if(players.length===0){ list.innerHTML = '<div class="empty">No players yet. Add one below.</div>'; }
+  else{
+    list.innerHTML = players.map(p=>`
+      <div class="player-card">
+        <div>
+          <div class="name">${p.name}</div>
+          <div class="stats">Balance <b>${fmt(balance(p.id))}</b> &nbsp;|&nbsp; Lifetime <b>${fmt(lifetimeEarned(p.id))}</b></div>
+        </div>
+        <button class="ghost" data-remove="${p.id}">Remove</button>
+      </div>
+    `).join('');
+    list.querySelectorAll('[data-remove]').forEach(btn=>{
+      btn.addEventListener('click', async ()=>{
+        const pid = btn.dataset.remove;
+        players = players.filter(p=>p.id!==pid);
+        ledger = ledger.filter(e=>e.playerId!==pid);
+        delete unlocked[pid];
+        await saveState();
+        renderAll();
+      });
+    });
+  }
+  [document.getElementById('deed-player'), document.getElementById('reward-player'),
+   document.getElementById('transfer-from'), document.getElementById('transfer-to'),
+   document.getElementById('achv-player')].forEach(sel=>playerOptions(sel,false));
+}
+
+function renderLeaderboard(){
+  const sorted = [...players].sort((a,b)=> lifetimeEarned(b.id)-lifetimeEarned(a.id));
+  const el = document.getElementById('leaderboard-list');
+  if(sorted.length===0){ el.innerHTML='<div class="empty">Nobody on the board yet.</div>'; return; }
+  el.innerHTML = sorted.map((p,i)=>`
+    <div class="leaderboard-row">
+      <span class="rank">${i+1}</span>
+      <span style="flex:1;">${p.name}</span>
+      <span class="num">${fmt(lifetimeEarned(p.id))}</span>
+    </div>
+  `).join('');
+}
+
+function renderLedger(){
+  const el = document.getElementById('ledger-list');
+  const sorted = [...ledger].sort((a,b)=>b.ts-a.ts).slice(0,40);
+  if(sorted.length===0){ el.innerHTML='<div class="empty">No entries logged yet.</div>'; return; }
+  el.innerHTML = sorted.map(e=>{
+    const p = players.find(pl=>pl.id===e.playerId);
+    return `<div class="ledger-entry">
+      <span><span class="who">${p?p.name:'?'}</span> — ${e.label}${e.note? ' · '+e.note:''}</span>
+      <span class="amt ${e.direction}">${e.direction==='earn'?'+':'−'}${fmt(e.amount)} <button class="ghost" data-del="${e.id}" style="margin-left:8px;">✕</button></span>
+    </div>`;
+  }).join('');
+  el.querySelectorAll('[data-del]').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      ledger = ledger.filter(e=>e.id!==btn.dataset.del);
+      await saveState();
+      renderAll();
+    });
+  });
+}
+
+function renderAchvGrantList(){
+  const pid = document.getElementById('achv-player').value;
+  const el = document.getElementById('achv-grant-list');
+  if(!pid){ el.innerHTML = '<div class="empty">Pick a player above.</div>'; return; }
+  const got = unlocked[pid] || [];
+  el.innerHTML = achievements.map(a=>{
+    const has = got.includes(a.name);
+    return `<div class="achv-row">
+      <span class="req"><b style="color:var(--gold-bright);">${a.name}</b> — ${a.req} (+${fmt(a.bonus)})</span>
+      ${has? '<span class="cat-tag">granted</span>' : `<button class="ghost" data-grant="${a.name}">Grant</button>`}
+    </div>`;
+  }).join('');
+  el.querySelectorAll('[data-grant]').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      const achv = achievements.find(a=>a.name===btn.dataset.grant);
+      unlocked[pid] = unlocked[pid] || [];
+      unlocked[pid].push(achv.name);
+      ledger.push({id:uid(), playerId:pid, direction:'earn', kind:'achievement', label:'Achievement: '+achv.name, amount:achv.bonus, ts:Date.now(), note:''});
+      await saveState();
+      renderAll();
+    });
+  });
+}
+
+function populateItemSelects(){
+  const deedSel = document.getElementById('deed-select');
+  deedSel.innerHTML = deeds.map(d=>`<option value="${d.name}">${d.name} (${d.display})</option>`).join('');
+  const rewardSel = document.getElementById('reward-select');
+  rewardSel.innerHTML = rewards.map(r=>`<option value="${r.name}">${r.name} (${r.display})</option>`).join('');
+  deedSel.onchange = ()=>{
+    const d = deeds.find(x=>x.name===deedSel.value);
+    document.getElementById('deed-amount').value = d? d.suggested : '';
+  };
+  rewardSel.onchange = ()=>{
+    const r = rewards.find(x=>x.name===rewardSel.value);
+    document.getElementById('reward-amount').value = r? r.suggested : '';
+  };
+  if(deedSel.options.length) deedSel.onchange();
+  if(rewardSel.options.length) rewardSel.onchange();
+}
+function populateTransferTypes(){
+  document.getElementById('transfer-type').innerHTML = txns.map(t=>`<option>${t.type}</option>`).join('');
+}
+
+function renderAll(){
+  renderPlayers();
+  renderLeaderboard();
+  renderLedger();
+  renderAchvGrantList();
+}
+
+/* ================= EVENTS: tabs ================= */
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('page-framework').hidden = btn.dataset.tab!=='framework';
+    document.getElementById('page-tracker').hidden = btn.dataset.tab!=='tracker';
+  });
+});
+
+/* ---- add player ---- */
+document.getElementById('add-player-btn').addEventListener('click', async ()=>{
+  const input = document.getElementById('new-player-name');
+  const name = input.value.trim();
+  if(!name) return;
+  players.push({id:uid(), name});
+  input.value='';
+  await saveState();
+  renderAll();
+});
+document.getElementById('new-player-name').addEventListener('keydown', e=>{
+  if(e.key==='Enter') document.getElementById('add-player-btn').click();
+});
+
+/* ---- add new Deed ---- */
+document.getElementById('nd-add-btn').addEventListener('click', async ()=>{
+  const name = document.getElementById('nd-name').value.trim();
+  if(!name) return;
+  deeds.push({
+    id:uid(), name,
+    cat: document.getElementById('nd-cat').value.trim() || "Custom",
+    display: document.getElementById('nd-display').value.trim() || "0",
+    suggested: Number(document.getElementById('nd-suggested').value) || 0,
+    rec: document.getElementById('nd-rec').value.trim() || "—",
+    achv: document.getElementById('nd-achv').value.trim() || "—",
+  });
+  ['nd-name','nd-cat','nd-display','nd-suggested','nd-rec','nd-achv'].forEach(id=>document.getElementById(id).value='');
+  await saveState(); renderDeeds(); populateItemSelects();
+});
+
+/* ---- add new Reward ---- */
+document.getElementById('nr-add-btn').addEventListener('click', async ()=>{
+  const name = document.getElementById('nr-name').value.trim();
+  if(!name) return;
+  rewards.push({
+    id:uid(), name,
+    cat: document.getElementById('nr-cat').value.trim() || "Custom",
+    display: document.getElementById('nr-display').value.trim() || "0",
+    suggested: Number(document.getElementById('nr-suggested').value) || 0,
+    cap: document.getElementById('nr-cap').value.trim() || "—",
+    req: document.getElementById('nr-req').value.trim() || "—",
+  });
+  ['nr-name','nr-cat','nr-display','nr-suggested','nr-cap','nr-req'].forEach(id=>document.getElementById(id).value='');
+  await saveState(); renderRewards(); populateItemSelects();
+});
+
+/* ---- add new Achievement ---- */
+document.getElementById('na-add-btn').addEventListener('click', async ()=>{
+  const name = document.getElementById('na-name').value.trim();
+  if(!name) return;
+  achievements.push({
+    id:uid(), name,
+    req: document.getElementById('na-req').value.trim() || "—",
+    bonus: Number(document.getElementById('na-bonus').value) || 0,
+  });
+  ['na-name','na-req','na-bonus'].forEach(id=>document.getElementById(id).value='');
+  await saveState(); renderAchvTable(""); renderAchvGrantList();
+});
+
+/* ---- add new Transaction type ---- */
+document.getElementById('nt-add-btn').addEventListener('click', async ()=>{
+  const type = document.getElementById('nt-type').value.trim();
+  if(!type) return;
+  txns.push({
+    id:uid(), type,
+    mech: document.getElementById('nt-mech').value.trim() || "—",
+    notes: document.getElementById('nt-notes').value.trim() || "—",
+  });
+  ['nt-type','nt-mech','nt-notes'].forEach(id=>document.getElementById(id).value='');
+  await saveState(); renderTxns(); populateTransferTypes();
+});
+
+/* ---- log entry type switch ---- */
+document.getElementById('log-type').addEventListener('change', (e)=>{
+  document.querySelectorAll('.log-fields').forEach(f=>f.style.display='none');
+  document.getElementById('log-'+e.target.value+'-fields').style.display='block';
+});
+
+document.getElementById('achv-player').addEventListener('change', renderAchvGrantList);
+
+/* ---- submit ledger entry ---- */
+document.getElementById('submit-log-btn').addEventListener('click', async ()=>{
+  const type = document.getElementById('log-type').value;
+  const msg = document.getElementById('log-message');
+  msg.textContent='';
+
+  if(type==='deed'){
+    const pid = document.getElementById('deed-player').value;
+    const name = document.getElementById('deed-select').value;
+    const amt = Number(document.getElementById('deed-amount').value);
+    const note = document.getElementById('deed-note').value.trim();
+    if(!pid){ msg.textContent='Pick a player first.'; return; }
+    if(!amt || amt<=0){ msg.textContent='Enter a Bills amount.'; return; }
+    ledger.push({id:uid(), playerId:pid, direction:'earn', kind:'deed', label:name, amount:amt, ts:Date.now(), note});
+    document.getElementById('deed-note').value='';
+  }
+  if(type==='reward'){
+    const pid = document.getElementById('reward-player').value;
+    const name = document.getElementById('reward-select').value;
+    const amt = Number(document.getElementById('reward-amount').value);
+    const note = document.getElementById('reward-note').value.trim();
+    if(!pid){ msg.textContent='Pick a player first.'; return; }
+    if(!amt || amt<=0){ msg.textContent='Enter a Bills amount.'; return; }
+    if(amt > balance(pid)){ msg.textContent = `Heads up — that's more than their current balance (${fmt(balance(pid))}). Logged anyway; adjust if that was a mistake.`; }
+    ledger.push({id:uid(), playerId:pid, direction:'spend', kind:'reward', label:name, amount:amt, ts:Date.now(), note});
+    document.getElementById('reward-note').value='';
+  }
+  if(type==='transfer'){
+    const from = document.getElementById('transfer-from').value;
+    const to = document.getElementById('transfer-to').value;
+    const ttype = document.getElementById('transfer-type').value;
+    const amt = Number(document.getElementById('transfer-amount').value);
+    const note = document.getElementById('transfer-note').value.trim();
+    if(!from || !to || from===to){ msg.textContent='Pick two different players.'; return; }
+    if(!amt || amt<=0){ msg.textContent='Enter a Bills amount.'; return; }
+    ledger.push({id:uid(), playerId:from, direction:'spend', kind:'transfer', label:ttype+' (paid)', amount:amt, ts:Date.now(), note});
+    ledger.push({id:uid(), playerId:to, direction:'earn', kind:'transfer', label:ttype+' (received)', amount:amt, ts:Date.now()+1, note});
+    document.getElementById('transfer-note').value='';
+  }
+
+  await saveState();
+  renderAll();
+});
+
+document.getElementById('achv-search').addEventListener('input', e=> renderAchvTable(e.target.value));
+
+document.getElementById('reset-btn').addEventListener('click', async ()=>{
+  if(!confirm('This clears all players and ledger entries for everyone. Continue?')) return;
+  players = []; ledger = []; unlocked = {};
+  await saveState();
+  renderAll();
+});
+document.getElementById('reset-framework-btn').addEventListener('click', async ()=>{
+  if(!confirm('This discards any custom Deeds/Rewards/Achievements/Transaction types and restores the defaults. Continue?')) return;
+  deeds = JSON.parse(JSON.stringify(DEEDS_DEFAULT));
+  rewards = JSON.parse(JSON.stringify(REWARDS_DEFAULT));
+  achievements = JSON.parse(JSON.stringify(ACHIEVEMENTS_DEFAULT));
+  txns = JSON.parse(JSON.stringify(TRANSACTIONS_DEFAULT));
+  await saveState();
+  deedFilter="All"; rewardFilter="All";
+  renderDeeds(); renderRewards(); renderTxns(); renderAchvTable(""); populateItemSelects(); populateTransferTypes(); renderAchvGrantList();
+});
+
+/* ================= INIT ================= */
+(async function init(){
+  await loadState();
+  renderDeeds();
+  renderRewards();
+  renderTxns();
+  renderAchvTable("");
+  populateItemSelects();
+  populateTransferTypes();
+  renderAll();
+})();
+</script>
+</body>
+</html>

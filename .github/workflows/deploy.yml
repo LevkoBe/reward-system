@@ -1,0 +1,69 @@
+name: Deploy Reward System to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+
+    steps:
+      - name: Checkout app
+        uses: actions/checkout@v4
+        with:
+          path: app
+
+      - name: Checkout c7one library (sibling repo)
+        uses: actions/checkout@v4
+        with:
+          repository: LevkoBe/c7one-dev
+          path: c7one-dev
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install library deps
+        working-directory: c7one-dev
+        run: npm ci
+
+      - name: Build library
+        working-directory: c7one-dev
+        run: npm run build
+
+      - name: Install app deps
+        working-directory: app
+        run: npm ci
+
+      - name: Test app
+        working-directory: app
+        run: npm run test
+
+      - name: Build app
+        working-directory: app
+        run: npm run build
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: app/dist/
+
+      - name: Deploy to GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v4
