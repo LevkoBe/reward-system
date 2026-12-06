@@ -10,7 +10,7 @@ export function nextTime(): string {
   return new Date(clock).toISOString();
 }
 
-function memoryTable<Row extends { id: string }>(rows: Row[]) {
+export function memoryTable<Row extends { id: string }>(rows: Row[]) {
   return {
     insert: (newRow: Omit<Row, "id">) => {
       const row = { ...newRow, id: `id-${nextId++}` } as Row;
@@ -35,6 +35,7 @@ export function deedRow(overrides: Partial<Deed> = {}): Deed {
     kind: "habit",
     bills: 3,
     archived: false,
+    order: 0,
     ...overrides,
   } as Deed;
 }
@@ -47,6 +48,7 @@ export function rewardRow(overrides: Partial<Reward> = {}): Reward {
     cost: 10,
     oneOff: false,
     archived: false,
+    order: 0,
     ...overrides,
   } as Reward;
 }

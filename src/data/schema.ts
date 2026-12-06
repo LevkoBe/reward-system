@@ -1,5 +1,6 @@
 import { defineSchema, field, table } from "@levkobe/c7one-dev/data";
 import {
+  plannedBacklogColumns,
   deedKinds,
   entryTypes,
   levelScales,
@@ -10,6 +11,13 @@ import {
   verdicts,
   type AchievementRule,
 } from "../rules/rules";
+
+type StoredRow = Record<string, unknown>;
+
+function withOrder(storedRow: StoredRow): StoredRow {
+  return { order: 0, ...storedRow };
+}
+
 
 export const schema = defineSchema({
   settings: table({
@@ -42,8 +50,9 @@ export const schema = defineSchema({
       parentId: field.ref("categories").optional(),
       side: field.choice(sides),
       icon: field.icon(),
+      order: field.number(),
     },
-    { labelField: "name" },
+    { labelField: "name", version: 2, migrate: withOrder },
   ),
   deeds: table(
     {
@@ -55,10 +64,12 @@ export const schema = defineSchema({
       goalPeriod: field.choice(periods).optional(),
       prerequisiteId: field.ref("deeds").optional(),
       assigneeId: field.ref("members").optional(),
-      recurrence: field.json().optional(),
+      recurrence: field.recurrence().optional(),
+      boardColumn: field.choice(plannedBacklogColumns).optional(),
+      order: field.number(),
       archived: field.boolean(),
     },
-    { labelField: "name" },
+    { labelField: "name", version: 2, migrate: withOrder },
   ),
   rewards: table(
     {
@@ -68,9 +79,10 @@ export const schema = defineSchema({
       gateAchievementId: field.ref("achievements").optional(),
       gateLevel: field.number().optional(),
       oneOff: field.boolean(),
+      order: field.number(),
       archived: field.boolean(),
     },
-    { labelField: "name" },
+    { labelField: "name", version: 2, migrate: withOrder },
   ),
   achievements: table(
     {

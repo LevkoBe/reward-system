@@ -1,6 +1,6 @@
-import { Form, Modal } from "@levkobe/c7one-dev";
 import type { Claim } from "../data/data";
 import { useI18n } from "../i18n/i18n";
+import { FormDialog } from "./FormDialog";
 
 interface QuestionPromptProps {
   questionedClaim: Claim | undefined;
@@ -11,15 +11,13 @@ interface QuestionPromptProps {
 export function QuestionPrompt({ questionedClaim, onSend, onClose }: QuestionPromptProps) {
   const { t } = useI18n();
   return (
-    <Modal open={questionedClaim !== undefined} onOpenChange={(open) => !open && onClose()} title={t("admin.questionTitle")}>
-      <Form
-        items={[{ name: "note", type: "textarea", label: t("admin.questionNote"), validate: true }]}
-        submit={t("admin.send")}
-        onSubmit={({ note }) => {
-          if (questionedClaim) onSend(questionedClaim, note);
-          onClose();
-        }}
-      />
-    </Modal>
+    <FormDialog
+      subject={questionedClaim}
+      title={t("admin.questionTitle")}
+      items={[{ name: "note", type: "textarea", label: t("admin.questionNote"), validate: true }]}
+      submit={t("admin.send")}
+      onSubmit={(claim, { note }) => onSend(claim, note)}
+      onClose={onClose}
+    />
   );
 }

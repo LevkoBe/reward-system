@@ -12,3 +12,6 @@ export type { LedgerTables } from "./progressCommands";
 export { useMemberAchievements } from "./useMemberAchievements";
 export { useSettle } from "./useSettle";
 export { useGrant } from "./useGrant";
+export { moveBacklogDeed, promote, priceIdea, declineIdea } from "./boardCommands";
+export type { IdeaPrice } from "./boardCommands";
+export { useBacklogCommands, useIdeaCommands, useCatalogDrop } from "./useBoardCommands";

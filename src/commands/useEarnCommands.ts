@@ -13,7 +13,7 @@ export function useEarnCommands() {
   const deedOf = (reviewedClaim: Claim) => deeds.find((deed) => deed.id === reviewedClaim.deedId);
 
   return {
-    claim: (memberId: string, deed: Deed, delta: StepSign) => claim(tables, records, memberId, deed, delta),
+    claim: (memberId: string, deed: Deed, delta: StepSign, at?: string) => claim(tables, records, memberId, deed, delta, at),
     justify: (questionedClaim: Claim, note: string) => justify(tables, questionedClaim, note),
     review: (reviewedClaim: Claim, verdict: Verdict, note?: string) => {
       const deed = deedOf(reviewedClaim);

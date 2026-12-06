@@ -35,6 +35,11 @@ export const en: SeedNames = {
     frustration: "Handle frustration without a meltdown",
     conflict: "Resolve a conflict without adult help",
     ownedMistake: "Own a mistake and apologize unprompted",
+    takeOutTrash: "Take out the trash",
+    tidyRoom: "Tidy your room",
+    practiceInstrument: "Practice an instrument",
+    buildBirdhouse: "Build a birdhouse",
+    learnToCook: "Learn to cook a simple meal",
   },
   rewards: {
     extraTreat: "Extra treat",

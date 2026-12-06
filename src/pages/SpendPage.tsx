@@ -6,6 +6,7 @@ import { anyValue } from "./anyValue";
 import { BalanceStrip } from "./BalanceStrip";
 import { CartTab } from "./CartTab";
 import { CategorySelect } from "./CategorySelect";
+import { IdeasTab } from "./IdeasTab";
 import { OrdersTab } from "./OrdersTab";
 import { RecentTab } from "./RecentTab";
 import { RewardTree } from "./RewardTree";
@@ -27,6 +28,7 @@ function MemberSpendPage({ memberId }: { memberId: string }) {
           { value: "cart", label: t("spend.cart"), content: <CartTab memberId={memberId} /> },
           { value: "orders", label: t("spend.orders"), content: <OrdersTab memberId={memberId} /> },
           { value: "recent", label: t("spend.recent"), content: <RecentTab memberId={memberId} /> },
+          { value: "ideas", label: t("spend.ideas"), content: <IdeasTab memberId={memberId} /> },
         ]}
       />
     </Box>

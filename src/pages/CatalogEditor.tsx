@@ -1,9 +1,11 @@
 import { useMemo, useState } from "react";
 import { Archive } from "lucide-react";
 import { Box, Surface } from "@levkobe/c7one-dev";
-import { TreeView, type TreeItem } from "@levkobe/c7one-dev/graph";
+import { DragArea, Draggable, DropZone } from "@levkobe/c7one-dev/dnd";
+import { TreeNodeRow, TreeView, type TreeItem, type TreeNodeProps } from "@levkobe/c7one-dev/graph";
+import { useCatalogDrop } from "../commands/commands";
 import { NewRecordForm, useRows } from "../data/data";
-import { catalogEntries, type CatalogLeaf } from "../derived/derived";
+import { catalogEntries, nextOrder, type CatalogLeaf, type CatalogNode } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import type { Side } from "../rules/rules";
 import { categoryFields, deedFields, itemTableBySide, rewardFields, type CatalogTable } from "./catalogFields";
@@ -14,6 +16,7 @@ interface CatalogRow {
   name: string;
   categoryId: string;
   archived: boolean;
+  order: number;
 }
 
 interface SelectedRow {
@@ -21,31 +24,49 @@ interface SelectedRow {
   id: string;
 }
 
-function useSideRows(side: Side): { rows: readonly CatalogRow[]; amountOf: (id: string) => number } {
+function useSideRows(side: Side): { rows: readonly CatalogRow[]; amountById: Map<string, number> } {
   const deeds = useRows("deeds");
   const rewards = useRows("rewards");
-  if (side === "earn") return { rows: deeds, amountOf: (id) => deeds.find((deed) => deed.id === id)?.bills ?? 0 };
-  return { rows: rewards, amountOf: (id) => rewards.find((reward) => reward.id === id)?.cost ?? 0 };
+  return useMemo(() => {
+    if (side === "earn") return { rows: deeds, amountById: new Map(deeds.map((deed) => [deed.id, deed.bills])) };
+    return { rows: rewards, amountById: new Map(rewards.map((reward) => [reward.id, reward.cost])) };
+  }, [side, deeds, rewards]);
 }
 
 function leafOf(row: CatalogRow): CatalogLeaf {
   return { value: row.id, label: row.name };
 }
 
-function NewItemForm({ side }: { side: Side }) {
+function NewItemForm({ side, order }: { side: Side; order: number }) {
   return side === "earn" ? (
-    <NewRecordForm table="deeds" fields={deedFields} defaults={{ archived: false }} />
+    <NewRecordForm table="deeds" fields={deedFields} defaults={{ archived: false, order }} />
   ) : (
-    <NewRecordForm table="rewards" fields={rewardFields} defaults={{ archived: false, oneOff: false }} />
+    <NewRecordForm table="rewards" fields={rewardFields} defaults={{ archived: false, oneOff: false, order }} />
   );
 }
+
+function DraggableCatalogRow(props: TreeNodeProps<CatalogLeaf>) {
+  const id = "value" in props.item ? props.item.value : undefined;
+  if (typeof id !== "string") return <TreeNodeRow {...props} />;
+  const node: CatalogNode = { kind: props.isBranch ? "category" : "item", id };
+  return (
+    <DropZone id={`drop:${id}`} data={node} width="fill">
+      <Draggable id={id} data={node} width="fill">
+        <TreeNodeRow {...props} />
+      </Draggable>
+    </DropZone>
+  );
+}
+
+const draggableRows = { row: DraggableCatalogRow };
 
 export function CatalogEditor({ side }: { side: Side }) {
   const { t } = useI18n();
   const categories = useRows("categories");
-  const { rows, amountOf } = useSideRows(side);
+  const { rows, amountById } = useSideRows(side);
   const [selectedRow, setSelectedRow] = useState<SelectedRow>();
   const itemTable = itemTableBySide[side];
+  const dropOnCatalogRow = useCatalogDrop(itemTable);
 
   const items = useMemo(() => {
     const active = rows.filter((row) => !row.archived);
@@ -63,21 +84,24 @@ export function CatalogEditor({ side }: { side: Side }) {
   return (
     <Box flow="column" width="fill" className="gap-4">
       <Surface elevated width="fill" height="28rem">
-        <TreeView<CatalogLeaf>
-          items={items}
-          layout="outline"
-          leafAction="select"
-          metrics={(leaf) => ({ value: amountOf(leaf.value), pending: 0 })}
-          onSelect={openNodeEditor}
-          storageKey={`reward-system:tree:catalog-${side}`}
-        />
+        <DragArea onDrop={dropOnCatalogRow}>
+          <TreeView<CatalogLeaf>
+            items={items}
+            layout="outline"
+            leafAction="select"
+            metrics={(leaf) => ({ value: amountById.get(leaf.value) ?? 0, pending: 0 })}
+            onSelect={openNodeEditor}
+            slots={draggableRows}
+            storageKey={`reward-system:tree:catalog-${side}`}
+          />
+        </DragArea>
       </Surface>
       <Box flow="row" width="fill" className="flex-wrap items-start gap-4">
         <Surface elevated width="fill<28rem" title={t(`catalog.new.${itemTable}`)}>
-          <NewItemForm side={side} />
+          <NewItemForm side={side} order={nextOrder(rows)} />
         </Surface>
         <Surface elevated width="fill<28rem" title={t("catalog.new.categories")}>
-          <NewRecordForm table="categories" fields={categoryFields} defaults={{ side }} />
+          <NewRecordForm table="categories" fields={categoryFields} defaults={{ side, order: nextOrder(categories) }} />
         </Surface>
       </Box>
       <CatalogRowDialog selectedRow={selectedRow} onClose={() => setSelectedRow(undefined)} />

@@ -1,5 +1,6 @@
-import type { TableWriter } from "@levkobe/c7one-dev/data";
-import type { NewRowIn, RowIn, TableName } from "../data/data";
+import { dayKeyOf } from "@levkobe/c7one-dev";
+import type { Recurrence } from "@levkobe/c7one-dev/data";
+import type { WriterOf } from "../commands/writers";
 import type { AchievementRule } from "../rules/rules";
 import type { SeedLocale } from "../i18n/i18n";
 import {
@@ -10,12 +11,12 @@ import {
   seedRewards,
   type AchievementKey,
   type CategoryKey,
+  type DeedKey,
+  type SeedDeed,
   type SeedNames,
 } from "./catalog";
 import { en } from "./en";
 import { uk } from "./uk";
-
-type WriterOf<Name extends TableName> = TableWriter<RowIn<Name>, NewRowIn<Name>>;
 
 export interface SeedTables {
   categories: WriterOf<"categories">;
@@ -29,9 +30,9 @@ const seedNamesByLocale: Record<SeedLocale, SeedNames> = { en, uk };
 type IdByKey<Key extends string> = Record<Key, string>;
 
 function insertCategories(names: SeedNames, categories: SeedTables["categories"]): IdByKey<CategoryKey> {
-  const entries = seedCategories.map(({ key, side, icon }) => [
+  const entries = seedCategories.map(({ key, side, icon }, order) => [
     key,
-    categories.insert({ name: names.categories[key], side, icon }).id,
+    categories.insert({ name: names.categories[key], side, icon, order }).id,
   ]);
   return Object.fromEntries(entries);
 }
@@ -58,10 +59,25 @@ function insertAchievements(
   return Object.fromEntries(entries);
 }
 
+function recurrenceOf(deed: SeedDeed, from: string): Recurrence | undefined {
+  if (!deed.every) return undefined;
+  return deed.on ? { every: deed.every, on: [...deed.on], from } : { every: deed.every, from };
+}
+
 function insertDeeds(names: SeedNames, deeds: SeedTables["deeds"], categoryIdByKey: IdByKey<CategoryKey>): void {
-  for (const { key, category, kind, bills } of seedDeeds) {
-    deeds.insert({ name: names.deeds[key], categoryId: categoryIdByKey[category], kind, bills, archived: false });
-  }
+  const seedDay = dayKeyOf(new Date());
+  seedDeeds.forEach((deed: SeedDeed, order) => {
+    deeds.insert({
+      name: names.deeds[deed.key as DeedKey],
+      categoryId: categoryIdByKey[deed.category],
+      kind: deed.kind,
+      bills: deed.bills,
+      recurrence: recurrenceOf(deed, seedDay),
+      boardColumn: deed.boardColumn,
+      order,
+      archived: false,
+    });
+  });
 }
 
 function insertRewards(
@@ -70,7 +86,7 @@ function insertRewards(
   categoryIdByKey: IdByKey<CategoryKey>,
   achievementIdByKey: IdByKey<AchievementKey>,
 ): void {
-  for (const reward of seedRewards) {
+  seedRewards.forEach((reward, order) => {
     const gate = "gate" in reward ? reward.gate : undefined;
     rewards.insert({
       name: names.rewards[reward.key],
@@ -79,9 +95,10 @@ function insertRewards(
       gateAchievementId: gate && achievementIdByKey[gate.achievement],
       gateLevel: gate?.level,
       oneOff: false,
+      order,
       archived: false,
     });
-  }
+  });
 }
 
 export function loadSeed(locale: SeedLocale, tables: SeedTables): void {

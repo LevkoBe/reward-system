@@ -1,5 +1,5 @@
 import type { IconName } from "lucide-react/dynamic";
-import type { AchievementRule, DeedKind, LevelScale, Side } from "../rules/rules";
+import type { AchievementRule, PlannedBacklogColumn, DeedKind, LevelScale, Side } from "../rules/rules";
 
 interface SeedCategory {
   key: string;
@@ -64,11 +64,14 @@ export const seedAchievements = [
 
 export type AchievementKey = (typeof seedAchievements)[number]["key"];
 
-interface SeedDeed {
+export interface SeedDeed {
   key: string;
   category: CategoryKey;
   kind: DeedKind;
   bills: number;
+  every?: "day" | "week" | "month";
+  on?: readonly number[];
+  boardColumn?: PlannedBacklogColumn;
 }
 
 export const seedDeeds = [
@@ -90,6 +93,11 @@ export const seedDeeds = [
   { key: "frustration", category: "selfDev", kind: "habit", bills: 3 },
   { key: "conflict", category: "selfDev", kind: "habit", bills: 8 },
   { key: "ownedMistake", category: "selfDev", kind: "habit", bills: 5 },
+  { key: "takeOutTrash", category: "chores", kind: "scheduled", bills: 2, every: "week", on: [1, 4] },
+  { key: "tidyRoom", category: "chores", kind: "scheduled", bills: 3, every: "week", on: [6] },
+  { key: "practiceInstrument", category: "learning", kind: "scheduled", bills: 2, every: "day" },
+  { key: "buildBirdhouse", category: "quests", kind: "backlog", bills: 20, boardColumn: "someday" },
+  { key: "learnToCook", category: "learning", kind: "backlog", bills: 10, boardColumn: "next" },
 ] as const satisfies readonly SeedDeed[];
 
 export type DeedKey = (typeof seedDeeds)[number]["key"];

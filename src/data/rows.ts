@@ -17,3 +17,4 @@ export type LedgerEntry = RowIn<"ledger">;
 export type Reward = RowIn<"rewards">;
 export type Order = RowIn<"orders">;
 export type Achievement = RowIn<"achievements">;
+export type Idea = RowIn<"ideas">;

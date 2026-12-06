@@ -3,11 +3,13 @@ import { Box, Select, SlideTabs } from "@levkobe/c7one-dev";
 import { useI18n } from "../i18n/i18n";
 import { deedKinds, earnModes, type DeedKind, type EarnMode } from "../rules/rules";
 import { useCurrentMember } from "../session/session";
+import { BacklogTab } from "./BacklogTab";
 import { anyValue, type AnyValue } from "./anyValue";
 import { BalanceStrip } from "./BalanceStrip";
 import { CategorySelect } from "./CategorySelect";
 import { DeedTree } from "./DeedTree";
 import { Inbox } from "./Inbox";
+import { ScheduledTab } from "./ScheduledTab";
 
 interface DeedViewProps {
   memberId: string;
@@ -67,6 +69,8 @@ function MemberEarnPage({ memberId }: { memberId: string }) {
             label: t("earn.oneTime"),
             content: <DeedTree {...view} kind="one-time" layout="outline" showsDone />,
           },
+          { value: "scheduled", label: t("earn.scheduled"), content: <ScheduledTab memberId={memberId} /> },
+          { value: "backlog", label: t("earn.backlog"), content: <BacklogTab memberId={memberId} /> },
           { value: "inbox", label: t("earn.inbox"), content: <Inbox memberId={memberId} /> },
         ]}
       />

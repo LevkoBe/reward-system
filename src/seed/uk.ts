@@ -35,6 +35,11 @@ export const uk: SeedNames = {
     frustration: "Впоратися з роздратуванням без істерики",
     conflict: "Розв'язати конфлікт без допомоги дорослих",
     ownedMistake: "Визнати помилку й вибачитися без нагадування",
+    takeOutTrash: "Винести сміття",
+    tidyRoom: "Прибрати у своїй кімнаті",
+    practiceInstrument: "Позайматися на інструменті",
+    buildBirdhouse: "Змайструвати шпаківню",
+    learnToCook: "Навчитися готувати просту страву",
   },
   rewards: {
     extraTreat: "Додатковий смаколик",

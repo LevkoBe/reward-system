@@ -2,6 +2,7 @@ import { DynamicIcon, type IconName } from "lucide-react/dynamic";
 import type { Entries, GroupEntry, ItemEntry } from "@levkobe/c7one-dev";
 import type { Category } from "../data/data";
 import type { Side } from "../rules/rules";
+import { byOrder } from "./catalogOrder";
 
 export type CatalogLeaf = ItemEntry & { value: string; title?: string };
 export type CatalogBranch<Leaf extends CatalogLeaf = CatalogLeaf> = GroupEntry<Leaf> & { value: string };
@@ -9,6 +10,7 @@ export type EmptyCategories = "hide" | "show";
 
 interface CatalogRow {
   categoryId: string;
+  order: number;
 }
 
 function categoryIcon(category: Category) {
@@ -22,12 +24,11 @@ function branchesUnder<Row extends CatalogRow, Leaf extends CatalogLeaf>(
   leafOf: (row: Row) => Leaf,
   emptyCategories: EmptyCategories,
 ): CatalogBranch<Leaf>[] {
-  return categories
-    .filter((category) => category.parentId === parentId)
+  return byOrder(categories.filter((category) => category.parentId === parentId))
     .flatMap((category) => {
       const items: Entries<Leaf> = [
         ...branchesUnder(category.id, categories, rows, leafOf, emptyCategories),
-        ...rows.filter((row) => row.categoryId === category.id).map(leafOf),
+        ...byOrder(rows.filter((row) => row.categoryId === category.id)).map(leafOf),
       ];
       const branch = { value: category.id, label: category.name, icon: categoryIcon(category), items };
       return items.length > 0 || emptyCategories === "show" ? [branch] : [];

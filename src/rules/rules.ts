@@ -6,6 +6,18 @@ export type Role = (typeof roles)[number];
 export const deedKinds = ["habit", "one-time", "scheduled", "backlog"] as const;
 export type DeedKind = (typeof deedKinds)[number];
 
+export const plannedBacklogColumns = ["someday", "next"] as const;
+export type PlannedBacklogColumn = (typeof plannedBacklogColumns)[number];
+export type BacklogColumn = PlannedBacklogColumn | "promote";
+
+export const promotedKinds = ["one-time", "habit"] as const satisfies readonly DeedKind[];
+export type PromotedKind = (typeof promotedKinds)[number];
+
+export const ideaColumns = ["proposed", "priced", "declined"] as const;
+export type IdeaColumn = (typeof ideaColumns)[number];
+
+export const scheduleWindow = { daysBack: 7, daysAhead: 14 };
+
 export const periods = ["day", "week", "month"] as const;
 export type Period = (typeof periods)[number];
 
