@@ -4,6 +4,7 @@ import type { WriterOf } from "../commands/writers";
 import type { AchievementRule } from "../rules/rules";
 import type { SeedLocale } from "../i18n/i18n";
 import {
+  categoryScopedRuleTypes,
   seedAchievements,
   seedCategories,
   seedDeeds,
@@ -12,6 +13,7 @@ import {
   type AchievementKey,
   type CategoryKey,
   type DeedKey,
+  type SeedCategoryScopedRule,
   type SeedDeed,
   type SeedNames,
 } from "./catalog";
@@ -37,9 +39,15 @@ function insertCategories(names: SeedNames, categories: SeedTables["categories"]
   return Object.fromEntries(entries);
 }
 
-function ruleWithIds(rule: (typeof seedAchievements)[number]["rule"], categoryIdByKey: IdByKey<CategoryKey>): AchievementRule {
-  if (rule.type !== "countIn") return { ...rule, levels: [...rule.levels] } as AchievementRule;
-  return { type: "countIn", categoryId: categoryIdByKey[rule.category], levels: [...rule.levels] };
+type SeedRule = (typeof seedAchievements)[number]["rule"];
+
+function isCategoryScoped(rule: SeedRule): rule is Extract<SeedRule, SeedCategoryScopedRule> {
+  return (categoryScopedRuleTypes as readonly string[]).includes(rule.type);
+}
+
+function ruleWithIds(rule: SeedRule, categoryIdByKey: IdByKey<CategoryKey>): AchievementRule {
+  if (!isCategoryScoped(rule)) return { ...rule, levels: [...rule.levels] } as AchievementRule;
+  return { type: rule.type, categoryId: categoryIdByKey[rule.category], levels: [...rule.levels] };
 }
 
 function insertAchievements(

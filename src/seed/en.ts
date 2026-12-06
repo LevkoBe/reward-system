@@ -79,6 +79,7 @@ export const en: SeedNames = {
     missionAccomplished: "Mission Accomplished",
     lifelongLearner: "Lifelong Learner",
     trialConqueror: "Trial Conqueror",
+    victor: "Victor",
     legend: "Legend",
     workWellDone: "Work Well Done",
     mountainClimber: "Mountain Climber",

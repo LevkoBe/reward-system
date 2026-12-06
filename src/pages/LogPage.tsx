@@ -6,7 +6,7 @@ import { useI18n } from "../i18n/i18n";
 import { entryTypes } from "../rules/rules";
 import { anyValue } from "./anyValue";
 
-const ledgerColumns = ["at", "memberId", "type", "amount", "note"] as const;
+const ledgerColumns = ["at", "memberId", "type", "amount", "counterpartId", "note"] as const;
 
 export function LogPage() {
   const { t } = useI18n();

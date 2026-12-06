@@ -40,7 +40,7 @@ function achievementRow(id: string, rule: AchievementRule, bonusPerLevel = 5): A
 
 function progressOf(group: Group, deeds: Deed[], achievements: Achievement[], now: Date) {
   const catalog = { categories: [chores], deeds, achievements };
-  return { members: [ann], catalog, records: group.records(), ledger: group.ledger, now };
+  return { members: [ann], catalog, records: group.records(), offers: group.offerRecords(), ledger: group.ledger, now };
 }
 
 function settleNow(group: Group, deeds: Deed[], achievements: Achievement[], now: Date): number {
@@ -52,7 +52,7 @@ function settleNow(group: Group, deeds: Deed[], achievements: Achievement[], now
 function achievementsOf(group: Group, deeds: Deed[], achievements: Achievement[], now: Date): MemberAchievements {
   const catalog = { categories: [chores], deeds, achievements };
   const events = deedEvents(group.records().claimsInState("approved", ann.id), catalog);
-  return new MemberAchievements(events, catalog, group.ledger, now);
+  return new MemberAchievements(events, 0, catalog, group.ledger, now);
 }
 
 const bonusesOf = (group: Group) => group.ledger.filter((entry) => entry.type === "bonus");

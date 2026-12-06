@@ -7,6 +7,7 @@ import { LogPage } from "./LogPage";
 import type { PageValue } from "./pageValues";
 import { ProfilePage } from "./ProfilePage";
 import { SpendPage } from "./SpendPage";
+import { StatsPage } from "./StatsPage";
 
 export const pageByValue: Record<PageValue, ComponentType> = {
   earn: EarnPage,
@@ -15,6 +16,7 @@ export const pageByValue: Record<PageValue, ComponentType> = {
   profile: ProfilePage,
   group: GroupPage,
   leaderboard: LeaderboardPage,
+  stats: StatsPage,
   log: LogPage,
 };
 

@@ -3,19 +3,14 @@ import { Box, Item, Surface, type Entries } from "@levkobe/c7one-dev";
 import { Board } from "@levkobe/c7one-dev/dnd";
 import { useIdeaCommands } from "../commands/commands";
 import { NewRecordForm, useRows, type Idea } from "../data/data";
-import { ideaCards, memberName, type IdeaCard } from "../derived/derived";
+import { ideaCards, type IdeaCard } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import { ideaColumns } from "../rules/rules";
 import { PriceIdeaDialog } from "./PriceIdeaDialog";
 import { useCurrency } from "./useCurrency";
+import { useMemberNameById } from "./useMemberNameById";
 
 const ideaFields = ["name", "proposedPrice", "note"] as const;
-
-function useMemberNameById(): Map<string, string> {
-  const members = useRows("members");
-  const profiles = useRows("profiles");
-  return useMemo(() => new Map(members.map((member) => [member.id, memberName(member, profiles)])), [members, profiles]);
-}
 
 function IdeasBoard({ canMove }: { canMove: boolean }) {
   const { t } = useI18n();

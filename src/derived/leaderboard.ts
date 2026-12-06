@@ -2,9 +2,6 @@ import { periodWindow, sumInPeriod, type TimeWindow } from "@levkobe/c7one-dev/p
 import type { LedgerEntry, Member } from "../data/data";
 import { lifetimeEntries } from "./balance";
 
-export const leaderboardPeriods = ["all", "month", "week"] as const;
-export type LeaderboardPeriod = (typeof leaderboardPeriods)[number];
-
 export interface Standing {
   member: Member;
   earned: number;

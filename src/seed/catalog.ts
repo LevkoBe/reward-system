@@ -29,9 +29,11 @@ export const seedCategories = [
 
 export type CategoryKey = (typeof seedCategories)[number]["key"];
 
-type SeedRule =
-  | Exclude<AchievementRule, { type: "countIn" }>
-  | { type: "countIn"; category: CategoryKey; levels: number[] };
+type CategoryScopedRule = Extract<AchievementRule, { categoryId: string }>;
+export const categoryScopedRuleTypes = ["countIn", "trials"] as const satisfies readonly CategoryScopedRule["type"][];
+
+export type SeedCategoryScopedRule = { type: CategoryScopedRule["type"]; category: CategoryKey; levels: number[] };
+type SeedRule = Exclude<AchievementRule, CategoryScopedRule> | SeedCategoryScopedRule;
 
 interface SeedAchievement {
   key: string;
@@ -51,7 +53,8 @@ export const seedAchievements = [
   { key: "reliableHelper", icon: "handshake", rule: { type: "countIn", category: "chores", levels: [1, 3, 13, 34] }, bonusPerLevel: 3 },
   { key: "missionAccomplished", icon: "flag", rule: { type: "countIn", category: "quests", levels: [1, 3, 8] }, bonusPerLevel: 15 },
   { key: "lifelongLearner", icon: "infinity", rule: { type: "countIn", category: "learning", levels: [1, 5, 13, 34] }, bonusPerLevel: 5 },
-  { key: "trialConqueror", icon: "trophy", rule: { type: "countIn", category: "challenges", levels: [1, 3, 8] }, bonusPerLevel: 6 },
+  { key: "trialConqueror", icon: "trophy", rule: { type: "trials", category: "challenges", levels: [1, 3, 8] }, bonusPerLevel: 6 },
+  { key: "victor", icon: "swords", rule: { type: "betsWon", levels: [1, 3, 8] }, bonusPerLevel: 6 },
   { key: "legend", icon: "crown", rule: { type: "achievements", levels: [5, 10, 25] }, bonusPerLevel: 20 },
   { key: "workWellDone", icon: "hammer", rule: { type: "manual", levels: [1, 3, 8] }, bonusPerLevel: 3 },
   { key: "mountainClimber", icon: "mountain-snow", rule: { type: "manual", levels: [1, 3] }, bonusPerLevel: 15 },

@@ -25,4 +25,6 @@ export type {
   Order,
   Achievement,
   Idea,
+  Offer,
+  Acceptance,
 } from "./rows";

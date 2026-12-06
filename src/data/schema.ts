@@ -4,6 +4,7 @@ import {
   deedKinds,
   entryTypes,
   levelScales,
+  offerAnswers,
   offerKinds,
   periods,
   roles,
@@ -18,6 +19,9 @@ function withOrder(storedRow: StoredRow): StoredRow {
   return { order: 0, ...storedRow };
 }
 
+function withoutAcceptedAt({ acceptedAt: _acceptedAt, ...storedRow }: StoredRow): StoredRow {
+  return storedRow;
+}
 
 export const schema = defineSchema({
   settings: table({
@@ -128,14 +132,25 @@ export const schema = defineSchema({
       amount: field.number(),
       kind: field.choice(offerKinds),
       dueAt: field.date().optional(),
-      acceptedAt: field.datetime().optional(),
+      replyToId: field.ref("offers").optional(),
+      note: field.text().optional(),
     },
-    { ownedBy: "fromId" },
+    { ownedBy: "fromId", version: 2, migrate: withoutAcceptedAt },
+  ),
+  acceptances: table(
+    {
+      offerId: field.ref("offers"),
+      memberId: field.ref("members"),
+      answer: field.choice(offerAnswers),
+      at: field.datetime(),
+    },
+    { ownedBy: "memberId" },
   ),
   reviews: table(
     {
       requestId: field.text(),
       verdict: field.choice(verdicts),
+      winnerId: field.ref("members").optional(),
       note: field.text().optional(),
       at: field.datetime(),
     },

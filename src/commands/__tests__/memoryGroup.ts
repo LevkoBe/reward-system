@@ -1,6 +1,6 @@
-import type { Claim, Deed, LedgerEntry, Order, Review, Reward } from "../../data/data";
-import { EarnRecords, SpendRecords } from "../../derived/derived";
-import type { EarnTables, SpendTables } from "../commands";
+import type { Acceptance, Claim, Deed, LedgerEntry, Offer, Order, Review, Reward } from "../../data/data";
+import { EarnRecords, OfferRecords, SpendRecords } from "../../derived/derived";
+import type { EarnTables, OfferTables, SpendTables } from "../commands";
 
 let nextId = 0;
 let clock = Date.parse("2026-01-01T00:00:00Z");
@@ -58,19 +58,25 @@ export function memoryGroup(rewards: readonly Reward[] = []) {
   const orders: Order[] = [];
   const ledger: LedgerEntry[] = [];
   const reviews: Review[] = [];
+  const offers: Offer[] = [];
+  const acceptances: Acceptance[] = [];
   const tables = {
     claims: memoryTable(claims),
     orders: memoryTable(orders),
     ledger: memoryTable(ledger),
     reviews: memoryTable(reviews),
-  } as unknown as EarnTables & SpendTables;
+    offers: memoryTable(offers),
+    acceptances: memoryTable(acceptances),
+  } as unknown as EarnTables & SpendTables & OfferTables;
   const costOf = (rewardId: string) => rewards.find((reward) => reward.id === rewardId)?.cost ?? 0;
   return {
     tables,
     claims,
     orders,
     ledger,
+    offers,
     records: () => new EarnRecords(claims, ledger, reviews),
+    offerRecords: () => new OfferRecords(offers, acceptances, ledger, reviews),
     spendRecords: () => new SpendRecords(orders, ledger, reviews, costOf),
   };
 }

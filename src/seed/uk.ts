@@ -79,6 +79,7 @@ export const uk: SeedNames = {
     missionAccomplished: "Місію виконано",
     lifelongLearner: "Вічний учень",
     trialConqueror: "Підкорювач випробувань",
+    victor: "Переможець",
     legend: "Легенда",
     workWellDone: "Добре зроблено",
     mountainClimber: "Скелелаз",

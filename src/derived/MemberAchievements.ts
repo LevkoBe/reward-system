@@ -11,6 +11,7 @@ import {
 import type { Achievement, Deed, LedgerEntry } from "../data/data";
 import { missedDaysAllowed, type AchievementRule } from "../rules/rules";
 import { categoryChain } from "./categoryChain";
+import { sum } from "./rowMath";
 import type { EarnCatalog } from "./deedEvents";
 
 export interface AchievementCatalog extends EarnCatalog {
@@ -108,12 +109,15 @@ export class MemberAchievements {
     streak: (_, achievement) => this.furthestTargetProgressOf(achievement),
     parallelStreaks: (rule) => progressAt(this.habitsOnStreakOf(rule.days), rule.levels),
     achievements: (rule) => progressAt(this.levelsReachedElsewhere(), rule.levels),
+    betsWon: (rule) => progressAt(this.betsWon, rule.levels),
+    trials: (rule) => progressAt(this.totalTagged(rule.categoryId) + this.betsWon, rule.levels),
     manual: (rule, achievement) =>
-      progressAt(this.grantedMilestoneProgressOf(achievement.id), countsOneAtATime(rule.levels.length)),
+      progressAt(grantedLevelOf(this.memberLedger, achievement.id), countsOneAtATime(rule.levels.length)),
   };
 
   constructor(
     private readonly events: readonly ProgressEvent[],
+    private readonly betsWon: number,
     private readonly catalog: AchievementCatalog,
     private readonly memberLedger: readonly LedgerEntry[],
     private readonly now: Date,
@@ -167,11 +171,8 @@ export class MemberAchievements {
     return progressByTarget;
   }
 
-  private grantedMilestoneProgressOf(achievementId: string): number {
-    const grantedMilestoneProgresss = this.memberLedger
-      .filter((entry) => entry.achievementId === achievementId)
-      .map((entry) => entry.level ?? 0);
-    return Math.max(0, ...grantedMilestoneProgresss);
+  private totalTagged(tag: string): number {
+    return sum(this.events.filter((event) => event.tags?.includes(tag)).map((event) => event.amount));
   }
 
   private habitsOnStreakOf(dayCount: number): number {

@@ -1,16 +1,17 @@
 import { levelOf, streak, type ProgressEvent } from "@levkobe/c7one-dev/progression";
-import type { Achievement, Deed, LedgerEntry, Member, NewRowIn } from "../data/data";
+import type { Achievement, Deed, LedgerEntry, Member } from "../data/data";
 import { missedDaysAllowed, streakBonus, streakBonusThresholds } from "../rules/rules";
 import { deedEvents } from "./deedEvents";
 import type { EarnRecords } from "./EarnRecords";
+import type { OfferRecords } from "./OfferRecords";
+import type { OwedEntry } from "./owedEntry";
 import { isGrantedByAdmin, isHabit, MemberAchievements, type AchievementCatalog } from "./MemberAchievements";
-
-export type OwedBonus = Omit<NewRowIn<"ledger">, "at">;
 
 export interface GroupProgress {
   members: readonly Member[];
   catalog: AchievementCatalog;
   records: EarnRecords;
+  offers: OfferRecords;
   ledger: readonly LedgerEntry[];
 }
 
@@ -35,7 +36,7 @@ function owedAchievementBonuses(
   achievements: MemberAchievements,
   automatic: readonly Achievement[],
   memberLedger: readonly LedgerEntry[],
-): OwedBonus[] {
+): OwedEntry[] {
   return automatic.flatMap((achievement) =>
     levelsUpTo(achievements.progressOf(achievement).level)
       .filter((level) => !hasAchievementBonus(memberLedger, achievement.id, level))
@@ -62,7 +63,7 @@ function owedStreakBonuses(
   events: readonly ProgressEvent[],
   memberLedger: readonly LedgerEntry[],
   now: Date,
-): OwedBonus[] {
+): OwedEntry[] {
   return habits.flatMap((deed) =>
     levelsUpTo(streakBonusLevelOf(deed, events, now))
       .filter((level) => !hasStreakBonus(memberLedger, deed.id, level))
@@ -77,7 +78,7 @@ function owedStreakBonuses(
   );
 }
 
-export function owedBonuses({ members, catalog, records, ledger }: GroupProgress, now: Date): OwedBonus[] {
+export function owedBonuses({ members, catalog, records, offers, ledger }: GroupProgress, now: Date): OwedEntry[] {
   const habits = catalog.deeds.filter(isHabit);
   const automatic = catalog.achievements.filter((achievement) => !isGrantedByAdmin(achievement));
   return members
@@ -85,7 +86,8 @@ export function owedBonuses({ members, catalog, records, ledger }: GroupProgress
     .flatMap((member) => {
       const memberLedger = ledger.filter((entry) => entry.memberId === member.id);
       const events = deedEvents(records.claimsInState("approved", member.id), catalog);
-      const achievements = new MemberAchievements(events, catalog, memberLedger, now);
+      const betsWon = offers.betWinsOf(member.id).length;
+      const achievements = new MemberAchievements(events, betsWon, catalog, memberLedger, now);
       return [
         ...owedAchievementBonuses(member.id, achievements, automatic, memberLedger),
         ...owedStreakBonuses(member.id, habits, events, memberLedger, now),

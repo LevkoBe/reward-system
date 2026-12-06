@@ -18,3 +18,5 @@ export type Reward = RowIn<"rewards">;
 export type Order = RowIn<"orders">;
 export type Achievement = RowIn<"achievements">;
 export type Idea = RowIn<"ideas">;
+export type Offer = RowIn<"offers">;
+export type Acceptance = RowIn<"acceptances">;

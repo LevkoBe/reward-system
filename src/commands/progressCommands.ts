@@ -1,13 +1,13 @@
 import type { Achievement } from "../data/data";
-import type { OwedBonus } from "../derived/derived";
+import type { OwedEntry } from "../derived/derived";
 import { now, type WriterOf } from "./writers";
 
 export interface LedgerTables {
   ledger: Pick<WriterOf<"ledger">, "insert">;
 }
 
-export function settle(tables: LedgerTables, owed: readonly OwedBonus[], at = now()): void {
-  for (const bonus of owed) tables.ledger.insert({ ...bonus, at });
+export function settle(tables: LedgerTables, owed: readonly OwedEntry[], at = now()): void {
+  for (const entry of owed) tables.ledger.insert({ ...entry, at });
 }
 
 export function grant(

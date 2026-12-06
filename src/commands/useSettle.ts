@@ -1,16 +1,18 @@
 import { useEffect, useRef } from "react";
 import { useDataStatus, useRows, useTable } from "../data/data";
-import { owedBonuses, type OwedBonus } from "../derived/derived";
+import { owedBonuses, type OwedEntry } from "../derived/derived";
 import { settle } from "./progressCommands";
 import { useEarnRecords } from "./useEarnRecords";
+import { useOfferRecords } from "./useOfferRecords";
 
-function bonusKeyOf(bonus: OwedBonus): string {
-  return [bonus.memberId, bonus.achievementId ?? bonus.requestId, bonus.level].join("|");
+function entryKeyOf(entry: OwedEntry): string {
+  return [entry.memberId, entry.achievementId ?? entry.requestId, entry.level].join("|");
 }
 
 export function useSettle(isSettling: boolean): void {
   const status = useDataStatus();
   const records = useEarnRecords();
+  const offers = useOfferRecords();
   const members = useRows("members");
   const categories = useRows("categories");
   const deeds = useRows("deeds");
@@ -22,9 +24,9 @@ export function useSettle(isSettling: boolean): void {
   useEffect(() => {
     if (!isSettling || status !== "ready") return;
     const catalog = { categories, deeds, achievements };
-    const owed = owedBonuses({ members, catalog, records, ledger }, new Date());
-    const unwritten = owed.filter((bonus) => !writtenKeys.current.has(bonusKeyOf(bonus)));
-    for (const bonus of unwritten) writtenKeys.current.add(bonusKeyOf(bonus));
+    const owed = [...owedBonuses({ members, catalog, records, offers, ledger }, new Date()), ...offers.owedTransfers()];
+    const unwritten = owed.filter((entry) => !writtenKeys.current.has(entryKeyOf(entry)));
+    for (const entry of unwritten) writtenKeys.current.add(entryKeyOf(entry));
     if (unwritten.length > 0) settle({ ledger: ledgerTable }, unwritten);
-  }, [isSettling, status, records, members, categories, deeds, achievements, ledger, ledgerTable]);
+  }, [isSettling, status, records, offers, members, categories, deeds, achievements, ledger, ledgerTable]);
 }

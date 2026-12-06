@@ -28,12 +28,17 @@ export const sides = ["earn", "spend"] as const;
 export type Side = (typeof sides)[number];
 
 export const offerKinds = ["gift", "trade", "bet", "loan"] as const;
+export type OfferKind = (typeof offerKinds)[number];
+export const offerAnswers = ["accepted", "declined"] as const;
+export type OfferAnswer = (typeof offerAnswers)[number];
 export const entryTypes = ["earn", "spend", "bonus", "transfer", "adjustment"] as const;
 export const verdicts = ["questioned", "rejected", "approved"] as const;
 
 export type AchievementRule =
   | { type: "count"; scope: "all" | "eachDeed" | "eachCategory"; levels: number[] }
   | { type: "countIn"; categoryId: string; levels: number[] }
+  | { type: "trials"; categoryId: string; levels: number[] }
+  | { type: "betsWon"; levels: number[] }
   | { type: "distinct"; of: "deeds" | "categories"; levels: number[] }
   | { type: "streak"; levels: number[] }
   | { type: "parallelStreaks"; days: number; levels: number[] }
@@ -41,6 +46,9 @@ export type AchievementRule =
   | { type: "manual"; levels: number[] };
 
 export const periodOptions: PeriodOptions = { weekStartsOn: 1 };
+
+export const reportPeriods = ["all", "month", "week"] as const;
+export type ReportPeriod = (typeof reportPeriods)[number];
 
 export const earnModes = ["all", "day", "week", "month"] as const;
 export type EarnMode = (typeof earnModes)[number];

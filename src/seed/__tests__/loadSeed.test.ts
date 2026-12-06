@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { seedLocales } from "../../i18n/i18n";
+import { categoryScopedRuleTypes } from "../catalog";
 import { loadSeed, type SeedTables } from "../seed";
 
 type StoredRow = { id: string } & Record<string, unknown>;
@@ -48,7 +49,7 @@ describe.each(seedLocales)("loadSeed in %s", (locale) => {
   it("points every category-scoped achievement rule at a category that exists", () => {
     const categoryRules = rows.achievements
       .map((achievement) => achievement.rule as { type: string; categoryId?: string })
-      .filter((rule) => rule.type === "countIn");
+      .filter((rule) => (categoryScopedRuleTypes as readonly string[]).includes(rule.type));
     expect(categoryRules.length).toBeGreaterThan(0);
     for (const rule of categoryRules) expect(categoryIds).toContain(rule.categoryId);
   });
