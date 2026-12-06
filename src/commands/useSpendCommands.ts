@@ -1,7 +1,15 @@
 import { useMemo } from "react";
 import { useRows, useTable, type Order, type Reward } from "../data/data";
 import type { StepSign } from "./earnCommands";
-import { addToCart, deliver, placeOrder, reviewOrder, withdraw, type OrderVerdict } from "./spendCommands";
+import {
+  addToCart,
+  deliver,
+  placeOrder,
+  reviewOrder,
+  withdraw,
+  type LevelOfAchievement,
+  type OrderVerdict,
+} from "./spendCommands";
 import { useSpendRecords } from "./useSpendRecords";
 
 export function useSpendCommands() {
@@ -14,7 +22,8 @@ export function useSpendCommands() {
   const rewardOf = (order: Order) => rewards.find((reward) => reward.id === order.rewardId);
 
   return {
-    addToCart: (memberId: string, reward: Reward, delta: StepSign) => addToCart(tables, records, memberId, reward, delta),
+    addToCart: (memberId: string, reward: Reward, delta: StepSign, levelOfAchievement: LevelOfAchievement) =>
+      addToCart(tables, records, memberId, reward, delta, levelOfAchievement),
     placeOrder: (memberId: string) => placeOrder(tables, records, memberId),
     withdraw: (order: Order) => withdraw(tables, records, order),
     reviewOrder: (order: Order, verdict: OrderVerdict) => reviewOrder(tables, order, verdict),

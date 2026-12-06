@@ -16,3 +16,4 @@ export type Review = RowIn<"reviews">;
 export type LedgerEntry = RowIn<"ledger">;
 export type Reward = RowIn<"rewards">;
 export type Order = RowIn<"orders">;
+export type Achievement = RowIn<"achievements">;

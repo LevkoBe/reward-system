@@ -1,0 +1,94 @@
+import { levelOf, streak, type ProgressEvent } from "@levkobe/c7one-dev/progression";
+import type { Achievement, Deed, LedgerEntry, Member, NewRowIn } from "../data/data";
+import { missedDaysAllowed, streakBonus, streakBonusThresholds } from "../rules/rules";
+import { deedEvents } from "./deedEvents";
+import type { EarnRecords } from "./EarnRecords";
+import { isGrantedByAdmin, isHabit, MemberAchievements, type AchievementCatalog } from "./MemberAchievements";
+
+export type OwedBonus = Omit<NewRowIn<"ledger">, "at">;
+
+export interface GroupProgress {
+  members: readonly Member[];
+  catalog: AchievementCatalog;
+  records: EarnRecords;
+  ledger: readonly LedgerEntry[];
+}
+
+function levelsUpTo(level: number): number[] {
+  return Array.from({ length: level }, (_, index) => index + 1);
+}
+
+export function streakBonusKey(deedId: string, level: number): string {
+  return `streak:${deedId}:${level}`;
+}
+
+function hasAchievementBonus(memberLedger: readonly LedgerEntry[], achievementId: string, level: number): boolean {
+  return memberLedger.some((entry) => entry.achievementId === achievementId && entry.level === level);
+}
+
+function hasStreakBonus(memberLedger: readonly LedgerEntry[], deedId: string, level: number): boolean {
+  return memberLedger.some((entry) => entry.requestId === streakBonusKey(deedId, level));
+}
+
+function owedAchievementBonuses(
+  memberId: string,
+  achievements: MemberAchievements,
+  automatic: readonly Achievement[],
+  memberLedger: readonly LedgerEntry[],
+): OwedBonus[] {
+  return automatic.flatMap((achievement) =>
+    levelsUpTo(achievements.progressOf(achievement).level)
+      .filter((level) => !hasAchievementBonus(memberLedger, achievement.id, level))
+      .map((level) => ({
+        memberId,
+        type: "bonus" as const,
+        amount: achievement.bonusPerLevel,
+        achievementId: achievement.id,
+        level,
+        note: achievement.name,
+      })),
+  );
+}
+
+function streakBonusLevelOf(deed: Deed, events: readonly ProgressEvent[], now: Date): number {
+  const deedEventsOnly = events.filter((event) => event.key === deed.id);
+  const { best } = streak(deedEventsOnly, { maxMissedDays: missedDaysAllowed, now });
+  return levelOf(best, { type: "thresholds", thresholds: streakBonusThresholds }).level;
+}
+
+function owedStreakBonuses(
+  memberId: string,
+  habits: readonly Deed[],
+  events: readonly ProgressEvent[],
+  memberLedger: readonly LedgerEntry[],
+  now: Date,
+): OwedBonus[] {
+  return habits.flatMap((deed) =>
+    levelsUpTo(streakBonusLevelOf(deed, events, now))
+      .filter((level) => !hasStreakBonus(memberLedger, deed.id, level))
+      .map((level) => ({
+        memberId,
+        type: "bonus" as const,
+        amount: streakBonus(deed, level),
+        requestId: streakBonusKey(deed.id, level),
+        level,
+        note: deed.name,
+      })),
+  );
+}
+
+export function owedBonuses({ members, catalog, records, ledger }: GroupProgress, now: Date): OwedBonus[] {
+  const habits = catalog.deeds.filter(isHabit);
+  const automatic = catalog.achievements.filter((achievement) => !isGrantedByAdmin(achievement));
+  return members
+    .filter((member) => member.role === "player")
+    .flatMap((member) => {
+      const memberLedger = ledger.filter((entry) => entry.memberId === member.id);
+      const events = deedEvents(records.claimsInState("approved", member.id), catalog);
+      const achievements = new MemberAchievements(events, catalog, memberLedger, now);
+      return [
+        ...owedAchievementBonuses(member.id, achievements, automatic, memberLedger),
+        ...owedStreakBonuses(member.id, habits, events, memberLedger, now),
+      ];
+    });
+}

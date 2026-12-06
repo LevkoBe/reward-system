@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { periodWindow } from "@levkobe/c7one-dev/progression";
+import { periodOptions } from "../../rules/rules";
 import type { Category, LedgerEntry, Member } from "../../data/data";
 import { claim, review } from "../../commands/commands";
 import { deedRow, memoryGroup, nextTime, rewardRow } from "../../commands/__tests__/memoryGroup";
@@ -8,7 +10,6 @@ import {
   isEmptyCategory,
   leaderboard,
   lifetimeEarned,
-  periodStart,
   visibleDeeds,
   type CatalogLeaf,
 } from "../derived";
@@ -55,32 +56,25 @@ describe("leaderboard", () => {
     const start = new Date(2026, 2, 1);
     const before = new Date(start.getTime() - 1).toISOString();
     const ledger = [entry("ann", "earn", 50, before), entry("bob", "earn", 5, start.toISOString())];
-    expect(leaderboard([ann, bob], ledger, start).map((standing) => [standing.member.id, standing.earned])).toEqual([
+    expect(leaderboard([ann, bob], ledger, periodWindow("month", start)).map((standing) => [standing.member.id, standing.earned])).toEqual([
       ["bob", 5],
       ["ann", 0],
     ]);
   });
 });
 
-describe("periodStart", () => {
-  it("all time has no start", () => {
-    expect(periodStart("all", new Date(2026, 4, 20))).toBeUndefined();
-  });
-
-  it("this month starts at local midnight on the 1st, also on the 1st itself", () => {
-    expect(periodStart("month", new Date(2026, 4, 20, 15))).toEqual(new Date(2026, 4, 1));
-    expect(periodStart("month", new Date(2026, 4, 1, 0, 0, 1))).toEqual(new Date(2026, 4, 1));
-  });
-
-  it("this week starts on Monday: Monday and Sunday belong to the week that starts that Monday", () => {
-    const monday = new Date(2026, 4, 18);
-    expect(periodStart("week", new Date(2026, 4, 18, 9))).toEqual(monday);
-    expect(periodStart("week", new Date(2026, 4, 24, 23, 59))).toEqual(monday);
-    expect(periodStart("week", new Date(2026, 4, 25, 0, 0))).toEqual(new Date(2026, 4, 25));
-  });
-
-  it("a week that starts in the previous month crosses the month boundary", () => {
-    expect(periodStart("week", new Date(2026, 6, 2))).toEqual(new Date(2026, 5, 29));
+describe("leaderboard periods", () => {
+  it("this week starts on Monday, so Sunday's entries count and last Sunday's don't", () => {
+    const ledger = [
+      entry("ann", "earn", 50, new Date(2026, 4, 17, 23, 59).toISOString()),
+      entry("bob", "earn", 5, new Date(2026, 4, 18, 0, 0).toISOString()),
+      entry("bob", "earn", 2, new Date(2026, 4, 24, 23, 59).toISOString()),
+    ];
+    const week = periodWindow("week", new Date(2026, 4, 24, 12), periodOptions);
+    expect(leaderboard([ann, bob], ledger, week).map((standing) => [standing.member.id, standing.earned])).toEqual([
+      ["bob", 7],
+      ["ann", 0],
+    ]);
   });
 });
 

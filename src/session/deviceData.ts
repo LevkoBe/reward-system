@@ -1,6 +1,7 @@
 import { createData, defineSchema, field, LocalSource, table } from "@levkobe/c7one-dev/data";
 
-const groupKinds = ["local"] as const;
+export const groupKinds = ["local", "shared"] as const;
+export type GroupKind = (typeof groupKinds)[number];
 
 const deviceSchema = defineSchema({
   groups: table(
@@ -8,6 +9,7 @@ const deviceSchema = defineSchema({
       name: field.text(),
       kind: field.choice(groupKinds),
       storageKey: field.text(),
+      sheetId: field.text().optional(),
       openedAt: field.datetime(),
       currentMemberId: field.text().optional(),
     },

@@ -4,7 +4,7 @@ import type { Category } from "../data/data";
 import type { Side } from "../rules/rules";
 
 export type CatalogLeaf = ItemEntry & { value: string; title?: string };
-export type CatalogBranch = GroupEntry<CatalogLeaf> & { value: string };
+export type CatalogBranch<Leaf extends CatalogLeaf = CatalogLeaf> = GroupEntry<Leaf> & { value: string };
 export type EmptyCategories = "hide" | "show";
 
 interface CatalogRow {
@@ -15,17 +15,17 @@ function categoryIcon(category: Category) {
   return <DynamicIcon name={category.icon as IconName} />;
 }
 
-function branchesUnder<Row extends CatalogRow>(
+function branchesUnder<Row extends CatalogRow, Leaf extends CatalogLeaf>(
   parentId: string | undefined,
   categories: readonly Category[],
   rows: readonly Row[],
-  leafOf: (row: Row) => CatalogLeaf,
+  leafOf: (row: Row) => Leaf,
   emptyCategories: EmptyCategories,
-): CatalogBranch[] {
+): CatalogBranch<Leaf>[] {
   return categories
     .filter((category) => category.parentId === parentId)
     .flatMap((category) => {
-      const items: Entries<CatalogLeaf> = [
+      const items: Entries<Leaf> = [
         ...branchesUnder(category.id, categories, rows, leafOf, emptyCategories),
         ...rows.filter((row) => row.categoryId === category.id).map(leafOf),
       ];
@@ -34,13 +34,13 @@ function branchesUnder<Row extends CatalogRow>(
     });
 }
 
-export function catalogEntries<Row extends CatalogRow>(
+export function catalogEntries<Row extends CatalogRow, Leaf extends CatalogLeaf = CatalogLeaf>(
   categories: readonly Category[],
   side: Side,
   rows: readonly Row[],
-  leafOf: (row: Row) => CatalogLeaf,
+  leafOf: (row: Row) => Leaf,
   emptyCategories: EmptyCategories = "hide",
-): CatalogBranch[] {
+): CatalogBranch<Leaf>[] {
   const sideCategories = categories.filter((category) => category.side === side);
   return branchesUnder(undefined, sideCategories, rows, leafOf, emptyCategories);
 }

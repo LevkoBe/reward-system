@@ -1,4 +1,6 @@
+import { periodWindow, sumInPeriod } from "@levkobe/c7one-dev/progression";
 import type { Claim, Deed, LedgerEntry, Review } from "../data/data";
+import { periodOptions, type EarnMode } from "../rules/rules";
 import { RequestLog } from "./RequestLog";
 import { latestByAt, sum } from "./rowMath";
 
@@ -9,6 +11,11 @@ export interface DeedMetrics {
   pending: number;
   goal?: number;
   completions: number;
+}
+
+function goalIn(deed: Deed, mode: EarnMode): number | undefined {
+  if (deed.goal === undefined || (deed.goalPeriod ?? "all") !== mode) return undefined;
+  return deed.goal * deed.bills;
 }
 
 export class EarnRecords {
@@ -57,14 +64,16 @@ export class EarnRecords {
     return this.claimsOf(memberId, deedId).some((claim) => this.requestState(claim.id) === "approved");
   }
 
-  deedMetrics(deed: Deed, memberId: string): DeedMetrics {
+  deedMetrics(deed: Deed, memberId: string, mode: EarnMode = "all", now: Date = new Date()): DeedMetrics {
     const claims = this.claimsOf(memberId, deed.id);
     const approved = claims.filter((claim) => this.requestState(claim.id) === "approved");
     const open = claims.filter((claim) => this.isOpen(claim));
+    const approvals = approved.flatMap((claim) => this.requests.entriesOf(claim.id));
+    const approvalEvents = approvals.map((entry) => ({ at: entry.at, amount: entry.amount, key: deed.id }));
     return {
-      value: sum(approved.flatMap((claim) => this.requests.entriesOf(claim.id)).map((entry) => entry.amount)),
+      value: sumInPeriod(approvalEvents, periodWindow(mode, now, periodOptions)),
       pending: sum(open.map((claim) => claim.sign * deed.bills)),
-      goal: deed.goal === undefined ? undefined : deed.goal * deed.bills,
+      goal: goalIn(deed, mode),
       completions: sum(approved.map((claim) => claim.sign)),
     };
   }

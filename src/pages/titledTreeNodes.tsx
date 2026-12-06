@@ -6,11 +6,11 @@ function withLeafTitle({ item, actionProps }: TreeNodeProps<CatalogLeaf>) {
   return { ...actionProps, title };
 }
 
-function TitledCircle(props: TreeNodeProps<CatalogLeaf>) {
+export function TitledCircle(props: TreeNodeProps<CatalogLeaf>) {
   return <TreeNodeCircle {...props} actionProps={withLeafTitle(props)} />;
 }
 
-function TitledRow(props: TreeNodeProps<CatalogLeaf>) {
+export function TitledRow(props: TreeNodeProps<CatalogLeaf>) {
   return <TreeNodeRow {...props} actionProps={withLeafTitle(props)} />;
 }
 

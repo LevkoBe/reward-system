@@ -1,5 +1,5 @@
-import { LocalSource } from "@levkobe/c7one-dev/data";
-import { useDeviceRows, useDeviceTable } from "./deviceData";
+import { useDeviceRows, useDeviceTable, type GroupKind } from "./deviceData";
+import { forgetGroupData, type GroupPlace } from "./groupSource";
 
 function latestOpened<Group extends { openedAt: string }>(groups: readonly Group[]): Group | undefined {
   return groups.reduce<Group | undefined>(
@@ -12,10 +12,12 @@ function now(): string {
   return new Date().toISOString();
 }
 
-export interface NewLocalGroup {
+export interface NewGroup {
   name: string;
+  kind: GroupKind;
   storageKey: string;
-  currentMemberId: string;
+  sheetId?: string;
+  currentMemberId?: string;
 }
 
 export function useGroups() {
@@ -25,11 +27,11 @@ export function useGroups() {
     groups,
     currentGroup: latestOpened(groups),
     openGroup: (groupId: string) => groupTable.update(groupId, { openedAt: now() }),
-    addLocalGroup: (group: NewLocalGroup) => groupTable.insert({ ...group, kind: "local", openedAt: now() }),
+    addGroup: (group: NewGroup) => groupTable.insert({ ...group, openedAt: now() }),
     renameGroup: (groupId: string, name: string) => groupTable.update(groupId, { name }),
-    removeGroup: (group: { id: string; storageKey: string }) => {
+    removeGroup: (group: GroupPlace & { id: string }) => {
       groupTable.remove(group.id);
-      new LocalSource(group.storageKey).clear();
+      forgetGroupData(group);
     },
     rememberMember: (groupId: string, memberId: string) => groupTable.update(groupId, { currentMemberId: memberId }),
   };

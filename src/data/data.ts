@@ -23,4 +23,5 @@ export type {
   LedgerEntry,
   Reward,
   Order,
+  Achievement,
 } from "./rows";

@@ -1,7 +1,8 @@
 import { createContext, useContext } from "react";
+import type { GroupKind } from "./deviceData";
 
-export const StartNewGroupContext = createContext<() => void>(() => undefined);
+export const StartNewGroupContext = createContext<(kind: GroupKind) => void>(() => undefined);
 
-export function useStartNewGroup(): () => void {
+export function useStartNewGroup(): (kind: GroupKind) => void {
   return useContext(StartNewGroupContext);
 }

@@ -5,6 +5,7 @@ import { memoryGroup, nextTime, rewardRow } from "./memoryGroup";
 
 const ann = "ann";
 const bob = "bob";
+const noAchievements = () => 0;
 
 function groupWithBalance(rewards: Reward[], balanceByMember: Record<string, number>) {
   const group = memoryGroup(rewards);
@@ -16,7 +17,7 @@ function groupWithBalance(rewards: Reward[], balanceByMember: Record<string, num
 
 function fillCart(group: ReturnType<typeof memoryGroup>, memberId: string, reward: Reward, units: number) {
   for (let unit = 0; unit < units; unit++) {
-    addToCart(group.tables, group.spendRecords(), memberId, reward, 1, nextTime());
+    addToCart(group.tables, group.spendRecords(), memberId, reward, 1, noAchievements, nextTime());
   }
 }
 
@@ -24,18 +25,20 @@ describe("the cart", () => {
   it("−1 removes the newest cart unit, and does nothing with an empty cart", () => {
     const ball = rewardRow({ cost: 5 });
     const group = groupWithBalance([ball], { [ann]: 50 });
-    addToCart(group.tables, group.spendRecords(), ann, ball, -1, nextTime());
+    addToCart(group.tables, group.spendRecords(), ann, ball, -1, noAchievements, nextTime());
     expect(group.orders).toHaveLength(0);
     fillCart(group, ann, ball, 2);
-    addToCart(group.tables, group.spendRecords(), ann, ball, -1, nextTime());
+    addToCart(group.tables, group.spendRecords(), ann, ball, -1, noAchievements, nextTime());
     expect(group.spendRecords().cartTotal(ann)).toBe(5);
   });
 
-  it("a gated reward can't enter the cart", () => {
+  it("a gated reward enters the cart only from its required level on", () => {
     const laptop = rewardRow({ cost: 5, gateAchievementId: "streak", gateLevel: 5 });
     const group = groupWithBalance([laptop], { [ann]: 50 });
-    fillCart(group, ann, laptop, 1);
+    addToCart(group.tables, group.spendRecords(), ann, laptop, 1, () => 4, nextTime());
     expect(group.orders).toHaveLength(0);
+    addToCart(group.tables, group.spendRecords(), ann, laptop, 1, () => 5, nextTime());
+    expect(group.orders).toHaveLength(1);
   });
 
   it("two players' carts don't affect each other", () => {

@@ -1,3 +1,5 @@
+import type { PeriodOptions } from "@levkobe/c7one-dev/progression";
+
 export const roles = ["admin", "player", "npc"] as const;
 export type Role = (typeof roles)[number];
 
@@ -25,3 +27,18 @@ export type AchievementRule =
   | { type: "parallelStreaks"; days: number; levels: number[] }
   | { type: "achievements"; levels: number[] }
   | { type: "manual"; levels: number[] };
+
+export const periodOptions: PeriodOptions = { weekStartsOn: 1 };
+
+export const earnModes = ["all", "day", "week", "month"] as const;
+export type EarnMode = (typeof earnModes)[number];
+
+export function missedDaysAllowed(streakLength: number): number {
+  return String(streakLength).length;
+}
+
+export const streakBonusThresholds = [3, 5, 8, 13, 21, 34, 55, 89, 144, 233, 377];
+
+export function streakBonus(deed: { bills: number }, level: number): number {
+  return deed.bills * level;
+}

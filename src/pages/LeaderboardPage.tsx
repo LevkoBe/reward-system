@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { Box, Select, Surface, Table } from "@levkobe/c7one-dev";
+import { periodWindow } from "@levkobe/c7one-dev/progression";
 import { useRows } from "../data/data";
-import { leaderboard, leaderboardPeriods, memberName, periodStart, type LeaderboardPeriod } from "../derived/derived";
+import { leaderboard, leaderboardPeriods, memberName, type LeaderboardPeriod } from "../derived/derived";
+import { periodOptions } from "../rules/rules";
 import { useI18n } from "../i18n/i18n";
 import { MemberAvatar } from "../session/session";
 import { useCurrency } from "./useCurrency";
@@ -13,7 +15,7 @@ export function LeaderboardPage() {
   const profiles = useRows("profiles");
   const ledger = useRows("ledger");
   const [period, setPeriod] = useState<LeaderboardPeriod>("all");
-  const standings = leaderboard(members, ledger, periodStart(period, new Date()));
+  const standings = leaderboard(members, ledger, periodWindow(period, new Date(), periodOptions));
   const periodItems = leaderboardPeriods.map((value) => ({ value, label: t(`leaderboard.period.${value}`) }));
 
   return (

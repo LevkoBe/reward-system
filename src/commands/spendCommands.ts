@@ -11,6 +11,8 @@ export interface SpendTables {
 
 export type OrderVerdict = "approved" | "rejected";
 
+export type LevelOfAchievement = (achievementId: string) => number;
+
 export type PlaceOrderResult = { placed: true } | { placed: false; shortfall: number };
 
 export function addToCart(
@@ -19,9 +21,10 @@ export function addToCart(
   memberId: string,
   reward: Reward,
   delta: StepSign,
+  levelOfAchievement: LevelOfAchievement,
   at = now(),
 ): void {
-  if (!isUnlocked(reward)) return;
+  if (!isUnlocked(reward, levelOfAchievement)) return;
   if (delta > 0) {
     tables.orders.insert({ memberId, rewardId: reward.id, placed: false, at });
     return;

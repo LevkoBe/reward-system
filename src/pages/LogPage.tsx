@@ -4,8 +4,8 @@ import { RecordTable, useRows, type LedgerEntry } from "../data/data";
 import { memberName } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import { entryTypes } from "../rules/rules";
+import { anyValue } from "./anyValue";
 
-const anyValue = "any";
 const ledgerColumns = ["at", "memberId", "type", "amount", "note"] as const;
 
 export function LogPage() {

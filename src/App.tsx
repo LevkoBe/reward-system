@@ -1,8 +1,17 @@
 import { createElement } from "react";
 import { AppShell, Box, Pages, Unit } from "@levkobe/c7one-dev";
+import { useSettle } from "./commands/commands";
+import type { Member } from "./data/data";
 import { useI18n } from "./i18n/i18n";
 import { pageByValue, pageValuesByRole } from "./pages/pages";
-import { GroupSession, GroupSwitch, ProfileSwitch, useCurrentMember } from "./session/session";
+import {
+  GroupHeaderActions,
+  GroupSession,
+  MemberGate,
+  useCurrentMember,
+  useGroupNameFromSettings,
+  useIsAdminDevice,
+} from "./session/session";
 
 function Loading() {
   const { t } = useI18n();
@@ -15,27 +24,34 @@ function Loading() {
 
 function ignoreUnknownRoute() {}
 
-function GroupApp() {
+function MemberPages({ member }: { member: Member }) {
   const { t } = useI18n();
-  const member = useCurrentMember();
-  if (!member) return <Loading />;
   const pageItems = pageValuesByRole[member.role].map((page) => ({
     value: page,
     label: t(`page.${page}`),
     content: createElement(pageByValue[page]),
   }));
+  return <Pages key={member.id} items={pageItems} onUnknownRoute={ignoreUnknownRoute} />;
+}
+
+function CurrentMemberPages() {
+  const member = useCurrentMember();
+  return member ? <MemberPages member={member} /> : null;
+}
+
+function GroupApp() {
+  const { t } = useI18n();
+  useSettle(useIsAdminDevice());
+  useGroupNameFromSettings();
   return (
     <AppShell
       logo={<Unit as="span" className="font-heading font-semibold max-sm:hidden">{t("app.title")}</Unit>}
-      headerActions={
-        <>
-          <GroupSwitch />
-          <ProfileSwitch />
-        </>
-      }
+      headerActions={<GroupHeaderActions />}
       showSettings
     >
-      <Pages key={member.id} items={pageItems} onUnknownRoute={ignoreUnknownRoute} />
+      <MemberGate loading={<Loading />}>
+        <CurrentMemberPages />
+      </MemberGate>
     </AppShell>
   );
 }

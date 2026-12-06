@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { EllipsisVertical, Pencil, Plus, Trash2 } from "lucide-react";
+import { Cloud, EllipsisVertical, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button, DropdownMenu, Icon, Select } from "@levkobe/c7one-dev";
 import { useI18n } from "../i18n/i18n";
 import { DeleteGroupDialog } from "./DeleteGroupDialog";
+import { canShareGroups } from "./groupSource";
 import { RenameGroupDialog } from "./RenameGroupDialog";
 import { useStartNewGroup } from "./sessionContext";
 import { useGroups } from "./useGroups";
@@ -41,13 +42,17 @@ export function GroupSwitch() {
           </Button>
         }
         items={[
-          { label: t("header.newGroup"), icon: Plus, onSelect: startNewGroup },
+          { label: t("header.newGroup"), icon: Plus, onSelect: () => startNewGroup("local") },
+          ...(canShareGroups ? [{ label: t("header.newSharedGroup"), icon: Cloud, onSelect: () => startNewGroup("shared") }] : []),
           { label: t("groupMenu.rename"), icon: Pencil, onSelect: () => setOpenDialog("rename") },
           { label: t("groupMenu.delete"), icon: Trash2, tone: "error", onSelect: () => setOpenDialog("delete") },
         ]}
       />
       <RenameGroupDialog groupName={groupNameIn("rename")} onClose={closeDialog} />
-      <DeleteGroupDialog groupName={groupNameIn("delete")} onConfirmed={deleteCurrentGroup} onClose={closeDialog} />
+      <DeleteGroupDialog
+        groupName={groupNameIn("delete")}
+        groupKind={currentGroup?.kind ?? "local"}
+        onConfirmed={deleteCurrentGroup} onClose={closeDialog} />
     </>
   );
 }

@@ -1,0 +1,168 @@
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import type { Achievement, Category, Deed, Member } from "../../data/data";
+import { isUnlocked, MemberAchievements, owedBonuses, deedEvents } from "../../derived/derived";
+import type { AchievementRule } from "../../rules/rules";
+import { claim, grant, review, settle } from "../commands";
+import { deedRow, memoryGroup, rewardRow } from "./memoryGroup";
+
+beforeAll(() => {
+  vi.stubEnv("TZ", "Europe/Kyiv");
+});
+afterAll(() => {
+  vi.unstubAllEnvs();
+});
+
+const ann = { id: "ann", name: "Ann", role: "player" } as Member;
+const chores = { id: "chores", name: "Chores", side: "earn", icon: "star" } as Category;
+const firstDay = new Date(2026, 2, 2, 18);
+
+type Group = ReturnType<typeof memoryGroup>;
+
+function dayAfter(start: Date, dayCount: number): Date {
+  return new Date(start.getFullYear(), start.getMonth(), start.getDate() + dayCount, start.getHours());
+}
+
+function approveOn(group: Group, deed: Deed, day: Date): void {
+  claim(group.tables, group.records(), ann.id, deed, 1, day.toISOString());
+  review(group.tables, group.claims[group.claims.length - 1], deed, "approved", undefined, day.toISOString());
+}
+
+function approveDays(group: Group, deed: Deed, pattern: string): Date {
+  [...pattern].forEach((mark, index) => {
+    if (mark === "x") approveOn(group, deed, dayAfter(firstDay, index));
+  });
+  return dayAfter(firstDay, pattern.length - 1);
+}
+
+function achievementRow(id: string, rule: AchievementRule, bonusPerLevel = 5): Achievement {
+  return { id, name: id, icon: "star", rule, bonusPerLevel } as Achievement;
+}
+
+function progressOf(group: Group, deeds: Deed[], achievements: Achievement[], now: Date) {
+  const catalog = { categories: [chores], deeds, achievements };
+  return { members: [ann], catalog, records: group.records(), ledger: group.ledger, now };
+}
+
+function settleNow(group: Group, deeds: Deed[], achievements: Achievement[], now: Date): number {
+  const owed = owedBonuses(progressOf(group, deeds, achievements, now), now);
+  settle(group.tables, owed, now.toISOString());
+  return owed.length;
+}
+
+function achievementsOf(group: Group, deeds: Deed[], achievements: Achievement[], now: Date): MemberAchievements {
+  const catalog = { categories: [chores], deeds, achievements };
+  const events = deedEvents(group.records().claimsInState("approved", ann.id), catalog);
+  return new MemberAchievements(events, catalog, group.ledger, now);
+}
+
+const bonusesOf = (group: Group) => group.ledger.filter((entry) => entry.type === "bonus");
+
+describe("settle", () => {
+  it("writes nothing the second time it runs", () => {
+    const group = memoryGroup();
+    const exercise = deedRow({ categoryId: chores.id, bills: 2 });
+    const keeper = achievementRow("keeper", { type: "streak", levels: [3, 7] });
+    const now = approveDays(group, exercise, "xxxxx");
+
+    expect(settleNow(group, [exercise], [keeper], now)).toBeGreaterThan(0);
+    const ledgerAfterFirstRun = [...group.ledger];
+    expect(settleNow(group, [exercise], [keeper], now)).toBe(0);
+    expect(group.ledger).toEqual(ledgerAfterFirstRun);
+  });
+
+  it("pays two streak bonuses when a streak crosses 3 and then 5 days", () => {
+    const group = memoryGroup();
+    const exercise = deedRow({ categoryId: chores.id, bills: 2 });
+    settleNow(group, [exercise], [], approveDays(group, exercise, "xx"));
+    expect(bonusesOf(group)).toEqual([]);
+
+    settleNow(group, [exercise], [], approveDays(group, exercise, "--xxx"));
+    expect(bonusesOf(group).map((entry) => [entry.level, entry.amount])).toEqual([
+      [1, 2],
+      [2, 4],
+    ]);
+  });
+
+  it("pays an achievement bonus once per level reached", () => {
+    const group = memoryGroup();
+    const exercise = deedRow({ categoryId: chores.id });
+    const keeper = achievementRow("keeper", { type: "streak", levels: [2, 4] }, 3);
+    settleNow(group, [exercise], [keeper], approveDays(group, exercise, "xxxx"));
+    const achievementBonuses = bonusesOf(group).filter((entry) => entry.achievementId === keeper.id);
+    expect(achievementBonuses.map((entry) => [entry.level, entry.amount])).toEqual([
+      [1, 3],
+      [2, 3],
+    ]);
+  });
+});
+
+describe("streaks with the freeze rule", () => {
+  const keeper = achievementRow("keeper", { type: "streak", levels: [4] });
+
+  it("keeps a streak over a gap within the allowance", () => {
+    const group = memoryGroup();
+    const exercise = deedRow({ categoryId: chores.id });
+    const now = approveDays(group, exercise, "xxx-x");
+    expect(achievementsOf(group, [exercise], [keeper], now).progressOf(keeper)).toMatchObject({ level: 1, measure: 4 });
+  });
+
+  it("breaks a streak on a gap past the allowance", () => {
+    const group = memoryGroup();
+    const exercise = deedRow({ categoryId: chores.id });
+    const now = approveDays(group, exercise, "xxx--x");
+    expect(achievementsOf(group, [exercise], [keeper], now).progressOf(keeper)).toMatchObject({ level: 0, measure: 3 });
+  });
+});
+
+describe("achievement progress", () => {
+  it("points at the first level while no target has started", () => {
+    const group = memoryGroup();
+    const helper = achievementRow("helper", { type: "countIn", categoryId: chores.id, levels: [1, 3] });
+    expect(achievementsOf(group, [], [helper], firstDay).progressOf(helper)).toEqual({
+      level: 0,
+      nextAt: 1,
+      progress: 0,
+      measure: 0,
+    });
+  });
+});
+
+describe("gates", () => {
+  it("unlock a gated reward exactly at the required level", () => {
+    const exercise = deedRow({ categoryId: chores.id });
+    const keeper = achievementRow("keeper", { type: "streak", levels: [3, 5] });
+    const phone = rewardRow({ gateAchievementId: keeper.id, gateLevel: 2 });
+    const levelAfter = (pattern: string) => {
+      const group = memoryGroup();
+      const now = approveDays(group, exercise, pattern);
+      const achievements = achievementsOf(group, [exercise], [keeper], now);
+      return (achievementId: string) => achievements.levelOf(achievementId);
+    };
+    expect(isUnlocked(phone, levelAfter("xxxx"))).toBe(false);
+    expect(isUnlocked(phone, levelAfter("xxxxx"))).toBe(true);
+  });
+
+  it("unlock a reward gated on a granted achievement once the admin grants its level", () => {
+    const group = memoryGroup();
+    const hero = achievementRow("hero", { type: "manual", levels: [1, 3] });
+    const medal = rewardRow({ gateAchievementId: hero.id, gateLevel: 1 });
+    const levelNow = () => (id: string) => achievementsOf(group, [], [hero], firstDay).levelOf(id);
+    expect(isUnlocked(medal, levelNow())).toBe(false);
+    grant(group.tables, hero, ann.id, 0);
+    expect(isUnlocked(medal, levelNow())).toBe(true);
+  });
+});
+
+describe("deed metrics by period", () => {
+  it("in week mode count only this week's approvals", () => {
+    const group = memoryGroup();
+    const exercise = deedRow({ categoryId: chores.id, bills: 3, goal: 2, goalPeriod: "week" });
+    const sunday = new Date(2026, 2, 8, 12);
+    approveOn(group, exercise, sunday);
+    const thursday = new Date(2026, 2, 12, 12);
+    approveOn(group, exercise, thursday);
+    const metrics = group.records().deedMetrics(exercise, ann.id, "week", thursday);
+    expect(metrics).toMatchObject({ value: 3, goal: 6, completions: 2 });
+    expect(group.records().deedMetrics(exercise, ann.id, "all", thursday)).toMatchObject({ value: 6, goal: undefined });
+  });
+});

@@ -1,5 +1,9 @@
+import { periodWindow, sumInPeriod, type TimeWindow } from "@levkobe/c7one-dev/progression";
 import type { LedgerEntry, Member } from "../data/data";
-import { lifetimeEarned } from "./balance";
+import { lifetimeEntries } from "./balance";
+
+export const leaderboardPeriods = ["all", "month", "week"] as const;
+export type LeaderboardPeriod = (typeof leaderboardPeriods)[number];
 
 export interface Standing {
   member: Member;
@@ -7,10 +11,9 @@ export interface Standing {
   rank: number;
 }
 
-function entriesSince(ledger: readonly LedgerEntry[], start: Date | undefined): readonly LedgerEntry[] {
-  if (!start) return ledger;
-  const startTime = start.getTime();
-  return ledger.filter((entry) => Date.parse(entry.at) >= startTime);
+function earnedWithin(memberId: string, ledger: readonly LedgerEntry[], window: TimeWindow): number {
+  const events = lifetimeEntries(memberId, ledger).map((entry) => ({ at: entry.at, amount: entry.amount, key: entry.type }));
+  return sumInPeriod(events, window);
 }
 
 function withCompetitionRanks(sorted: readonly Omit<Standing, "rank">[]): Standing[] {
@@ -20,11 +23,14 @@ function withCompetitionRanks(sorted: readonly Omit<Standing, "rank">[]): Standi
   }));
 }
 
-export function leaderboard(members: readonly Member[], ledger: readonly LedgerEntry[], start?: Date): Standing[] {
-  const counted = entriesSince(ledger, start);
+export function leaderboard(
+  members: readonly Member[],
+  ledger: readonly LedgerEntry[],
+  window: TimeWindow = periodWindow("all", new Date()),
+): Standing[] {
   const standings = members
     .filter((member) => member.role === "player")
-    .map((member) => ({ member, earned: lifetimeEarned(member.id, counted) }))
+    .map((member) => ({ member, earned: earnedWithin(member.id, ledger, window) }))
     .sort((first, second) => second.earned - first.earned);
   return withCompetitionRanks(standings);
 }
