@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  packages: read
   pages: write
   id-token: write
 
@@ -24,39 +25,23 @@ jobs:
     steps:
       - name: Checkout app
         uses: actions/checkout@v4
-        with:
-          path: app
-
-      - name: Checkout c7one library (sibling repo)
-        uses: actions/checkout@v4
-        with:
-          repository: LevkoBe/c7one-dev
-          path: c7one-dev
-          token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-
-      - name: Install library deps
-        working-directory: c7one-dev
-        run: npm ci
-
-      - name: Build library
-        working-directory: c7one-dev
-        run: npm run build
+          registry-url: "https://npm.pkg.github.com"
+          scope: "@levkobe"
 
       - name: Install app deps
-        working-directory: app
         run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Test app
-        working-directory: app
         run: npm run test
 
       - name: Build app
-        working-directory: app
         run: npm run build
         env:
           VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
@@ -64,7 +49,7 @@ jobs:
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: app/dist/
+          path: dist/
 
       - name: Deploy to GitHub Pages
         id: deploy

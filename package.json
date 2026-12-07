@@ -10,8 +10,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@levkobe/c7one-dev": "file:../c7one-dev",
-    "lucide-react": "^0.513.0",
+    "@levkobe/c7one-dev": "^3.1.5",
+    "lucide-react": "^1.88.0",
     "motion": "^14.1.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
