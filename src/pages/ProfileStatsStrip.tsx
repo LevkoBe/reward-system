@@ -10,14 +10,22 @@ export function ProfileStatsStrip({ memberId }: { memberId: string }) {
   const achievements = useRows("achievements");
   const memberAchievements = useMemberAchievements(memberId);
   const stats = useMemberStats(memberId);
-  const reachedCount = achievements.filter((achievement) => memberAchievements.progressOf(achievement).level > 0).length;
+  const reachedCount = achievements.filter(
+    (achievement) => memberAchievements.progressOf(achievement).level > 0,
+  ).length;
   return (
     <Box flow="column" width="fill">
       <MemberTotals memberId={memberId} />
       <Item icon={Flame} trailing={tn("stats.streakDays", stats.bestStreak())}>
         {t("profile.bestStreak")}
       </Item>
-      <Item icon={Award} trailing={t("profile.achievementCount", { count: reachedCount, total: achievements.length })}>
+      <Item
+        icon={Award}
+        trailing={t("profile.achievementCount", {
+          count: reachedCount,
+          total: achievements.length,
+        })}
+      >
         {t("profile.achievementsReached")}
       </Item>
     </Box>

@@ -1,9 +1,12 @@
 import { useDeviceRows, useDeviceTable, type GroupKind } from "./deviceData";
 import { forgetGroupData, type GroupPlace } from "./groupSource";
 
-function latestOpened<Group extends { openedAt: string }>(groups: readonly Group[]): Group | undefined {
+function latestOpened<Group extends { openedAt: string }>(
+  groups: readonly Group[],
+): Group | undefined {
   return groups.reduce<Group | undefined>(
-    (latest, group) => (latest && latest.openedAt >= group.openedAt ? latest : group),
+    (latest, group) =>
+      latest && latest.openedAt >= group.openedAt ? latest : group,
     undefined,
   );
 }
@@ -26,13 +29,17 @@ export function useGroups() {
   return {
     groups,
     currentGroup: latestOpened(groups),
-    openGroup: (groupId: string) => groupTable.update(groupId, { openedAt: now() }),
-    addGroup: (group: NewGroup) => groupTable.insert({ ...group, openedAt: now() }),
-    renameGroup: (groupId: string, name: string) => groupTable.update(groupId, { name }),
+    openGroup: (groupId: string) =>
+      groupTable.update(groupId, { openedAt: now() }),
+    addGroup: (group: NewGroup) =>
+      groupTable.insert({ ...group, openedAt: now() }),
+    renameGroup: (groupId: string, name: string) =>
+      groupTable.update(groupId, { name }),
     removeGroup: (group: GroupPlace & { id: string }) => {
       groupTable.remove(group.id);
       forgetGroupData(group);
     },
-    rememberMember: (groupId: string, memberId: string) => groupTable.update(groupId, { currentMemberId: memberId }),
+    rememberMember: (groupId: string, memberId: string) =>
+      groupTable.update(groupId, { currentMemberId: memberId }),
   };
 }

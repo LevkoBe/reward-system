@@ -1,4 +1,9 @@
-import { TreeNodeCircle, TreeNodeRow, type TreeNodeProps, type TreeViewSlots } from "@levkobe/c7one-dev/graph";
+import {
+  TreeNodeCircle,
+  TreeNodeRow,
+  type TreeNodeProps,
+  type TreeViewSlots,
+} from "@levkobe/c7one-dev/graph";
 import type { CatalogLeaf } from "../derived/derived";
 
 function withLeafTitle({ item, actionProps }: TreeNodeProps<CatalogLeaf>) {
@@ -14,4 +19,7 @@ export function TitledRow(props: TreeNodeProps<CatalogLeaf>) {
   return <TreeNodeRow {...props} actionProps={withLeafTitle(props)} />;
 }
 
-export const titledTreeNodes: Partial<TreeViewSlots<CatalogLeaf>> = { circle: TitledCircle, row: TitledRow };
+export const titledTreeNodes: Partial<TreeViewSlots<CatalogLeaf>> = {
+  circle: TitledCircle,
+  row: TitledRow,
+};

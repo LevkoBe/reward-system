@@ -5,7 +5,8 @@ import type { Side } from "../rules/rules";
 import { byOrder } from "./catalogOrder";
 
 export type CatalogLeaf = ItemEntry & { value: string; title?: string };
-export type CatalogBranch<Leaf extends CatalogLeaf = CatalogLeaf> = GroupEntry<Leaf> & { value: string };
+export type CatalogBranch<Leaf extends CatalogLeaf = CatalogLeaf> =
+  GroupEntry<Leaf> & { value: string };
 export type EmptyCategories = "hide" | "show";
 
 interface CatalogRow {
@@ -24,24 +25,43 @@ function branchesUnder<Row extends CatalogRow, Leaf extends CatalogLeaf>(
   leafOf: (row: Row) => Leaf,
   emptyCategories: EmptyCategories,
 ): CatalogBranch<Leaf>[] {
-  return byOrder(categories.filter((category) => category.parentId === parentId))
-    .flatMap((category) => {
-      const items: Entries<Leaf> = [
-        ...branchesUnder(category.id, categories, rows, leafOf, emptyCategories),
-        ...byOrder(rows.filter((row) => row.categoryId === category.id)).map(leafOf),
-      ];
-      const branch = { value: category.id, label: category.name, icon: categoryIcon(category), items };
-      return items.length > 0 || emptyCategories === "show" ? [branch] : [];
-    });
+  return byOrder(
+    categories.filter((category) => category.parentId === parentId),
+  ).flatMap((category) => {
+    const items: Entries<Leaf> = [
+      ...branchesUnder(category.id, categories, rows, leafOf, emptyCategories),
+      ...byOrder(rows.filter((row) => row.categoryId === category.id)).map(
+        leafOf,
+      ),
+    ];
+    const branch = {
+      value: category.id,
+      label: category.name,
+      icon: categoryIcon(category),
+      items,
+    };
+    return items.length > 0 || emptyCategories === "show" ? [branch] : [];
+  });
 }
 
-export function catalogEntries<Row extends CatalogRow, Leaf extends CatalogLeaf = CatalogLeaf>(
+export function catalogEntries<
+  Row extends CatalogRow,
+  Leaf extends CatalogLeaf = CatalogLeaf,
+>(
   categories: readonly Category[],
   side: Side,
   rows: readonly Row[],
   leafOf: (row: Row) => Leaf,
   emptyCategories: EmptyCategories = "hide",
 ): CatalogBranch<Leaf>[] {
-  const sideCategories = categories.filter((category) => category.side === side);
-  return branchesUnder(undefined, sideCategories, rows, leafOf, emptyCategories);
+  const sideCategories = categories.filter(
+    (category) => category.side === side,
+  );
+  return branchesUnder(
+    undefined,
+    sideCategories,
+    rows,
+    leafOf,
+    emptyCategories,
+  );
 }

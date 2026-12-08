@@ -13,7 +13,9 @@ export type OrderVerdict = "approved" | "rejected";
 
 export type LevelOfAchievement = (achievementId: string) => number;
 
-export type PlaceOrderResult = { placed: true } | { placed: false; shortfall: number };
+export type PlaceOrderResult =
+  | { placed: true }
+  | { placed: false; shortfall: number };
 
 export function addToCart(
   tables: SpendTables,
@@ -33,22 +35,48 @@ export function addToCart(
   if (newest) tables.orders.remove(newest.id);
 }
 
-export function placeOrder(tables: SpendTables, records: SpendRecords, memberId: string): PlaceOrderResult {
+export function placeOrder(
+  tables: SpendTables,
+  records: SpendRecords,
+  memberId: string,
+): PlaceOrderResult {
   const shortfall = records.cartTotal(memberId) - records.available(memberId);
   if (shortfall > 0) return { placed: false, shortfall };
-  for (const unit of records.cartUnits(memberId)) tables.orders.update(unit.id, { placed: true });
+  for (const unit of records.cartUnits(memberId))
+    tables.orders.update(unit.id, { placed: true });
   return { placed: true };
 }
 
-export function withdraw(tables: SpendTables, records: SpendRecords, order: Order): void {
+export function withdraw(
+  tables: SpendTables,
+  records: SpendRecords,
+  order: Order,
+): void {
   if (records.orderState(order) === "placed") tables.orders.remove(order.id);
 }
 
-export function reviewOrder(tables: SpendTables, order: Order, verdict: OrderVerdict, at = now()): void {
+export function reviewOrder(
+  tables: SpendTables,
+  order: Order,
+  verdict: OrderVerdict,
+  at = now(),
+): void {
   tables.reviews.insert({ requestId: order.id, verdict, at });
 }
 
-export function deliver(tables: SpendTables, records: SpendRecords, order: Order, reward: Reward, at = now()): void {
+export function deliver(
+  tables: SpendTables,
+  records: SpendRecords,
+  order: Order,
+  reward: Reward,
+  at = now(),
+): void {
   if (records.orderState(order) !== "approved") return;
-  tables.ledger.insert({ memberId: order.memberId, type: "spend", amount: -reward.cost, requestId: order.id, at });
+  tables.ledger.insert({
+    memberId: order.memberId,
+    type: "spend",
+    amount: -reward.cost,
+    requestId: order.id,
+    at,
+  });
 }

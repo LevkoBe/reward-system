@@ -9,7 +9,12 @@ interface DeleteGroupDialogProps {
   onClose: () => void;
 }
 
-export function DeleteGroupDialog({ groupName, groupKind, onConfirmed, onClose }: DeleteGroupDialogProps) {
+export function DeleteGroupDialog({
+  groupName,
+  groupKind,
+  onConfirmed,
+  onClose,
+}: DeleteGroupDialogProps) {
   const { t } = useI18n();
   return (
     <Modal

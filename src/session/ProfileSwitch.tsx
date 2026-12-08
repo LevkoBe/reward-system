@@ -17,7 +17,8 @@ export function ProfileSwitch() {
   const { currentGroup, rememberMember } = useGroups();
   const [guardedAdmin, setGuardedAdmin] = useState<Member>();
 
-  const switchTo = (member: Member) => currentGroup && rememberMember(currentGroup.id, member.id);
+  const switchTo = (member: Member) =>
+    currentGroup && rememberMember(currentGroup.id, member.id);
 
   const requestSwitch = (memberId: string) => {
     const member = members.find((candidate) => candidate.id === memberId);

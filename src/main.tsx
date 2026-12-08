@@ -1,6 +1,11 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { C7OneProvider, ToastProvider, engraved, stone } from "@levkobe/c7one-dev";
+import {
+  C7OneProvider,
+  ToastProvider,
+  engraved,
+  stone,
+} from "@levkobe/c7one-dev";
 import "./index.css";
 import { App } from "./App";
 import { translators } from "./i18n/i18n";

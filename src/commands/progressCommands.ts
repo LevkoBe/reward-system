@@ -6,7 +6,11 @@ export interface LedgerTables {
   ledger: Pick<WriterOf<"ledger">, "insert">;
 }
 
-export function settle(tables: LedgerTables, owed: readonly OwedEntry[], at = now()): void {
+export function settle(
+  tables: LedgerTables,
+  owed: readonly OwedEntry[],
+  at = now(),
+): void {
   for (const entry of owed) tables.ledger.insert({ ...entry, at });
 }
 

@@ -18,7 +18,11 @@ export function AchievementsTab() {
   const { t } = useI18n();
   const grantTo = useGrant();
   const [grantedAchievement, setGrantedAchievement] = useState<Achievement>();
-  const grant: RecordAction<Achievement> = { label: t("achievements.grant"), icon: Award, run: setGrantedAchievement };
+  const grant: RecordAction<Achievement> = {
+    label: t("achievements.grant"),
+    icon: Award,
+    run: setGrantedAchievement,
+  };
 
   return (
     <Box flow="column" width="fill" className="gap-4 p-6">
@@ -32,9 +36,18 @@ export function AchievementsTab() {
         />
       </Surface>
       <Surface elevated title={t("achievements.automatic")}>
-        <RecordTable table="achievements" columns={achievementColumns} filter={isAutomatic} sort={{ by: "name", direction: "asc" }} />
+        <RecordTable
+          table="achievements"
+          columns={achievementColumns}
+          filter={isAutomatic}
+          sort={{ by: "name", direction: "asc" }}
+        />
       </Surface>
-      <GrantDialog achievement={grantedAchievement} onGrant={grantTo} onClose={() => setGrantedAchievement(undefined)} />
+      <GrantDialog
+        achievement={grantedAchievement}
+        onGrant={grantTo}
+        onClose={() => setGrantedAchievement(undefined)}
+      />
     </Box>
   );
 }

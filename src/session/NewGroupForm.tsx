@@ -1,9 +1,25 @@
 import { useState, type ComponentType } from "react";
-import { Body, Box, Button, Form, Select, Surface, type FormItem } from "@levkobe/c7one-dev";
-import { createGroupSpreadsheet, SignInButton, useConnection } from "@levkobe/c7one-dev/data-sheets";
+import {
+  Body,
+  Box,
+  Button,
+  Form,
+  Select,
+  Surface,
+  type FormItem,
+} from "@levkobe/c7one-dev";
+import {
+  createGroupSpreadsheet,
+  SignInButton,
+  useConnection,
+} from "@levkobe/c7one-dev/data-sheets";
 import { seedLocales, useI18n, type SeedLocale } from "../i18n/i18n";
 import { groupKinds, type GroupKind } from "./deviceData";
-import { canShareGroups, useSheetsSource, type GroupPlace } from "./groupSource";
+import {
+  canShareGroups,
+  useSheetsSource,
+  type GroupPlace,
+} from "./groupSource";
 import { useGroupCreation, type GroupSetup } from "./useGroupCreation";
 
 interface NewGroupFormProps {
@@ -24,7 +40,10 @@ function asSeedLocale(locale: string): SeedLocale {
 
 function useSetupItems() {
   const { t, locale } = useI18n();
-  const languageItems = seedLocales.map((seedLocale) => ({ value: seedLocale, label: t(`language.${seedLocale}`) }));
+  const languageItems = seedLocales.map((seedLocale) => ({
+    value: seedLocale,
+    label: t(`language.${seedLocale}`),
+  }));
   return [
     { name: "groupName", label: t("firstRun.groupName"), validate: true },
     {
@@ -35,7 +54,12 @@ function useSetupItems() {
       props: { items: languageItems, defaultValue: asSeedLocale(locale) },
     },
     { name: "adminName", label: t("firstRun.adminName"), validate: true },
-    { name: "playerNames", type: "textarea", label: t("firstRun.playerNames"), description: t("firstRun.playerNamesHint") },
+    {
+      name: "playerNames",
+      type: "textarea",
+      label: t("firstRun.playerNames"),
+      description: t("firstRun.playerNamesHint"),
+    },
   ] as const satisfies readonly FormItem[];
 }
 
@@ -89,7 +113,11 @@ function SharedSetupForm({ place, onCreated }: SetupFormProps) {
 
   return (
     <Box flow="column" width="fill" className="gap-3">
-      <Form items={items} submit={t("firstRun.create")} onSubmit={(values) => void create(values as GroupSetup)} />
+      <Form
+        items={items}
+        submit={t("firstRun.create")}
+        onSubmit={(values) => void create(values as GroupSetup)}
+      />
       {failure && <Body className="text-error">{failure}</Body>}
     </Box>
   );
@@ -100,12 +128,21 @@ const setupFormByKind: Record<GroupKind, ComponentType<SetupFormProps>> = {
   shared: SharedSetupForm,
 };
 
-function KindSelect({ kind, onKindChange }: { kind: GroupKind; onKindChange: (kind: GroupKind) => void }) {
+function KindSelect({
+  kind,
+  onKindChange,
+}: {
+  kind: GroupKind;
+  onKindChange: (kind: GroupKind) => void;
+}) {
   const { t } = useI18n();
   return (
     <Select
       aria-label={t("firstRun.kind")}
-      items={groupKinds.map((value) => ({ value, label: t(`firstRun.kind.${value}`) }))}
+      items={groupKinds.map((value) => ({
+        value,
+        label: t(`firstRun.kind.${value}`),
+      }))}
       value={kind}
       onSelect={(value) => onKindChange(value as GroupKind)}
       width="fill"
@@ -113,13 +150,25 @@ function KindSelect({ kind, onKindChange }: { kind: GroupKind; onKindChange: (ki
   );
 }
 
-export function NewGroupForm({ place, onKindChange, onCreated, onCancel }: NewGroupFormProps) {
+export function NewGroupForm({
+  place,
+  onKindChange,
+  onCreated,
+  onCancel,
+}: NewGroupFormProps) {
   const { t } = useI18n();
   const SetupForm = setupFormByKind[place.kind];
   return (
     <Box width="fill" height="fill" className="c7-center p-4">
-      <Surface elevated width="fill<32rem" title={t("firstRun.title")} description={t(`firstRun.description.${place.kind}`)}>
-        {canShareGroups && <KindSelect kind={place.kind} onKindChange={onKindChange} />}
+      <Surface
+        elevated
+        width="fill<32rem"
+        title={t("firstRun.title")}
+        description={t(`firstRun.description.${place.kind}`)}
+      >
+        {canShareGroups && (
+          <KindSelect kind={place.kind} onKindChange={onKindChange} />
+        )}
         <SetupForm place={place} onCreated={onCreated} />
         {onCancel && (
           <Button variant="ghost" onClick={onCancel}>

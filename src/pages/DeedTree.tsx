@@ -1,7 +1,13 @@
 import { useCallback, useMemo } from "react";
 import { levelOf } from "@levkobe/c7one-dev/progression";
 import { EmptyMessage, type Entries } from "@levkobe/c7one-dev";
-import { TreeView, type TreeItem, type TreeLayout, type TreeMetrics, type TreeViewSlots } from "@levkobe/c7one-dev/graph";
+import {
+  TreeView,
+  type TreeItem,
+  type TreeLayout,
+  type TreeMetrics,
+  type TreeViewSlots,
+} from "@levkobe/c7one-dev/graph";
 import { useEarnCommands, useMemberAchievements } from "../commands/commands";
 import { useRows, type Deed } from "../data/data";
 import { catalogEntries, isUnderCategory } from "../derived/derived";
@@ -22,13 +28,23 @@ interface DeedTreeProps {
   showsDone?: boolean;
 }
 
-const deedTreeNodes: Partial<TreeViewSlots<DeedLeaf>> = { circle: DeedNodeCircle, row: TitledRow };
+const deedTreeNodes: Partial<TreeViewSlots<DeedLeaf>> = {
+  circle: DeedNodeCircle,
+  row: TitledRow,
+};
 
 function progressToGoal({ value, goal }: TreeMetrics): number {
   return goal ? value / goal : 0;
 }
 
-export function DeedTree({ memberId, mode, kind, categoryId, layout, showsDone = false }: DeedTreeProps) {
+export function DeedTree({
+  memberId,
+  mode,
+  kind,
+  categoryId,
+  layout,
+  showsDone = false,
+}: DeedTreeProps) {
   const { t, tn } = useI18n();
   const categories = useRows("categories");
   const [settings] = useRows("settings");
@@ -47,13 +63,30 @@ export function DeedTree({ memberId, mode, kind, categoryId, layout, showsDone =
         level: levelOf(completions, levelScale).level,
         badges: achievements
           .linkedTo(deed)
-          .map((achievement) => achievementBadgeOf(achievement, achievements.progressFor(achievement, deed)!)),
+          .map((achievement) =>
+            achievementBadgeOf(
+              achievement,
+              achievements.progressFor(achievement, deed)!,
+            ),
+          ),
       };
     };
     const open = catalogEntries(categories, "earn", visible.open, leafOf);
-    const doneGroup = showsDone && visible.done.length > 0 ? [{ label: t("earn.done"), items: visible.done.map(leafOf) }] : [];
+    const doneGroup =
+      showsDone && visible.done.length > 0
+        ? [{ label: t("earn.done"), items: visible.done.map(leafOf) }]
+        : [];
     return [...open, ...doneGroup] as Entries<DeedLeaf>;
-  }, [categories, visible, showsDone, metricsOf, achievements, levelScale, t, tn]);
+  }, [
+    categories,
+    visible,
+    showsDone,
+    metricsOf,
+    achievements,
+    levelScale,
+    t,
+    tn,
+  ]);
 
   const isShown = useCallback(
     (item: TreeItem<DeedLeaf>) => {
@@ -61,13 +94,18 @@ export function DeedTree({ memberId, mode, kind, categoryId, layout, showsDone =
       const deed = deedById.get(item.value);
       if (!deed) return false;
       const isOfKind = kind === anyValue || deed.kind === kind;
-      return isOfKind && (categoryId === anyValue || isUnderCategory(deed.categoryId, categoryId, categories));
+      return (
+        isOfKind &&
+        (categoryId === anyValue ||
+          isUnderCategory(deed.categoryId, categoryId, categories))
+      );
     },
     [deedById, kind, categoryId, categories],
   );
 
   const doneIds = new Set(visible.done.map((deed) => deed.id));
-  if (items.length === 0) return <EmptyMessage message={t("earn.nothingToClaim")} />;
+  if (items.length === 0)
+    return <EmptyMessage message={t("earn.nothingToClaim")} />;
   return (
     <TreeView<DeedLeaf>
       items={items}

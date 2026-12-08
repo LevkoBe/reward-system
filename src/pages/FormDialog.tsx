@@ -1,4 +1,9 @@
-import { Form, Modal, type FormEntries, type ValueByField } from "@levkobe/c7one-dev";
+import {
+  Form,
+  Modal,
+  type FormEntries,
+  type ValueByField,
+} from "@levkobe/c7one-dev";
 
 interface FormDialogProps<Subject, Items extends FormEntries> {
   subject: Subject | undefined;
@@ -18,7 +23,11 @@ export function FormDialog<Subject, const Items extends FormEntries>({
   onClose,
 }: FormDialogProps<Subject, Items>) {
   return (
-    <Modal open={subject !== undefined} onOpenChange={(open) => !open && onClose()} title={title}>
+    <Modal
+      open={subject !== undefined}
+      onOpenChange={(open) => !open && onClose()}
+      title={title}
+    >
       <Form
         items={items}
         submit={submit}

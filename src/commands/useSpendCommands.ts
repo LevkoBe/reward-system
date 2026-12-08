@@ -18,15 +18,25 @@ export function useSpendCommands() {
   const orders = useTable("orders");
   const ledger = useTable("ledger");
   const reviews = useTable("reviews");
-  const tables = useMemo(() => ({ orders, ledger, reviews }), [orders, ledger, reviews]);
-  const rewardOf = (order: Order) => rewards.find((reward) => reward.id === order.rewardId);
+  const tables = useMemo(
+    () => ({ orders, ledger, reviews }),
+    [orders, ledger, reviews],
+  );
+  const rewardOf = (order: Order) =>
+    rewards.find((reward) => reward.id === order.rewardId);
 
   return {
-    addToCart: (memberId: string, reward: Reward, delta: StepSign, levelOfAchievement: LevelOfAchievement) =>
+    addToCart: (
+      memberId: string,
+      reward: Reward,
+      delta: StepSign,
+      levelOfAchievement: LevelOfAchievement,
+    ) =>
       addToCart(tables, records, memberId, reward, delta, levelOfAchievement),
     placeOrder: (memberId: string) => placeOrder(tables, records, memberId),
     withdraw: (order: Order) => withdraw(tables, records, order),
-    reviewOrder: (order: Order, verdict: OrderVerdict) => reviewOrder(tables, order, verdict),
+    reviewOrder: (order: Order, verdict: OrderVerdict) =>
+      reviewOrder(tables, order, verdict),
     deliver: (order: Order) => {
       const reward = rewardOf(order);
       if (reward) deliver(tables, records, order, reward);

@@ -5,7 +5,11 @@ import { useBacklogCommands, useEarnCommands } from "../commands/commands";
 import { useRows, type Deed } from "../data/data";
 import { backlogCards, type BacklogCard } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
-import { plannedBacklogColumns, type BacklogColumn, type PlannedBacklogColumn } from "../rules/rules";
+import {
+  plannedBacklogColumns,
+  type BacklogColumn,
+  type PlannedBacklogColumn,
+} from "../rules/rules";
 import { PromoteDialog } from "./PromoteDialog";
 import { useCurrency } from "./useCurrency";
 
@@ -14,7 +18,13 @@ interface BacklogBoardProps {
   onClaim?: (deed: Deed) => void;
 }
 
-function BacklogCardBody({ card, onClaim }: { card: BacklogCard; onClaim?: (deed: Deed) => void }) {
+function BacklogCardBody({
+  card,
+  onClaim,
+}: {
+  card: BacklogCard;
+  onClaim?: (deed: Deed) => void;
+}) {
   const { t } = useI18n();
   const { amount } = useCurrency();
   const claimButton = onClaim && card.column === "next" && (
@@ -34,10 +44,22 @@ function BacklogBoard({ canMove, onClaim }: BacklogBoardProps) {
   const deeds = useRows("deeds");
   const { moveBacklogDeed, promote } = useBacklogCommands();
   const [promotedDeed, setPromotedDeed] = useState<Deed>();
-  const cards = useMemo(() => backlogCards(deeds.filter((deed) => !deed.archived)), [deeds]);
+  const cards = useMemo(
+    () => backlogCards(deeds.filter((deed) => !deed.archived)),
+    [deeds],
+  );
   const columns = useMemo((): Entries => {
-    const columnOf = (column: BacklogColumn) => ({ value: column, label: t(`choice.boardColumn.${column}`) });
-    return [{ label: t("backlog.planning"), items: plannedBacklogColumns.map(columnOf) }, columnOf("promote")];
+    const columnOf = (column: BacklogColumn) => ({
+      value: column,
+      label: t(`choice.boardColumn.${column}`),
+    });
+    return [
+      {
+        label: t("backlog.planning"),
+        items: plannedBacklogColumns.map(columnOf),
+      },
+      columnOf("promote"),
+    ];
   }, [t]);
 
   const move = (card: BacklogCard, toColumn: string) => {
@@ -54,14 +76,23 @@ function BacklogBoard({ canMove, onClaim }: BacklogBoardProps) {
         onMove={move}
         renderCard={(card) => <BacklogCardBody card={card} onClaim={onClaim} />}
       />
-      <PromoteDialog deed={promotedDeed} onPromote={promote} onClose={() => setPromotedDeed(undefined)} />
+      <PromoteDialog
+        deed={promotedDeed}
+        onPromote={promote}
+        onClose={() => setPromotedDeed(undefined)}
+      />
     </Box>
   );
 }
 
 export function BacklogTab({ memberId }: { memberId: string }) {
   const { claim } = useEarnCommands();
-  return <BacklogBoard canMove={false} onClaim={(deed) => claim(memberId, deed, 1)} />;
+  return (
+    <BacklogBoard
+      canMove={false}
+      onClaim={(deed) => claim(memberId, deed, 1)}
+    />
+  );
 }
 
 export function BacklogPlanningTab() {

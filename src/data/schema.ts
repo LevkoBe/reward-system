@@ -19,7 +19,10 @@ function withOrder(storedRow: StoredRow): StoredRow {
   return { order: 0, ...storedRow };
 }
 
-function withoutAcceptedAt({ acceptedAt: _acceptedAt, ...storedRow }: StoredRow): StoredRow {
+function withoutAcceptedAt({
+  acceptedAt: _acceptedAt,
+  ...storedRow
+}: StoredRow): StoredRow {
   return storedRow;
 }
 

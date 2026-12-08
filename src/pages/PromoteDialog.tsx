@@ -9,9 +9,16 @@ interface PromoteDialogProps {
   onClose: () => void;
 }
 
-export function PromoteDialog({ deed, onPromote, onClose }: PromoteDialogProps) {
+export function PromoteDialog({
+  deed,
+  onPromote,
+  onClose,
+}: PromoteDialogProps) {
   const { t } = useI18n();
-  const kindItems = promotedKinds.map((value) => ({ value, label: t(`choice.kind.${value}`) }));
+  const kindItems = promotedKinds.map((value) => ({
+    value,
+    label: t(`choice.kind.${value}`),
+  }));
   return (
     <FormDialog
       subject={deed}
@@ -26,7 +33,9 @@ export function PromoteDialog({ deed, onPromote, onClose }: PromoteDialogProps) 
         },
       ]}
       submit={t("backlog.promote")}
-      onSubmit={(promoted, { kind }) => onPromote(promoted, kind as PromotedKind)}
+      onSubmit={(promoted, { kind }) =>
+        onPromote(promoted, kind as PromotedKind)
+      }
       onClose={onClose}
     />
   );

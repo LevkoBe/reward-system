@@ -19,7 +19,8 @@ export function GroupSwitch() {
   const groupItems = [...groups]
     .sort((first, second) => first.name.localeCompare(second.name))
     .map((group) => ({ value: group.id, label: group.name }));
-  const groupNameIn = (dialog: GroupDialog) => (openDialog === dialog ? currentGroup?.name : undefined);
+  const groupNameIn = (dialog: GroupDialog) =>
+    openDialog === dialog ? currentGroup?.name : undefined;
 
   const deleteCurrentGroup = () => {
     if (currentGroup) removeGroup(currentGroup);
@@ -37,22 +38,53 @@ export function GroupSwitch() {
       />
       <DropdownMenu
         trigger={
-          <Button variant="ghost" size="sm" title={t("header.groupMenu")} aria-label={t("header.groupMenu")}>
+          <Button
+            variant="ghost"
+            size="sm"
+            title={t("header.groupMenu")}
+            aria-label={t("header.groupMenu")}
+          >
             <Icon icon={EllipsisVertical} />
           </Button>
         }
         items={[
-          { label: t("header.newGroup"), icon: Plus, onSelect: () => startNewGroup("local") },
-          ...(canShareGroups ? [{ label: t("header.newSharedGroup"), icon: Cloud, onSelect: () => startNewGroup("shared") }] : []),
-          { label: t("groupMenu.rename"), icon: Pencil, onSelect: () => setOpenDialog("rename") },
-          { label: t("groupMenu.delete"), icon: Trash2, tone: "error", onSelect: () => setOpenDialog("delete") },
+          {
+            label: t("header.newGroup"),
+            icon: Plus,
+            onSelect: () => startNewGroup("local"),
+          },
+          ...(canShareGroups
+            ? [
+                {
+                  label: t("header.newSharedGroup"),
+                  icon: Cloud,
+                  onSelect: () => startNewGroup("shared"),
+                },
+              ]
+            : []),
+          {
+            label: t("groupMenu.rename"),
+            icon: Pencil,
+            onSelect: () => setOpenDialog("rename"),
+          },
+          {
+            label: t("groupMenu.delete"),
+            icon: Trash2,
+            tone: "error",
+            onSelect: () => setOpenDialog("delete"),
+          },
         ]}
       />
-      <RenameGroupDialog groupName={groupNameIn("rename")} onClose={closeDialog} />
+      <RenameGroupDialog
+        groupName={groupNameIn("rename")}
+        onClose={closeDialog}
+      />
       <DeleteGroupDialog
         groupName={groupNameIn("delete")}
         groupKind={currentGroup?.kind ?? "local"}
-        onConfirmed={deleteCurrentGroup} onClose={closeDialog} />
+        onConfirmed={deleteCurrentGroup}
+        onClose={closeDialog}
+      />
     </>
   );
 }

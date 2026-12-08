@@ -1,4 +1,10 @@
-import { createData, defineSchema, field, LocalSource, table } from "@levkobe/c7one-dev/data";
+import {
+  createData,
+  defineSchema,
+  field,
+  LocalSource,
+  table,
+} from "@levkobe/c7one-dev/data";
 
 export const groupKinds = ["local", "shared"] as const;
 export type GroupKind = (typeof groupKinds)[number];

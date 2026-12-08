@@ -11,14 +11,22 @@ function SignInPrompt({ email }: { email: string | undefined }) {
   return (
     <Box width="fill" height="fill" className="c7-center p-4">
       <Surface elevated width="fill<28rem" title={t("join.title")}>
-        <Body muted>{email ? t("join.notMember", { email }) : t("join.signIn")}</Body>
+        <Body muted>
+          {email ? t("join.notMember", { email }) : t("join.signIn")}
+        </Body>
         <SignInButton />
       </Surface>
     </Box>
   );
 }
 
-export function MemberGate({ loading, children }: { loading: ReactNode; children: ReactNode }) {
+export function MemberGate({
+  loading,
+  children,
+}: {
+  loading: ReactNode;
+  children: ReactNode;
+}) {
   const member = useCurrentMember();
   const email = useSignedInEmail();
   const status = useDataStatus();

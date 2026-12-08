@@ -10,7 +10,10 @@ export const plannedBacklogColumns = ["someday", "next"] as const;
 export type PlannedBacklogColumn = (typeof plannedBacklogColumns)[number];
 export type BacklogColumn = PlannedBacklogColumn | "promote";
 
-export const promotedKinds = ["one-time", "habit"] as const satisfies readonly DeedKind[];
+export const promotedKinds = [
+  "one-time",
+  "habit",
+] as const satisfies readonly DeedKind[];
 export type PromotedKind = (typeof promotedKinds)[number];
 
 export const ideaColumns = ["proposed", "priced", "declined"] as const;
@@ -31,11 +34,21 @@ export const offerKinds = ["gift", "trade", "bet", "loan"] as const;
 export type OfferKind = (typeof offerKinds)[number];
 export const offerAnswers = ["accepted", "declined"] as const;
 export type OfferAnswer = (typeof offerAnswers)[number];
-export const entryTypes = ["earn", "spend", "bonus", "transfer", "adjustment"] as const;
+export const entryTypes = [
+  "earn",
+  "spend",
+  "bonus",
+  "transfer",
+  "adjustment",
+] as const;
 export const verdicts = ["questioned", "rejected", "approved"] as const;
 
 export type AchievementRule =
-  | { type: "count"; scope: "all" | "eachDeed" | "eachCategory"; levels: number[] }
+  | {
+      type: "count";
+      scope: "all" | "eachDeed" | "eachCategory";
+      levels: number[];
+    }
   | { type: "countIn"; categoryId: string; levels: number[] }
   | { type: "trials"; categoryId: string; levels: number[] }
   | { type: "betsWon"; levels: number[] }
@@ -57,7 +70,9 @@ export function missedDaysAllowed(streakLength: number): number {
   return String(streakLength).length;
 }
 
-export const streakBonusThresholds = [3, 5, 8, 13, 21, 34, 55, 89, 144, 233, 377];
+export const streakBonusThresholds = [
+  3, 5, 8, 13, 21, 34, 55, 89, 144, 233, 377,
+];
 
 export function streakBonus(deed: { bills: number }, level: number): number {
   return deed.bills * level;

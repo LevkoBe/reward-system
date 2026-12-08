@@ -14,7 +14,10 @@ export function MemberTotals({ memberId }: { memberId: string }) {
       <Item icon={Coins} trailing={amount(balance(memberId, ledger))}>
         {t("earn.balance")}
       </Item>
-      <Item icon={TrendingUp} trailing={amount(lifetimeEarned(memberId, ledger))}>
+      <Item
+        icon={TrendingUp}
+        trailing={amount(lifetimeEarned(memberId, ledger))}
+      >
         {t("member.lifetimeEarned")}
       </Item>
     </Box>

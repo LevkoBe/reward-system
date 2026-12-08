@@ -22,10 +22,18 @@ export function OrdersTab({ memberId }: { memberId: string }) {
           const state = records.orderState(order);
           return (
             <Item
-              description={state === "approved" ? t("spend.state.approved") : t("spend.state.placed")}
+              description={
+                state === "approved"
+                  ? t("spend.state.approved")
+                  : t("spend.state.placed")
+              }
               trailing={
                 state === "placed" && (
-                  <Button size="sm" variant="ghost" onClick={() => withdraw(order)}>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => withdraw(order)}
+                  >
                     {t("spend.withdraw")}
                   </Button>
                 )

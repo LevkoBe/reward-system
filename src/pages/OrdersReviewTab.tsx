@@ -12,7 +12,8 @@ export function OrdersReviewTab() {
   const { t } = useI18n();
   const records = useSpendRecords();
   const { reviewOrder, deliver } = useSpendCommands();
-  const inState = (state: OrderState) => (order: Order) => records.orderState(order) === state;
+  const inState = (state: OrderState) => (order: Order) =>
+    records.orderState(order) === state;
 
   const approve: RecordAction<Order> = {
     label: t("admin.approve"),
@@ -26,7 +27,12 @@ export function OrdersReviewTab() {
     tone: "error",
     run: (order) => reviewOrder(order, "rejected"),
   };
-  const deliverAction: RecordAction<Order> = { label: t("admin.deliver"), icon: PackageCheck, tone: "accent", run: deliver };
+  const deliverAction: RecordAction<Order> = {
+    label: t("admin.deliver"),
+    icon: PackageCheck,
+    tone: "accent",
+    run: deliver,
+  };
 
   return (
     <Box flow="column" width="fill" className="gap-4 p-6">

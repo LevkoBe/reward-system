@@ -10,7 +10,11 @@ interface PriceIdeaDialogProps {
   onClose: () => void;
 }
 
-export function PriceIdeaDialog({ idea, onPrice, onClose }: PriceIdeaDialogProps) {
+export function PriceIdeaDialog({
+  idea,
+  onPrice,
+  onClose,
+}: PriceIdeaDialogProps) {
   const { t } = useI18n();
   const categoryItems = categoryItemsOfSide(useRows("categories"), "spend");
   return (
@@ -30,13 +34,20 @@ export function PriceIdeaDialog({ idea, onPrice, onClose }: PriceIdeaDialogProps
           type: "select",
           label: t("field.rewards.categoryId"),
           validate: true,
-          props: { items: categoryItems, defaultValue: categoryItems[0]?.value },
+          props: {
+            items: categoryItems,
+            defaultValue: categoryItems[0]?.value,
+          },
         },
         { name: "oneOff", type: "toggle", label: t("field.rewards.oneOff") },
       ]}
       submit={t("ideas.price")}
       onSubmit={(priced, { cost, categoryId, oneOff }) =>
-        onPrice(priced, { cost: Number(cost), categoryId: String(categoryId), oneOff: oneOff === true })
+        onPrice(priced, {
+          cost: Number(cost),
+          categoryId: String(categoryId),
+          oneOff: oneOff === true,
+        })
       }
       onClose={onClose}
     />

@@ -37,7 +37,11 @@ export function OfferDialog({ fromId, receiver, onClose }: OfferDialogProps) {
     ),
   }));
   return (
-    <Modal open onOpenChange={(open) => !open && onClose()} title={t("offers.title", { name: memberNameById.get(receiver.id) ?? "" })}>
+    <Modal
+      open
+      onOpenChange={(open) => !open && onClose()}
+      title={t("offers.title", { name: memberNameById.get(receiver.id) ?? "" })}
+    >
       <Tabs items={items} />
     </Modal>
   );

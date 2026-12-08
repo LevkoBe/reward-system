@@ -1,11 +1,24 @@
-import { levelOf, streak, type ProgressEvent } from "@levkobe/c7one-dev/progression";
+import {
+  levelOf,
+  streak,
+  type ProgressEvent,
+} from "@levkobe/c7one-dev/progression";
 import type { Achievement, Deed, LedgerEntry, Member } from "../data/data";
-import { missedDaysAllowed, streakBonus, streakBonusThresholds } from "../rules/rules";
+import {
+  missedDaysAllowed,
+  streakBonus,
+  streakBonusThresholds,
+} from "../rules/rules";
 import { deedEvents } from "./deedEvents";
 import type { EarnRecords } from "./EarnRecords";
 import type { OfferRecords } from "./OfferRecords";
 import type { OwedEntry } from "./owedEntry";
-import { isGrantedByAdmin, isHabit, MemberAchievements, type AchievementCatalog } from "./MemberAchievements";
+import {
+  isGrantedByAdmin,
+  isHabit,
+  MemberAchievements,
+  type AchievementCatalog,
+} from "./MemberAchievements";
 
 export interface GroupProgress {
   members: readonly Member[];
@@ -23,12 +36,24 @@ export function streakBonusKey(deedId: string, level: number): string {
   return `streak:${deedId}:${level}`;
 }
 
-function hasAchievementBonus(memberLedger: readonly LedgerEntry[], achievementId: string, level: number): boolean {
-  return memberLedger.some((entry) => entry.achievementId === achievementId && entry.level === level);
+function hasAchievementBonus(
+  memberLedger: readonly LedgerEntry[],
+  achievementId: string,
+  level: number,
+): boolean {
+  return memberLedger.some(
+    (entry) => entry.achievementId === achievementId && entry.level === level,
+  );
 }
 
-function hasStreakBonus(memberLedger: readonly LedgerEntry[], deedId: string, level: number): boolean {
-  return memberLedger.some((entry) => entry.requestId === streakBonusKey(deedId, level));
+function hasStreakBonus(
+  memberLedger: readonly LedgerEntry[],
+  deedId: string,
+  level: number,
+): boolean {
+  return memberLedger.some(
+    (entry) => entry.requestId === streakBonusKey(deedId, level),
+  );
 }
 
 function owedAchievementBonuses(
@@ -39,7 +64,9 @@ function owedAchievementBonuses(
 ): OwedEntry[] {
   return automatic.flatMap((achievement) =>
     levelsUpTo(achievements.progressOf(achievement).level)
-      .filter((level) => !hasAchievementBonus(memberLedger, achievement.id, level))
+      .filter(
+        (level) => !hasAchievementBonus(memberLedger, achievement.id, level),
+      )
       .map((level) => ({
         memberId,
         type: "bonus" as const,
@@ -51,10 +78,20 @@ function owedAchievementBonuses(
   );
 }
 
-function streakBonusLevelOf(deed: Deed, events: readonly ProgressEvent[], now: Date): number {
+function streakBonusLevelOf(
+  deed: Deed,
+  events: readonly ProgressEvent[],
+  now: Date,
+): number {
   const deedEventsOnly = events.filter((event) => event.key === deed.id);
-  const { best } = streak(deedEventsOnly, { maxMissedDays: missedDaysAllowed, now });
-  return levelOf(best, { type: "thresholds", thresholds: streakBonusThresholds }).level;
+  const { best } = streak(deedEventsOnly, {
+    maxMissedDays: missedDaysAllowed,
+    now,
+  });
+  return levelOf(best, {
+    type: "thresholds",
+    thresholds: streakBonusThresholds,
+  }).level;
 }
 
 function owedStreakBonuses(
@@ -78,18 +115,39 @@ function owedStreakBonuses(
   );
 }
 
-export function owedBonuses({ members, catalog, records, offers, ledger }: GroupProgress, now: Date): OwedEntry[] {
+export function owedBonuses(
+  { members, catalog, records, offers, ledger }: GroupProgress,
+  now: Date,
+): OwedEntry[] {
   const habits = catalog.deeds.filter(isHabit);
-  const automatic = catalog.achievements.filter((achievement) => !isGrantedByAdmin(achievement));
+  const automatic = catalog.achievements.filter(
+    (achievement) => !isGrantedByAdmin(achievement),
+  );
   return members
     .filter((member) => member.role === "player")
     .flatMap((member) => {
-      const memberLedger = ledger.filter((entry) => entry.memberId === member.id);
-      const events = deedEvents(records.claimsInState("approved", member.id), catalog);
+      const memberLedger = ledger.filter(
+        (entry) => entry.memberId === member.id,
+      );
+      const events = deedEvents(
+        records.claimsInState("approved", member.id),
+        catalog,
+      );
       const betsWon = offers.betWinsOf(member.id).length;
-      const achievements = new MemberAchievements(events, betsWon, catalog, memberLedger, now);
+      const achievements = new MemberAchievements(
+        events,
+        betsWon,
+        catalog,
+        memberLedger,
+        now,
+      );
       return [
-        ...owedAchievementBonuses(member.id, achievements, automatic, memberLedger),
+        ...owedAchievementBonuses(
+          member.id,
+          achievements,
+          automatic,
+          memberLedger,
+        ),
         ...owedStreakBonuses(member.id, habits, events, memberLedger, now),
       ];
     });

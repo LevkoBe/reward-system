@@ -8,7 +8,11 @@ export function CatalogTab() {
   return (
     <Tabs
       className="p-6"
-      items={sides.map((side) => ({ value: side, label: t(`choice.side.${side}`), content: <CatalogEditor side={side} /> }))}
+      items={sides.map((side) => ({
+        value: side,
+        label: t(`choice.side.${side}`),
+        content: <CatalogEditor side={side} />,
+      }))}
     />
   );
 }

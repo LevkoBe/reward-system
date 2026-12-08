@@ -6,14 +6,23 @@ import { achievementIcon, type AchievementBadge } from "./achievementBadge";
 import { AchievementDetails } from "./AchievementTile";
 import { TitledCircle } from "./titledTreeNodes";
 
-export type DeedLeaf = CatalogLeaf & { level: number; badges: AchievementBadge[] };
+export type DeedLeaf = CatalogLeaf & {
+  level: number;
+  badges: AchievementBadge[];
+};
 
 function BadgeMarker({ badge }: { badge: AchievementBadge }) {
   const { nextAt, progress } = badge.progress;
   return (
     <HoverCard
       trigger={
-        <ProgressRing value={nextAt === null ? 1 : progress} max={1} width={6} height={6} className="rounded-full bg-bg-elevated">
+        <ProgressRing
+          value={nextAt === null ? 1 : progress}
+          max={1}
+          width={6}
+          height={6}
+          className="rounded-full bg-bg-elevated"
+        >
           {achievementIcon(badge.icon, "size-3 text-accent")}
         </ProgressRing>
       }
@@ -25,7 +34,10 @@ function BadgeMarker({ badge }: { badge: AchievementBadge }) {
 function DeedNodeFooter({ leaf }: { leaf: DeedLeaf }) {
   const { t } = useI18n();
   return (
-    <Box flow="row" className="absolute left-1/2 top-full -translate-x-1/2 -translate-y-1/2 items-center gap-1">
+    <Box
+      flow="row"
+      className="absolute left-1/2 top-full -translate-x-1/2 -translate-y-1/2 items-center gap-1"
+    >
       <Badge variant="neutral" className="tabular-nums">
         {t("earn.level", { level: leaf.level })}
       </Badge>

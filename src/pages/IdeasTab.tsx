@@ -22,7 +22,11 @@ function IdeasBoard({ canMove }: { canMove: boolean }) {
   const [pricedIdea, setPricedIdea] = useState<Idea>();
   const cards = useMemo(() => ideaCards(ideas, reviews), [ideas, reviews]);
   const columns = useMemo(
-    (): Entries => ideaColumns.map((column) => ({ value: column, label: t(`choice.ideaColumn.${column}`) })),
+    (): Entries =>
+      ideaColumns.map((column) => ({
+        value: column,
+        label: t(`choice.ideaColumn.${column}`),
+      })),
     [t],
   );
   const renderCard = (card: IdeaCard) => {
@@ -31,7 +35,9 @@ function IdeasBoard({ canMove }: { canMove: boolean }) {
     return (
       <Item
         description={proposerName && t("ideas.by", { name: proposerName })}
-        trailing={price !== undefined && `${amount(price)} ${approximateMoney(price)}`}
+        trailing={
+          price !== undefined && `${amount(price)} ${approximateMoney(price)}`
+        }
       >
         {card.name}
       </Item>
@@ -53,7 +59,11 @@ function IdeasBoard({ canMove }: { canMove: boolean }) {
         onMove={move}
         renderCard={renderCard}
       />
-      <PriceIdeaDialog idea={pricedIdea} onPrice={priceIdea} onClose={() => setPricedIdea(undefined)} />
+      <PriceIdeaDialog
+        idea={pricedIdea}
+        onPrice={priceIdea}
+        onClose={() => setPricedIdea(undefined)}
+      />
     </>
   );
 }
@@ -63,7 +73,12 @@ export function IdeasTab({ memberId }: { memberId: string }) {
   return (
     <Box flow="column" width="fill" height="fill" className="gap-4 px-6 pb-6">
       <Surface elevated width="fill<28rem" title={t("ideas.new")}>
-        <NewRecordForm table="ideas" fields={ideaFields} defaults={{ memberId }} submit={t("ideas.propose")} />
+        <NewRecordForm
+          table="ideas"
+          fields={ideaFields}
+          defaults={{ memberId }}
+          submit={t("ideas.propose")}
+        />
       </Surface>
       <IdeasBoard canMove={false} />
     </Box>

@@ -3,14 +3,24 @@ import { Box, Button, Icon, Modal } from "@levkobe/c7one-dev";
 import { RecordEditForm, useRows, useTable } from "../data/data";
 import { isEmptyCategory } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
-import { categoryFields, deedFields, rewardFields, type CatalogItemTable, type CatalogTable } from "./catalogFields";
+import {
+  categoryFields,
+  deedFields,
+  rewardFields,
+  type CatalogItemTable,
+  type CatalogTable,
+} from "./catalogFields";
 
 interface RowProps {
   id: string;
   onDone: () => void;
 }
 
-function ArchiveButton({ table, id, onDone }: RowProps & { table: CatalogItemTable }) {
+function ArchiveButton({
+  table,
+  id,
+  onDone,
+}: RowProps & { table: CatalogItemTable }) {
   const { t } = useI18n();
   const deeds = useTable("deeds");
   const rewards = useTable("rewards");
@@ -36,13 +46,21 @@ function DeleteCategoryButton({ id, onDone }: RowProps) {
   const rewards = useRows("rewards");
   const categoryTable = useTable("categories");
   const category = categories.find((row) => row.id === id);
-  const canDelete = category !== undefined && isEmptyCategory(category, { categories, deeds, rewards });
+  const canDelete =
+    category !== undefined &&
+    isEmptyCategory(category, { categories, deeds, rewards });
   const deleteCategory = () => {
     categoryTable.remove(id);
     onDone();
   };
   return (
-    <Button variant="ghost" tone="error" disabled={!canDelete} title={canDelete ? undefined : t("catalog.deleteHint")} onClick={deleteCategory}>
+    <Button
+      variant="ghost"
+      tone="error"
+      disabled={!canDelete}
+      title={canDelete ? undefined : t("catalog.deleteHint")}
+      onClick={deleteCategory}
+    >
       <Icon icon={Trash2} />
       {t("catalog.delete")}
     </Button>
@@ -53,16 +71,31 @@ function RowEditor({ table, id, onDone }: RowProps & { table: CatalogTable }) {
   if (table === "categories")
     return (
       <>
-        <RecordEditForm table="categories" id={id} fields={categoryFields} onSaved={onDone} />
+        <RecordEditForm
+          table="categories"
+          id={id}
+          fields={categoryFields}
+          onSaved={onDone}
+        />
         <DeleteCategoryButton id={id} onDone={onDone} />
       </>
     );
   return (
     <>
       {table === "deeds" ? (
-        <RecordEditForm table="deeds" id={id} fields={deedFields} onSaved={onDone} />
+        <RecordEditForm
+          table="deeds"
+          id={id}
+          fields={deedFields}
+          onSaved={onDone}
+        />
       ) : (
-        <RecordEditForm table="rewards" id={id} fields={rewardFields} onSaved={onDone} />
+        <RecordEditForm
+          table="rewards"
+          id={id}
+          fields={rewardFields}
+          onSaved={onDone}
+        />
       )}
       <ArchiveButton table={table} id={id} onDone={onDone} />
     </>
@@ -74,7 +107,10 @@ interface CatalogRowDialogProps {
   onClose: () => void;
 }
 
-export function CatalogRowDialog({ selectedRow, onClose }: CatalogRowDialogProps) {
+export function CatalogRowDialog({
+  selectedRow,
+  onClose,
+}: CatalogRowDialogProps) {
   const { t } = useI18n();
   return (
     <Modal
@@ -86,7 +122,11 @@ export function CatalogRowDialog({ selectedRow, onClose }: CatalogRowDialogProps
     >
       {selectedRow && (
         <Box flow="column" width="fill" className="gap-2">
-          <RowEditor table={selectedRow.table} id={selectedRow.id} onDone={onClose} />
+          <RowEditor
+            table={selectedRow.table}
+            id={selectedRow.id}
+            onDone={onClose}
+          />
         </Box>
       )}
     </Modal>

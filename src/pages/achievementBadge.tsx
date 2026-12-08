@@ -10,7 +10,10 @@ export interface AchievementBadge {
   progress: MilestoneProgress;
 }
 
-export function achievementBadgeOf(achievement: Achievement, progress: MilestoneProgress): AchievementBadge {
+export function achievementBadgeOf(
+  achievement: Achievement,
+  progress: MilestoneProgress,
+): AchievementBadge {
   return {
     achievementId: achievement.id,
     name: achievement.name,

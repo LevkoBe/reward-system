@@ -3,7 +3,11 @@ import { Box, Select, Surface, Table } from "@levkobe/c7one-dev";
 import { periodWindow } from "@levkobe/c7one-dev/progression";
 import { useRows } from "../data/data";
 import { leaderboard, memberName } from "../derived/derived";
-import { periodOptions, reportPeriods, type ReportPeriod } from "../rules/rules";
+import {
+  periodOptions,
+  reportPeriods,
+  type ReportPeriod,
+} from "../rules/rules";
 import { useI18n } from "../i18n/i18n";
 import { MemberAvatar } from "../session/session";
 import { useCurrency } from "./useCurrency";
@@ -15,8 +19,15 @@ export function LeaderboardPage() {
   const profiles = useRows("profiles");
   const ledger = useRows("ledger");
   const [period, setPeriod] = useState<ReportPeriod>("all");
-  const standings = leaderboard(members, ledger, periodWindow(period, new Date(), periodOptions));
-  const periodItems = reportPeriods.map((value) => ({ value, label: t(`period.${value}`) }));
+  const standings = leaderboard(
+    members,
+    ledger,
+    periodWindow(period, new Date(), periodOptions),
+  );
+  const periodItems = reportPeriods.map((value) => ({
+    value,
+    label: t(`period.${value}`),
+  }));
 
   return (
     <Box flow="column" width="fill" className="c7-align gap-4 p-6">
@@ -43,7 +54,12 @@ export function LeaderboardPage() {
                 </Box>
               ),
             },
-            { key: "earned", header: t("member.lifetimeEarned"), align: "right", render: (earned) => amount(Number(earned)) },
+            {
+              key: "earned",
+              header: t("member.lifetimeEarned"),
+              align: "right",
+              render: (earned) => amount(Number(earned)),
+            },
           ]}
         />
       </Surface>

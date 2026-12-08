@@ -3,7 +3,13 @@ import { RecordEditForm, useRows } from "../data/data";
 import { useI18n } from "../i18n/i18n";
 import { useGroupRenaming } from "../session/session";
 
-const settingsFields = ["groupName", "currencyName", "exchangeRate", "moneyName", "adminPin"] as const;
+const settingsFields = [
+  "groupName",
+  "currencyName",
+  "exchangeRate",
+  "moneyName",
+  "adminPin",
+] as const;
 
 export function SettingsTab() {
   const { t } = useI18n();

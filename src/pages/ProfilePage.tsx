@@ -17,10 +17,17 @@ function AvatarEditor({ profile }: { profile: Profile }) {
     <Box flow="row" width="fill" className="flex-wrap items-start gap-4">
       <Box flow="column" width="20rem" className="gap-2">
         <p className="text-sm text-fg-muted">{t("profile.drawAvatar")}</p>
-        <DrawingPad value={profile.avatar} onChange={(avatar) => profiles.update(profile.id, { avatar })} />
+        <DrawingPad
+          value={profile.avatar}
+          onChange={(avatar) => profiles.update(profile.id, { avatar })}
+        />
       </Box>
       <Box flow="column" width="16+">
-        <RecordEditForm table="profiles" id={profile.id} fields={profileFields} />
+        <RecordEditForm
+          table="profiles"
+          id={profile.id}
+          fields={profileFields}
+        />
       </Box>
     </Box>
   );

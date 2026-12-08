@@ -7,7 +7,10 @@ export interface EarnCatalog {
   deeds: readonly Deed[];
 }
 
-export function deedEvents(approvedClaims: readonly Claim[], { categories, deeds }: EarnCatalog): ProgressEvent[] {
+export function deedEvents(
+  approvedClaims: readonly Claim[],
+  { categories, deeds }: EarnCatalog,
+): ProgressEvent[] {
   const deedById = new Map(deeds.map((deed) => [deed.id, deed]));
   return approvedClaims.map((claim) => ({
     at: claim.at,

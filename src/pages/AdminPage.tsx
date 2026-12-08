@@ -17,13 +17,41 @@ export function AdminPage() {
       height="fill"
       items={[
         { value: "review", label: t("admin.review"), content: <ReviewTab /> },
-        { value: "orders", label: t("admin.orders"), content: <OrdersReviewTab /> },
-        { value: "catalog", label: t("admin.catalog"), content: <CatalogTab /> },
-        { value: "backlog", label: t("earn.backlog"), content: <BacklogPlanningTab /> },
-        { value: "ideas", label: t("spend.ideas"), content: <IdeasPricingTab /> },
-        { value: "achievements", label: t("admin.achievements"), content: <AchievementsTab /> },
-        { value: "members", label: t("admin.members"), content: <MembersTab /> },
-        { value: "settings", label: t("admin.settings"), content: <SettingsTab /> },
+        {
+          value: "orders",
+          label: t("admin.orders"),
+          content: <OrdersReviewTab />,
+        },
+        {
+          value: "catalog",
+          label: t("admin.catalog"),
+          content: <CatalogTab />,
+        },
+        {
+          value: "backlog",
+          label: t("earn.backlog"),
+          content: <BacklogPlanningTab />,
+        },
+        {
+          value: "ideas",
+          label: t("spend.ideas"),
+          content: <IdeasPricingTab />,
+        },
+        {
+          value: "achievements",
+          label: t("admin.achievements"),
+          content: <AchievementsTab />,
+        },
+        {
+          value: "members",
+          label: t("admin.members"),
+          content: <MembersTab />,
+        },
+        {
+          value: "settings",
+          label: t("admin.settings"),
+          content: <SettingsTab />,
+        },
       ]}
     />
   );

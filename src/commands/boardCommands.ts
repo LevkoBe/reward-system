@@ -17,16 +17,37 @@ export interface IdeaPrice {
   categoryId: string;
 }
 
-export function moveBacklogDeed(tables: BacklogTables, deed: Deed, toColumn: PlannedBacklogColumn): void {
-  if (deed.kind === "backlog") tables.deeds.update(deed.id, { boardColumn: toColumn });
+export function moveBacklogDeed(
+  tables: BacklogTables,
+  deed: Deed,
+  toColumn: PlannedBacklogColumn,
+): void {
+  if (deed.kind === "backlog")
+    tables.deeds.update(deed.id, { boardColumn: toColumn });
 }
 
-export function promote(tables: BacklogTables, deed: Deed, kind: PromotedKind): void {
-  if (deed.kind === "backlog") tables.deeds.update(deed.id, { kind, boardColumn: undefined });
+export function promote(
+  tables: BacklogTables,
+  deed: Deed,
+  kind: PromotedKind,
+): void {
+  if (deed.kind === "backlog")
+    tables.deeds.update(deed.id, { kind, boardColumn: undefined });
 }
 
-export function priceIdea(tables: IdeaTables, idea: Idea, price: IdeaPrice, order: number, at = now()): Reward {
-  const reward = tables.rewards.insert({ name: idea.name, ...price, order, archived: false });
+export function priceIdea(
+  tables: IdeaTables,
+  idea: Idea,
+  price: IdeaPrice,
+  order: number,
+  at = now(),
+): Reward {
+  const reward = tables.rewards.insert({
+    name: idea.name,
+    ...price,
+    order,
+    archived: false,
+  });
   tables.reviews.insert({ requestId: idea.id, verdict: "approved", at });
   return reward;
 }

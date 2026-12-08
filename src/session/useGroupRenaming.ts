@@ -6,7 +6,9 @@ export function useGroupRenaming(): (name: string) => void {
   const [settings] = useRows("settings");
   const settingsTable = useTable("settings");
   return (name) => {
-    if (currentGroup && currentGroup.name !== name) renameGroup(currentGroup.id, name);
-    if (settings && settings.groupName !== name) settingsTable.update(settings.id, { groupName: name });
+    if (currentGroup && currentGroup.name !== name)
+      renameGroup(currentGroup.id, name);
+    if (settings && settings.groupName !== name)
+      settingsTable.update(settings.id, { groupName: name });
   };
 }

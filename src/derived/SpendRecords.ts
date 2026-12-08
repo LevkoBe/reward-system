@@ -3,15 +3,27 @@ import { balance } from "./balance";
 import { RequestLog } from "./RequestLog";
 import { latestByAt, sum } from "./rowMath";
 
-export type OrderState = "cart" | "placed" | "approved" | "rejected" | "delivered";
+export type OrderState =
+  | "cart"
+  | "placed"
+  | "approved"
+  | "rejected"
+  | "delivered";
 
 export interface RewardMetrics {
   value: number;
   pending: number;
 }
 
-const reservingStates: ReadonlySet<OrderState> = new Set(["placed", "approved"]);
-const pendingStates: ReadonlySet<OrderState> = new Set(["cart", "placed", "approved"]);
+const reservingStates: ReadonlySet<OrderState> = new Set([
+  "placed",
+  "approved",
+]);
+const pendingStates: ReadonlySet<OrderState> = new Set([
+  "cart",
+  "placed",
+  "approved",
+]);
 
 export class SpendRecords {
   private readonly requests: RequestLog;
@@ -29,12 +41,16 @@ export class SpendRecords {
     if (!order.placed) return "cart";
     if (this.requests.hasEntry(order.id)) return "delivered";
     const verdict = this.requests.latestReview(order.id)?.verdict;
-    return verdict === "approved" || verdict === "rejected" ? verdict : "placed";
+    return verdict === "approved" || verdict === "rejected"
+      ? verdict
+      : "placed";
   }
 
   unitsInStates(states: ReadonlySet<OrderState>, memberId?: string): Order[] {
     return this.orders.filter(
-      (order) => states.has(this.orderState(order)) && (memberId === undefined || order.memberId === memberId),
+      (order) =>
+        states.has(this.orderState(order)) &&
+        (memberId === undefined || order.memberId === memberId),
     );
   }
 
@@ -43,7 +59,9 @@ export class SpendRecords {
   }
 
   newestCartUnit(memberId: string, rewardId: string): Order | undefined {
-    return latestByAt(this.cartUnits(memberId).filter((order) => order.rewardId === rewardId));
+    return latestByAt(
+      this.cartUnits(memberId).filter((order) => order.rewardId === rewardId),
+    );
   }
 
   cartTotal(memberId: string): number {
@@ -59,11 +77,21 @@ export class SpendRecords {
   }
 
   rewardMetrics(reward: Reward, memberId: string): RewardMetrics {
-    const units = this.orders.filter((order) => order.memberId === memberId && order.rewardId === reward.id);
-    const delivered = units.filter((order) => this.orderState(order) === "delivered");
-    const waiting = units.filter((order) => pendingStates.has(this.orderState(order)));
+    const units = this.orders.filter(
+      (order) => order.memberId === memberId && order.rewardId === reward.id,
+    );
+    const delivered = units.filter(
+      (order) => this.orderState(order) === "delivered",
+    );
+    const waiting = units.filter((order) =>
+      pendingStates.has(this.orderState(order)),
+    );
     return {
-      value: -sum(delivered.flatMap((order) => this.requests.entriesOf(order.id)).map((entry) => entry.amount)),
+      value: -sum(
+        delivered
+          .flatMap((order) => this.requests.entriesOf(order.id))
+          .map((entry) => entry.amount),
+      ),
       pending: waiting.length * reward.cost,
     };
   }

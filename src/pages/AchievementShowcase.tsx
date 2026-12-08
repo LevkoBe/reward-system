@@ -7,7 +7,9 @@ import { AchievementTile } from "./AchievementTile";
 export function AchievementShowcase({ memberId }: { memberId: string }) {
   const achievements = useRows("achievements");
   const memberAchievements = useMemberAchievements(memberId);
-  const badges = achievements.map((achievement) => achievementBadgeOf(achievement, memberAchievements.progressOf(achievement)));
+  const badges = achievements.map((achievement) =>
+    achievementBadgeOf(achievement, memberAchievements.progressOf(achievement)),
+  );
   return (
     <Collection
       flow="row"

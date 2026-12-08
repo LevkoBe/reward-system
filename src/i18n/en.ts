@@ -57,7 +57,7 @@ export const en = {
   "profile.achievementCount": "{count} of {total}",
   "profile.overdueLoans": "Overdue loans",
 
-  "period": "Period",
+  period: "Period",
   "period.all": "All time",
   "period.month": "This month",
   "period.week": "This week",
@@ -94,8 +94,10 @@ export const en = {
   "groupMenu.save": "Save",
   "groupMenu.delete": "Delete group",
   "groupMenu.deleteTitle": "Delete {name}?",
-  "groupMenu.deleteDescription.local": "This removes the group's catalog, ledger and members from this device. It can't be undone.",
-  "groupMenu.deleteDescription.shared": "This removes the group from this device. The spreadsheet stays in the admin's Google Drive.",
+  "groupMenu.deleteDescription.local":
+    "This removes the group's catalog, ledger and members from this device. It can't be undone.",
+  "groupMenu.deleteDescription.shared":
+    "This removes the group from this device. The spreadsheet stays in the admin's Google Drive.",
   "groupMenu.cancel": "Cancel",
 
   "earn.balance": "Balance",
@@ -190,19 +192,24 @@ export const en = {
   "header.profile": "Profile",
 
   "firstRun.title": "Create a group",
-  "firstRun.description.local": "A group keeps its catalog, ledger and members on this device.",
-  "firstRun.description.shared": "A shared group keeps its data in a Google spreadsheet in your Drive. Members sign in with Google on their own devices.",
+  "firstRun.description.local":
+    "A group keeps its catalog, ledger and members on this device.",
+  "firstRun.description.shared":
+    "A shared group keeps its data in a Google spreadsheet in your Drive. Members sign in with Google on their own devices.",
   "firstRun.kind": "Where the group lives",
   "firstRun.kind.local": "On this device",
   "firstRun.kind.shared": "Shared through Google Sheets",
-  "firstRun.signInFirst": "Sign in with the Google account that will own the group's spreadsheet.",
+  "firstRun.signInFirst":
+    "Sign in with the Google account that will own the group's spreadsheet.",
   "firstRun.sharedFailed": "Couldn't create the spreadsheet: {reason}",
   "firstRun.groupName": "Group name",
   "firstRun.seedLanguage": "Catalog language",
-  "firstRun.seedLanguageHint": "The starting Deeds, Rewards and Achievements come in this language.",
+  "firstRun.seedLanguageHint":
+    "The starting Deeds, Rewards and Achievements come in this language.",
   "firstRun.adminName": "Admin name",
   "firstRun.adminPin": "Admin PIN",
-  "firstRun.adminPinHint": "Asked when switching to the admin. Leave empty for no PIN.",
+  "firstRun.adminPinHint":
+    "Asked when switching to the admin. Leave empty for no PIN.",
   "firstRun.playerNames": "Players",
   "firstRun.playerNamesHint": "One name per line.",
   "firstRun.create": "Create group",
@@ -341,14 +348,18 @@ export const en = {
   "achievements.player": "Player",
   "members.invite": "Invite",
   "members.inviteTitle": "Invite {name}",
-  "members.inviteDescription": "Shares the group's spreadsheet with this Google account and opens the member's own tabs to it.",
-  "members.joinLink": "Send this link. It opens the group after signing in with the invited account.",
+  "members.inviteDescription":
+    "Shares the group's spreadsheet with this Google account and opens the member's own tabs to it.",
+  "members.joinLink":
+    "Send this link. It opens the group after signing in with the invited account.",
   "members.inviteFailed": "The invite failed: {reason}",
   "header.newSharedGroup": "New shared group",
   "join.groupName": "Shared group",
   "join.title": "Sign in to this group",
-  "join.signIn": "This group is shared. Sign in with the Google account the admin invited.",
-  "join.notMember": "{email} isn't a member of this group. Sign in with the account the admin invited.",
+  "join.signIn":
+    "This group is shared. Sign in with the Google account the admin invited.",
+  "join.notMember":
+    "{email} isn't a member of this group. Sign in with the account the admin invited.",
   "sync.ready": "Synced",
   "sync.syncing": "Syncing…",
   "sync.offline": "Offline",

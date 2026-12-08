@@ -29,7 +29,11 @@ export function useGroupCreation() {
   const deeds = useTable("deeds");
   const rewards = useTable("rewards");
 
-  const addMember = (name: string, role: "admin" | "player", email?: string) => {
+  const addMember = (
+    name: string,
+    role: "admin" | "player",
+    email?: string,
+  ) => {
     const member = members.insert({ name, role, email });
     profiles.insert({ memberId: member.id });
     return member;
@@ -42,7 +46,8 @@ export function useGroupCreation() {
       adminPin: setup.adminPin || undefined,
     });
     const admin = addMember(setup.adminName, "admin", adminEmail);
-    for (const playerName of namesFromLines(setup.playerNames ?? "")) addMember(playerName, "player");
+    for (const playerName of namesFromLines(setup.playerNames ?? ""))
+      addMember(playerName, "player");
     loadSeed(setup.seedLanguage, { categories, achievements, deeds, rewards });
     addGroup({ ...place, name: setup.groupName, currentMemberId: admin.id });
   };

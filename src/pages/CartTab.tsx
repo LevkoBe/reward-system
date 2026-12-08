@@ -1,5 +1,12 @@
 import { useState } from "react";
-import { Box, Button, Collection, Item, Surface, Toast } from "@levkobe/c7one-dev";
+import {
+  Box,
+  Button,
+  Collection,
+  Item,
+  Surface,
+  Toast,
+} from "@levkobe/c7one-dev";
 import { useSpendCommands, useSpendRecords } from "../commands/commands";
 import { useRows, type Order, type Reward } from "../data/data";
 import { useI18n } from "../i18n/i18n";
@@ -10,13 +17,21 @@ interface CartLine {
   count: number;
 }
 
-function cartLinesOf(units: readonly Order[], rewards: readonly Reward[]): CartLine[] {
+function cartLinesOf(
+  units: readonly Order[],
+  rewards: readonly Reward[],
+): CartLine[] {
   return rewards
-    .map((reward) => ({ reward, count: units.filter((unit) => unit.rewardId === reward.id).length }))
+    .map((reward) => ({
+      reward,
+      count: units.filter((unit) => unit.rewardId === reward.id).length,
+    }))
     .filter((line) => line.count > 0);
 }
 
-type PlaceNotice = { kind: "placed" } | { kind: "shortfall"; shortfall: number };
+type PlaceNotice =
+  | { kind: "placed" }
+  | { kind: "shortfall"; shortfall: number };
 
 export function CartTab({ memberId }: { memberId: string }) {
   const { t } = useI18n();
@@ -29,7 +44,11 @@ export function CartTab({ memberId }: { memberId: string }) {
 
   const place = () => {
     const result = placeOrder(memberId);
-    setNotice(result.placed ? { kind: "placed" } : { kind: "shortfall", shortfall: result.shortfall });
+    setNotice(
+      result.placed
+        ? { kind: "placed" }
+        : { kind: "shortfall", shortfall: result.shortfall },
+    );
   };
 
   return (
@@ -39,8 +58,14 @@ export function CartTab({ memberId }: { memberId: string }) {
         title={t("spend.cart")}
         footer={
           lines.length > 0 && (
-            <Box flow="row" width="fill" className="c7-align justify-between gap-4">
-              <Item trailing={`${amount(records.cartTotal(memberId))} / ${amount(records.available(memberId))}`}>
+            <Box
+              flow="row"
+              width="fill"
+              className="c7-align justify-between gap-4"
+            >
+              <Item
+                trailing={`${amount(records.cartTotal(memberId))} / ${amount(records.available(memberId))}`}
+              >
                 {t("spend.total")}
               </Item>
               <Button onClick={place}>{t("spend.placeOrder")}</Button>
@@ -54,7 +79,10 @@ export function CartTab({ memberId }: { memberId: string }) {
           emptyMessage={t("spend.cartEmpty")}
           renderItem={(line) => (
             <Item
-              description={t("spend.cost", { amount: line.reward.cost, currency })}
+              description={t("spend.cost", {
+                amount: line.reward.cost,
+                currency,
+              })}
               trailing={t("spend.units", { count: line.count })}
             >
               {line.reward.name}
@@ -66,7 +94,11 @@ export function CartTab({ memberId }: { memberId: string }) {
         open={notice !== undefined}
         onOpenChange={(open) => !open && setNotice(undefined)}
         variant={notice?.kind === "shortfall" ? "error" : "success"}
-        title={notice?.kind === "shortfall" ? t("spend.shortfallTitle", { currency }) : t("spend.placedTitle")}
+        title={
+          notice?.kind === "shortfall"
+            ? t("spend.shortfallTitle", { currency })
+            : t("spend.placedTitle")
+        }
         description={
           notice?.kind === "shortfall"
             ? t("spend.shortfall", { amount: notice.shortfall, currency })

@@ -18,17 +18,41 @@ function MemberSpendPage({ memberId }: { memberId: string }) {
     <Box flow="column" width="fill" height="fill">
       <BalanceStrip memberId={memberId} />
       <Box flow="row" width="fill" className="px-6">
-        <CategorySelect side="spend" value={categoryId} onSelect={setCategoryId} />
+        <CategorySelect
+          side="spend"
+          value={categoryId}
+          onSelect={setCategoryId}
+        />
       </Box>
       <SlideTabs
         width="fill"
         height="fill"
         items={[
-          { value: "catalog", label: t("spend.catalog"), content: <RewardTree memberId={memberId} categoryId={categoryId} /> },
-          { value: "cart", label: t("spend.cart"), content: <CartTab memberId={memberId} /> },
-          { value: "orders", label: t("spend.orders"), content: <OrdersTab memberId={memberId} /> },
-          { value: "recent", label: t("spend.recent"), content: <RecentTab memberId={memberId} /> },
-          { value: "ideas", label: t("spend.ideas"), content: <IdeasTab memberId={memberId} /> },
+          {
+            value: "catalog",
+            label: t("spend.catalog"),
+            content: <RewardTree memberId={memberId} categoryId={categoryId} />,
+          },
+          {
+            value: "cart",
+            label: t("spend.cart"),
+            content: <CartTab memberId={memberId} />,
+          },
+          {
+            value: "orders",
+            label: t("spend.orders"),
+            content: <OrdersTab memberId={memberId} />,
+          },
+          {
+            value: "recent",
+            label: t("spend.recent"),
+            content: <RecentTab memberId={memberId} />,
+          },
+          {
+            value: "ideas",
+            label: t("spend.ideas"),
+            content: <IdeasTab memberId={memberId} />,
+          },
         ]}
       />
     </Box>

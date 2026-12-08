@@ -13,16 +13,24 @@ const ideaColumnByVerdict: Record<Review["verdict"], IdeaColumn> = {
 };
 
 export function backlogCards(deeds: readonly Deed[]): BacklogCard[] {
-  return byOrder(deeds.filter((deed) => deed.kind === "backlog")).map((deed) => ({
-    ...deed,
-    column: deed.boardColumn ?? "someday",
-  }));
+  return byOrder(deeds.filter((deed) => deed.kind === "backlog")).map(
+    (deed) => ({
+      ...deed,
+      column: deed.boardColumn ?? "someday",
+    }),
+  );
 }
 
-export function ideaCards(ideas: readonly Idea[], reviews: readonly Review[]): IdeaCard[] {
+export function ideaCards(
+  ideas: readonly Idea[],
+  reviews: readonly Review[],
+): IdeaCard[] {
   const requests = new RequestLog([], reviews);
   return ideas.map((idea) => {
     const verdict = requests.latestReview(idea.id)?.verdict;
-    return { ...idea, column: verdict ? ideaColumnByVerdict[verdict] : "proposed" };
+    return {
+      ...idea,
+      column: verdict ? ideaColumnByVerdict[verdict] : "proposed",
+    };
   });
 }

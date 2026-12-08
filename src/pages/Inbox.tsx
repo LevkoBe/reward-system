@@ -14,7 +14,10 @@ export function Inbox({ memberId }: { memberId: string }) {
     return note ? t("earn.question", { note }) : t("earn.questionWithoutNote");
   };
   const unitLabel = (sign: number, at: string) =>
-    t("earn.unit", { sign: sign > 0 ? "+1" : "−1", date: new Date(at).toLocaleString(locale) });
+    t("earn.unit", {
+      sign: sign > 0 ? "+1" : "−1",
+      date: new Date(at).toLocaleString(locale),
+    });
 
   return (
     <Box flow="column" width="fill" className="gap-4 p-6">
@@ -28,7 +31,12 @@ export function Inbox({ memberId }: { memberId: string }) {
             title={deeds.find((deed) => deed.id === unit.deedId)?.name}
             description={`${unitLabel(unit.sign, unit.at)} · ${questionOf(unit.id)}`}
           >
-            <RecordEditForm table="claims" id={unit.id} fields={["note"]} submit={t("earn.answer")} />
+            <RecordEditForm
+              table="claims"
+              id={unit.id}
+              fields={["note"]}
+              submit={t("earn.answer")}
+            />
           </Surface>
         )}
       />

@@ -1,5 +1,16 @@
-import { addDays, dateRangeOf, dayKeyOf, startOfDay, totalByDayKey } from "@levkobe/c7one-dev";
-import { isWithin, streak, type ProgressEvent, type TimeWindow } from "@levkobe/c7one-dev/progression";
+import {
+  addDays,
+  dateRangeOf,
+  dayKeyOf,
+  startOfDay,
+  totalByDayKey,
+} from "@levkobe/c7one-dev";
+import {
+  isWithin,
+  streak,
+  type ProgressEvent,
+  type TimeWindow,
+} from "@levkobe/c7one-dev/progression";
 import type { Claim, Deed, LedgerEntry } from "../data/data";
 import { missedDaysAllowed } from "../rules/rules";
 import { lifetimeEntries } from "./balance";
@@ -31,7 +42,8 @@ export interface DeedStreak {
 
 function daysFrom(first: Date, last: Date): Date[] {
   const days: Date[] = [];
-  for (let day = startOfDay(first); day <= last; day = addDays(day, 1)) days.push(day);
+  for (let day = startOfDay(first); day <= last; day = addDays(day, 1))
+    days.push(day);
   return days;
 }
 
@@ -51,32 +63,58 @@ export class MemberStats {
   }
 
   dailyEarnings(window: TimeWindow): DailyEarning[] {
-    const earnings = this.earnings.filter((entry) => isWithin(entry.at, window));
+    const earnings = this.earnings.filter((entry) =>
+      isWithin(entry.at, window),
+    );
     const range = dateRangeOf(earnings.map((entry) => new Date(entry.at)));
     if (!range) return [];
-    const earnedByDay = totalByDayKey(earnings, (entry) => new Date(entry.at), (entry) => entry.amount);
+    const earnedByDay = totalByDayKey(
+      earnings,
+      (entry) => new Date(entry.at),
+      (entry) => entry.amount,
+    );
     const last = window.end < this.now ? addDays(window.end, -1) : this.now;
-    return daysFrom(range.earliest, last).map((day) => ({ day, earned: earnedByDay.get(dayKeyOf(day)) ?? 0 }));
+    return daysFrom(range.earliest, last).map((day) => ({
+      day,
+      earned: earnedByDay.get(dayKeyOf(day)) ?? 0,
+    }));
   }
 
   earnedByTopCategory(window: TimeWindow): CategoryEarning[] {
-    const claimById = new Map(this.approvedClaims.map((claim) => [claim.id, claim]));
-    const deedEarnings = this.earnings.filter((entry) => entry.type === "earn" && isWithin(entry.at, window));
-    const earningsByCategory = groupedBy(deedEarnings, (entry) => this.topCategoryOf(claimById.get(entry.requestId ?? "")));
+    const claimById = new Map(
+      this.approvedClaims.map((claim) => [claim.id, claim]),
+    );
+    const deedEarnings = this.earnings.filter(
+      (entry) => entry.type === "earn" && isWithin(entry.at, window),
+    );
+    const earningsByCategory = groupedBy(deedEarnings, (entry) =>
+      this.topCategoryOf(claimById.get(entry.requestId ?? "")),
+    );
     return [...earningsByCategory].map(([categoryId, entries]) => ({
-      category: this.catalog.categories.find((category) => category.id === categoryId)?.name ?? "",
+      category:
+        this.catalog.categories.find((category) => category.id === categoryId)
+          ?.name ?? "",
       earned: sum(entries.map((entry) => entry.amount)),
     }));
   }
 
   approvedPerDay(): ApprovedDay[] {
-    return this.approvedClaims.map((claim) => ({ date: new Date(claim.at), value: claim.sign }));
+    return this.approvedClaims.map((claim) => ({
+      date: new Date(claim.at),
+      value: claim.sign,
+    }));
   }
 
   streaks(): DeedStreak[] {
     return this.catalog.deeds
       .filter(isHabit)
-      .map((deed) => ({ deed, ...streak(this.eventsOf(deed), { maxMissedDays: missedDaysAllowed, now: this.now }) }))
+      .map((deed) => ({
+        deed,
+        ...streak(this.eventsOf(deed), {
+          maxMissedDays: missedDaysAllowed,
+          now: this.now,
+        }),
+      }))
       .filter((deedStreak) => deedStreak.best > 0)
       .sort((first, second) => second.current - first.current);
   }
@@ -86,7 +124,9 @@ export class MemberStats {
   }
 
   private topCategoryOf(claim: Claim | undefined): string | undefined {
-    const deed = this.catalog.deeds.find((candidate) => candidate.id === claim?.deedId);
+    const deed = this.catalog.deeds.find(
+      (candidate) => candidate.id === claim?.deedId,
+    );
     const chain = categoryChain(deed?.categoryId, this.catalog.categories);
     return chain[chain.length - 1];
   }

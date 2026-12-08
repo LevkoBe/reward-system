@@ -9,7 +9,14 @@ export function useMemberStats(memberId: string): MemberStats {
   const deeds = useRows("deeds");
   const ledger = useRows("ledger");
   return useMemo(
-    () => new MemberStats(memberId, ledger, records.claimsInState("approved", memberId), { categories, deeds }, new Date()),
+    () =>
+      new MemberStats(
+        memberId,
+        ledger,
+        records.claimsInState("approved", memberId),
+        { categories, deeds },
+        new Date(),
+      ),
     [memberId, ledger, records, categories, deeds],
   );
 }

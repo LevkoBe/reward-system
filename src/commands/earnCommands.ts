@@ -11,7 +11,6 @@ export interface EarnTables {
 export type StepSign = 1 | -1;
 export type Verdict = "approved" | "questioned" | "rejected";
 
-
 export function claim(
   tables: EarnTables,
   records: EarnRecords,
@@ -25,7 +24,11 @@ export function claim(
   else tables.claims.insert({ memberId, deedId: deed.id, sign: delta, at });
 }
 
-export function justify(tables: EarnTables, questionedClaim: Claim, note: string): void {
+export function justify(
+  tables: EarnTables,
+  questionedClaim: Claim,
+  note: string,
+): void {
   tables.claims.update(questionedClaim.id, { note });
 }
 

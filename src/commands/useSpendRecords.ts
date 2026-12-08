@@ -9,6 +9,11 @@ export function useSpendRecords(): SpendRecords {
   const rewards = useRows("rewards");
   return useMemo(() => {
     const costById = new Map(rewards.map((reward) => [reward.id, reward.cost]));
-    return new SpendRecords(orders, ledger, reviews, (rewardId) => costById.get(rewardId) ?? 0);
+    return new SpendRecords(
+      orders,
+      ledger,
+      reviews,
+      (rewardId) => costById.get(rewardId) ?? 0,
+    );
   }, [orders, ledger, reviews, rewards]);
 }

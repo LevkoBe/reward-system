@@ -6,5 +6,8 @@ export function useEarnRecords(): EarnRecords {
   const claims = useRows("claims");
   const ledger = useRows("ledger");
   const reviews = useRows("reviews");
-  return useMemo(() => new EarnRecords(claims, ledger, reviews), [claims, ledger, reviews]);
+  return useMemo(
+    () => new EarnRecords(claims, ledger, reviews),
+    [claims, ledger, reviews],
+  );
 }

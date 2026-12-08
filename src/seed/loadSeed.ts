@@ -31,7 +31,10 @@ const seedNamesByLocale: Record<SeedLocale, SeedNames> = { en, uk };
 
 type IdByKey<Key extends string> = Record<Key, string>;
 
-function insertCategories(names: SeedNames, categories: SeedTables["categories"]): IdByKey<CategoryKey> {
+function insertCategories(
+  names: SeedNames,
+  categories: SeedTables["categories"],
+): IdByKey<CategoryKey> {
   const entries = seedCategories.map(({ key, side, icon }, order) => [
     key,
     categories.insert({ name: names.categories[key], side, icon, order }).id,
@@ -41,13 +44,23 @@ function insertCategories(names: SeedNames, categories: SeedTables["categories"]
 
 type SeedRule = (typeof seedAchievements)[number]["rule"];
 
-function isCategoryScoped(rule: SeedRule): rule is Extract<SeedRule, SeedCategoryScopedRule> {
+function isCategoryScoped(
+  rule: SeedRule,
+): rule is Extract<SeedRule, SeedCategoryScopedRule> {
   return (categoryScopedRuleTypes as readonly string[]).includes(rule.type);
 }
 
-function ruleWithIds(rule: SeedRule, categoryIdByKey: IdByKey<CategoryKey>): AchievementRule {
-  if (!isCategoryScoped(rule)) return { ...rule, levels: [...rule.levels] } as AchievementRule;
-  return { type: rule.type, categoryId: categoryIdByKey[rule.category], levels: [...rule.levels] };
+function ruleWithIds(
+  rule: SeedRule,
+  categoryIdByKey: IdByKey<CategoryKey>,
+): AchievementRule {
+  if (!isCategoryScoped(rule))
+    return { ...rule, levels: [...rule.levels] } as AchievementRule;
+  return {
+    type: rule.type,
+    categoryId: categoryIdByKey[rule.category],
+    levels: [...rule.levels],
+  };
 }
 
 function insertAchievements(
@@ -69,10 +82,16 @@ function insertAchievements(
 
 function recurrenceOf(deed: SeedDeed, from: string): Recurrence | undefined {
   if (!deed.every) return undefined;
-  return deed.on ? { every: deed.every, on: [...deed.on], from } : { every: deed.every, from };
+  return deed.on
+    ? { every: deed.every, on: [...deed.on], from }
+    : { every: deed.every, from };
 }
 
-function insertDeeds(names: SeedNames, deeds: SeedTables["deeds"], categoryIdByKey: IdByKey<CategoryKey>): void {
+function insertDeeds(
+  names: SeedNames,
+  deeds: SeedTables["deeds"],
+  categoryIdByKey: IdByKey<CategoryKey>,
+): void {
   const seedDay = dayKeyOf(new Date());
   seedDeeds.forEach((deed: SeedDeed, order) => {
     deeds.insert({
@@ -112,7 +131,11 @@ function insertRewards(
 export function loadSeed(locale: SeedLocale, tables: SeedTables): void {
   const names = seedNamesByLocale[locale];
   const categoryIdByKey = insertCategories(names, tables.categories);
-  const achievementIdByKey = insertAchievements(names, tables.achievements, categoryIdByKey);
+  const achievementIdByKey = insertAchievements(
+    names,
+    tables.achievements,
+    categoryIdByKey,
+  );
   insertDeeds(names, tables.deeds, categoryIdByKey);
   insertRewards(names, tables.rewards, categoryIdByKey, achievementIdByKey);
 }

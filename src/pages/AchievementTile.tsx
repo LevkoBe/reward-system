@@ -1,4 +1,10 @@
-import { BadgeTile, Body, Box, HoverCard, type BadgeTileSize } from "@levkobe/c7one-dev";
+import {
+  BadgeTile,
+  Body,
+  Box,
+  HoverCard,
+  type BadgeTileSize,
+} from "@levkobe/c7one-dev";
 import { useI18n } from "../i18n/i18n";
 import { achievementIcon, type AchievementBadge } from "./achievementBadge";
 
@@ -8,13 +14,25 @@ export function AchievementDetails({ badge }: { badge: AchievementBadge }) {
   return (
     <Box flow="column" className="gap-1">
       <Body className="font-heading">{badge.name}</Body>
-      <Body muted>{t("achievement.level", { level, levels: badge.levels })}</Body>
-      <Body muted>{nextAt === null ? t("achievement.topLevel") : tn("achievement.toGo", nextAt - measure)}</Body>
+      <Body muted>
+        {t("achievement.level", { level, levels: badge.levels })}
+      </Body>
+      <Body muted>
+        {nextAt === null
+          ? t("achievement.topLevel")
+          : tn("achievement.toGo", nextAt - measure)}
+      </Body>
     </Box>
   );
 }
 
-export function AchievementTile({ badge, size = "md" }: { badge: AchievementBadge; size?: BadgeTileSize }) {
+export function AchievementTile({
+  badge,
+  size = "md",
+}: {
+  badge: AchievementBadge;
+  size?: BadgeTileSize;
+}) {
   const { level, nextAt, progress } = badge.progress;
   return (
     <HoverCard

@@ -1,11 +1,18 @@
 import type { Category } from "../data/data";
 
-export function categoryChain(categoryId: string | undefined, categories: readonly Category[]): string[] {
+export function categoryChain(
+  categoryId: string | undefined,
+  categories: readonly Category[],
+): string[] {
   const category = categories.find((candidate) => candidate.id === categoryId);
   if (!category) return [];
   return [category.id, ...categoryChain(category.parentId, categories)];
 }
 
-export function isUnderCategory(categoryId: string, ancestorId: string, categories: readonly Category[]): boolean {
+export function isUnderCategory(
+  categoryId: string,
+  ancestorId: string,
+  categories: readonly Category[],
+): boolean {
   return categoryChain(categoryId, categories).includes(ancestorId);
 }

@@ -5,11 +5,23 @@ import { periodWindow } from "@levkobe/c7one-dev/progression";
 import { useMemberStats } from "../commands/commands";
 import { useRows } from "../data/data";
 import { useI18n } from "../i18n/i18n";
-import { periodOptions, reportPeriods, type ReportPeriod } from "../rules/rules";
+import {
+  periodOptions,
+  reportPeriods,
+  type ReportPeriod,
+} from "../rules/rules";
 import { useCurrentMember } from "../session/session";
 import { useMemberNameById } from "./useMemberNameById";
 
-function StatsCard({ title, isEmpty, children }: { title: string; isEmpty: boolean; children: ReactNode }) {
+function StatsCard({
+  title,
+  isEmpty,
+  children,
+}: {
+  title: string;
+  isEmpty: boolean;
+  children: ReactNode;
+}) {
   const { t } = useI18n();
   return (
     <Surface elevated width="fill<48rem" title={title}>
@@ -18,7 +30,13 @@ function StatsCard({ title, isEmpty, children }: { title: string; isEmpty: boole
   );
 }
 
-function MemberStatsView({ memberId, period }: { memberId: string; period: ReportPeriod }) {
+function MemberStatsView({
+  memberId,
+  period,
+}: {
+  memberId: string;
+  period: ReportPeriod;
+}) {
   const { t, tn } = useI18n();
   const stats = useMemberStats(memberId);
   const window = periodWindow(period, new Date(), periodOptions);
@@ -28,13 +46,22 @@ function MemberStatsView({ memberId, period }: { memberId: string; period: Repor
   const streaks = stats.streaks();
   return (
     <>
-      <StatsCard title={t("stats.earningsPerDay")} isEmpty={dailyEarnings.length === 0}>
+      <StatsCard
+        title={t("stats.earningsPerDay")}
+        isEmpty={dailyEarnings.length === 0}
+      >
         <LineChart items={dailyEarnings} x="day" y="earned" variant="area" />
       </StatsCard>
-      <StatsCard title={t("stats.byCategory")} isEmpty={categoryEarnings.length === 0}>
+      <StatsCard
+        title={t("stats.byCategory")}
+        isEmpty={categoryEarnings.length === 0}
+      >
         <BarChart items={categoryEarnings} x="category" y="earned" />
       </StatsCard>
-      <StatsCard title={t("stats.approvedPerDay")} isEmpty={approvedDays.length === 0}>
+      <StatsCard
+        title={t("stats.approvedPerDay")}
+        isEmpty={approvedDays.length === 0}
+      >
         <Heatmap items={approvedDays} />
       </StatsCard>
       <StatsCard title={t("stats.streaks")} isEmpty={streaks.length === 0}>
@@ -42,7 +69,11 @@ function MemberStatsView({ memberId, period }: { memberId: string; period: Repor
           items={streaks}
           keyExtractor={(deedStreak) => deedStreak.deed.id}
           renderItem={({ deed, current, best }) => (
-            <Item width="fill" description={tn("stats.bestStreak", best)} trailing={tn("stats.streakDays", current)}>
+            <Item
+              width="fill"
+              description={tn("stats.bestStreak", best)}
+              trailing={tn("stats.streakDays", current)}
+            >
               {deed.name}
             </Item>
           )}
@@ -57,7 +88,10 @@ function usePlayerItems() {
   const memberNameById = useMemberNameById();
   return members
     .filter((member) => member.role === "player")
-    .map((member) => ({ value: member.id, label: memberNameById.get(member.id) ?? "" }));
+    .map((member) => ({
+      value: member.id,
+      label: memberNameById.get(member.id) ?? "",
+    }));
 }
 
 export function StatsPage() {
@@ -68,13 +102,24 @@ export function StatsPage() {
   const [pickedMemberId, setPickedMemberId] = useState<string>();
   if (!currentMember) return null;
   const picksMember = currentMember.role === "admin";
-  const memberId = picksMember ? (pickedMemberId ?? playerItems[0]?.value) : currentMember.id;
-  const periodItems = reportPeriods.map((value) => ({ value, label: t(`period.${value}`) }));
+  const memberId = picksMember
+    ? (pickedMemberId ?? playerItems[0]?.value)
+    : currentMember.id;
+  const periodItems = reportPeriods.map((value) => ({
+    value,
+    label: t(`period.${value}`),
+  }));
   return (
     <Box flow="column" width="fill" className="c7-align gap-4 p-6">
       <Box flow="row" width="fill<48rem" className="flex-wrap gap-2">
         {picksMember && (
-          <Select aria-label={t("stats.member")} items={playerItems} value={memberId} onSelect={setPickedMemberId} width="40-" />
+          <Select
+            aria-label={t("stats.member")}
+            items={playerItems}
+            value={memberId}
+            onSelect={setPickedMemberId}
+            width="40-"
+          />
         )}
         <Select
           aria-label={t("period")}

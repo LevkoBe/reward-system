@@ -10,6 +10,9 @@ export function useCurrency() {
     currency,
     amount: (value: number) => t("money.amount", { amount: value, currency }),
     approximateMoney: (value: number) =>
-      t("ideas.approximately", { money: value * (settings?.exchangeRate ?? 0), moneyName }),
+      t("ideas.approximately", {
+        money: value * (settings?.exchangeRate ?? 0),
+        moneyName,
+      }),
   };
 }

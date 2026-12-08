@@ -9,14 +9,26 @@ interface MemberChoice {
   email: string | undefined;
 }
 
-function isSameEmail(first: string | undefined, second: string | undefined): boolean {
-  return first !== undefined && second !== undefined && first.toLowerCase() === second.toLowerCase();
+function isSameEmail(
+  first: string | undefined,
+  second: string | undefined,
+): boolean {
+  return (
+    first !== undefined &&
+    second !== undefined &&
+    first.toLowerCase() === second.toLowerCase()
+  );
 }
 
-const currentMemberByKind: Record<GroupKind, (choice: MemberChoice) => Member | undefined> = {
+const currentMemberByKind: Record<
+  GroupKind,
+  (choice: MemberChoice) => Member | undefined
+> = {
   local: ({ members, rememberedId }) =>
-    members.find((member) => member.id === rememberedId) ?? members.find((member) => member.role === "admin"),
-  shared: ({ members, email }) => members.find((member) => isSameEmail(member.email, email)),
+    members.find((member) => member.id === rememberedId) ??
+    members.find((member) => member.role === "admin"),
+  shared: ({ members, email }) =>
+    members.find((member) => isSameEmail(member.email, email)),
 };
 
 export function useCurrentMember(): Member | undefined {
@@ -24,5 +36,9 @@ export function useCurrentMember(): Member | undefined {
   const members = useRows("members");
   const email = useSignedInEmail();
   const kind = currentGroup?.kind ?? "local";
-  return currentMemberByKind[kind]({ members, rememberedId: currentGroup?.currentMemberId, email });
+  return currentMemberByKind[kind]({
+    members,
+    rememberedId: currentGroup?.currentMemberId,
+    email,
+  });
 }

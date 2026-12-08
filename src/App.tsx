@@ -15,6 +15,7 @@ import {
 
 function Loading() {
   const { t } = useI18n();
+
   return (
     <Box width="fill" height="fill" className="c7-center text-fg-muted">
       {t("app.loading")}
@@ -31,7 +32,14 @@ function MemberPages({ member }: { member: Member }) {
     label: t(`page.${page}`),
     content: createElement(pageByValue[page]),
   }));
-  return <Pages key={member.id} items={pageItems} onUnknownRoute={ignoreUnknownRoute} />;
+
+  return (
+    <Pages
+      key={member.id}
+      items={pageItems}
+      onUnknownRoute={ignoreUnknownRoute}
+    />
+  );
 }
 
 function CurrentMemberPages() {
@@ -43,9 +51,14 @@ function GroupApp() {
   const { t } = useI18n();
   useSettle(useIsAdminDevice());
   useGroupNameFromSettings();
+
   return (
     <AppShell
-      logo={<Unit as="span" className="font-heading font-semibold max-sm:hidden">{t("app.title")}</Unit>}
+      logo={
+        <Unit as="span" className="font-heading font-semibold max-sm:hidden">
+          {t("app.title")}
+        </Unit>
+      }
       headerActions={<GroupHeaderActions />}
       showSettings
     >

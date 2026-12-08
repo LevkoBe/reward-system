@@ -43,7 +43,13 @@ export function InviteDialog({ member, onClose }: InviteDialogProps) {
     >
       <Form
         items={[
-          { name: "email", type: "email", label: t("field.members.email"), validate: true, props: { defaultValue: member?.email } },
+          {
+            name: "email",
+            type: "email",
+            label: t("field.members.email"),
+            validate: true,
+            props: { defaultValue: member?.email },
+          },
         ]}
         submit={t("members.invite")}
         onSubmit={({ email }) => {

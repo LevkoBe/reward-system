@@ -12,10 +12,13 @@ export function RecentTab({ memberId }: { memberId: string }) {
   const rewards = useRows("rewards");
   const ledger = useRows("ledger");
   const records = useSpendRecords();
-  const deliveredAt = (orderId: string) => ledger.find((entry) => entry.requestId === orderId)?.at ?? "";
+  const deliveredAt = (orderId: string) =>
+    ledger.find((entry) => entry.requestId === orderId)?.at ?? "";
   const delivered = records
     .unitsInStates(deliveredState, memberId)
-    .sort((first, second) => deliveredAt(second.id).localeCompare(deliveredAt(first.id)));
+    .sort((first, second) =>
+      deliveredAt(second.id).localeCompare(deliveredAt(first.id)),
+    );
   return (
     <Box flow="column" width="fill" className="gap-4 p-6">
       <Collection
@@ -24,10 +27,14 @@ export function RecentTab({ memberId }: { memberId: string }) {
         keyExtractor={(order) => order.id}
         emptyMessage={t("spend.recentEmpty")}
         renderItem={(order) => {
-          const reward = rewards.find((candidate) => candidate.id === order.rewardId);
+          const reward = rewards.find(
+            (candidate) => candidate.id === order.rewardId,
+          );
           return (
             <Item
-              description={t("spend.deliveredOn", { date: new Date(deliveredAt(order.id)).toLocaleString(locale) })}
+              description={t("spend.deliveredOn", {
+                date: new Date(deliveredAt(order.id)).toLocaleString(locale),
+              })}
               trailing={reward && amount(reward.cost)}
             >
               {reward?.name}

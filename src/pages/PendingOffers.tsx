@@ -5,21 +5,43 @@ import type { Offer } from "../data/data";
 import { useI18n } from "../i18n/i18n";
 import { useOfferText } from "./useOfferText";
 
-function OfferList({ title, offers, renderOffer }: { title: string; offers: Offer[]; renderOffer: (offer: Offer) => ReactNode }) {
+function OfferList({
+  title,
+  offers,
+  renderOffer,
+}: {
+  title: string;
+  offers: Offer[];
+  renderOffer: (offer: Offer) => ReactNode;
+}) {
   if (offers.length === 0) return null;
   return (
     <Surface elevated width="fill<40rem" title={title}>
-      <Collection items={offers} keyExtractor={(offer) => offer.id} renderItem={renderOffer} />
+      <Collection
+        items={offers}
+        keyExtractor={(offer) => offer.id}
+        renderItem={renderOffer}
+      />
     </Surface>
   );
 }
 
-export function PendingOffers({ memberId, isJudge }: { memberId: string; isJudge: boolean }) {
+export function PendingOffers({
+  memberId,
+  isJudge,
+}: {
+  memberId: string;
+  isJudge: boolean;
+}) {
   const { t } = useI18n();
   const records = useOfferRecords();
   const { answerOffer, repay, nameWinner } = useOfferCommands();
   const text = useOfferText();
-  const actionButton = (label: string, onClick: () => void, variant?: "ghost") => (
+  const actionButton = (
+    label: string,
+    onClick: () => void,
+    variant?: "ghost",
+  ) => (
     <Button size="sm" variant={variant} onClick={onClick}>
       {label}
     </Button>
@@ -36,8 +58,14 @@ export function PendingOffers({ memberId, isJudge }: { memberId: string; isJudge
             description={text.details(offer)}
             trailing={
               <Box flow="row" className="gap-2">
-                {actionButton(t("offers.accept"), () => answerOffer(offer, "accepted"))}
-                {actionButton(t("offers.decline"), () => answerOffer(offer, "declined"), "ghost")}
+                {actionButton(t("offers.accept"), () =>
+                  answerOffer(offer, "accepted"),
+                )}
+                {actionButton(
+                  t("offers.decline"),
+                  () => answerOffer(offer, "declined"),
+                  "ghost",
+                )}
               </Box>
             }
           >
@@ -52,7 +80,11 @@ export function PendingOffers({ memberId, isJudge }: { memberId: string; isJudge
           <Item
             width="fill"
             description={text.details(loan)}
-            trailing={records.isRepaymentSent(loan) ? t("offers.repaymentSent") : actionButton(t("offers.repay"), () => repay(loan))}
+            trailing={
+              records.isRepaymentSent(loan)
+                ? t("offers.repaymentSent")
+                : actionButton(t("offers.repay"), () => repay(loan))
+            }
           >
             {text.loan(loan)}
           </Item>
@@ -78,7 +110,11 @@ export function PendingOffers({ memberId, isJudge }: { memberId: string; isJudge
               trailing={
                 <Box flow="row" className="gap-2">
                   {[bet.fromId, bet.toId].map((winnerId) => (
-                    <Button key={winnerId} size="sm" onClick={() => nameWinner(bet, winnerId)}>
+                    <Button
+                      key={winnerId}
+                      size="sm"
+                      onClick={() => nameWinner(bet, winnerId)}
+                    >
                       {t("offers.won", { name: text.nameOf(winnerId) })}
                     </Button>
                   ))}

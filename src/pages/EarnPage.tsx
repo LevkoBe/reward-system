@@ -1,7 +1,12 @@
 import { useState } from "react";
 import { Box, Select, SlideTabs } from "@levkobe/c7one-dev";
 import { useI18n } from "../i18n/i18n";
-import { deedKinds, earnModes, type DeedKind, type EarnMode } from "../rules/rules";
+import {
+  deedKinds,
+  earnModes,
+  type DeedKind,
+  type EarnMode,
+} from "../rules/rules";
 import { useCurrentMember } from "../session/session";
 import { BacklogTab } from "./BacklogTab";
 import { anyValue, type AnyValue } from "./anyValue";
@@ -44,7 +49,10 @@ function MemberEarnPage({ memberId }: { memberId: string }) {
   const { t } = useI18n();
   const [mode, setMode] = useState<EarnMode>("all");
   const [categoryId, setCategoryId] = useState<string>(anyValue);
-  const modeItems = earnModes.map((value) => ({ value, label: t(`earn.mode.${value}`) }));
+  const modeItems = earnModes.map((value) => ({
+    value,
+    label: t(`earn.mode.${value}`),
+  }));
   const view = { memberId, mode, categoryId };
   return (
     <Box flow="column" width="fill" height="fill">
@@ -57,21 +65,43 @@ function MemberEarnPage({ memberId }: { memberId: string }) {
           onSelect={(value) => setMode(value as EarnMode)}
           width="40-"
         />
-        <CategorySelect side="earn" value={categoryId} onSelect={setCategoryId} />
+        <CategorySelect
+          side="earn"
+          value={categoryId}
+          onSelect={setCategoryId}
+        />
       </Box>
       <SlideTabs
         width="fill"
         height="fill"
         items={[
-          { value: "tree", label: t("earn.tree"), content: <KindTree {...view} /> },
+          {
+            value: "tree",
+            label: t("earn.tree"),
+            content: <KindTree {...view} />,
+          },
           {
             value: "one-time",
             label: t("earn.oneTime"),
-            content: <DeedTree {...view} kind="one-time" layout="outline" showsDone />,
+            content: (
+              <DeedTree {...view} kind="one-time" layout="outline" showsDone />
+            ),
           },
-          { value: "scheduled", label: t("earn.scheduled"), content: <ScheduledTab memberId={memberId} /> },
-          { value: "backlog", label: t("earn.backlog"), content: <BacklogTab memberId={memberId} /> },
-          { value: "inbox", label: t("earn.inbox"), content: <Inbox memberId={memberId} /> },
+          {
+            value: "scheduled",
+            label: t("earn.scheduled"),
+            content: <ScheduledTab memberId={memberId} />,
+          },
+          {
+            value: "backlog",
+            label: t("earn.backlog"),
+            content: <BacklogTab memberId={memberId} />,
+          },
+          {
+            value: "inbox",
+            label: t("earn.inbox"),
+            content: <Inbox memberId={memberId} />,
+          },
         ]}
       />
     </Box>

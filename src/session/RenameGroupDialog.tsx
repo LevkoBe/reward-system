@@ -7,13 +7,27 @@ interface RenameGroupDialogProps {
   onClose: () => void;
 }
 
-export function RenameGroupDialog({ groupName, onClose }: RenameGroupDialogProps) {
+export function RenameGroupDialog({
+  groupName,
+  onClose,
+}: RenameGroupDialogProps) {
   const { t } = useI18n();
   const renameCurrentGroup = useGroupRenaming();
   return (
-    <Modal open={groupName !== undefined} onOpenChange={(open) => !open && onClose()} title={t("groupMenu.rename")}>
+    <Modal
+      open={groupName !== undefined}
+      onOpenChange={(open) => !open && onClose()}
+      title={t("groupMenu.rename")}
+    >
       <Form
-        items={[{ name: "name", label: t("firstRun.groupName"), validate: true, props: { defaultValue: groupName } }]}
+        items={[
+          {
+            name: "name",
+            label: t("firstRun.groupName"),
+            validate: true,
+            props: { defaultValue: groupName },
+          },
+        ]}
         submit={t("groupMenu.save")}
         onSubmit={({ name }) => {
           renameCurrentGroup(String(name).trim());

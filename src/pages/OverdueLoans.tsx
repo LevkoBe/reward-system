@@ -6,10 +6,18 @@ import { useOfferText } from "./useOfferText";
 export function OverdueLoans({ memberId }: { memberId: string }) {
   const { t } = useI18n();
   const text = useOfferText();
-  const overdueLoans = useOfferRecords().overdueLoansOwedBy(memberId, new Date());
+  const overdueLoans = useOfferRecords().overdueLoansOwedBy(
+    memberId,
+    new Date(),
+  );
   if (overdueLoans.length === 0) return null;
   return (
-    <Surface elevated tone="error" width="fill<40rem" title={t("profile.overdueLoans")}>
+    <Surface
+      elevated
+      tone="error"
+      width="fill<40rem"
+      title={t("profile.overdueLoans")}
+    >
       <Collection
         items={overdueLoans}
         keyExtractor={(loan) => loan.id}

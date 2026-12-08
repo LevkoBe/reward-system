@@ -64,7 +64,7 @@ export const uk: Translation<typeof en, "uk"> = {
   "profile.achievementCount": "{count} з {total}",
   "profile.overdueLoans": "Прострочені борги",
 
-  "period": "Період",
+  period: "Період",
   "period.all": "За весь час",
   "period.month": "Цього місяця",
   "period.week": "Цього тижня",
@@ -101,8 +101,10 @@ export const uk: Translation<typeof en, "uk"> = {
   "groupMenu.save": "Зберегти",
   "groupMenu.delete": "Видалити групу",
   "groupMenu.deleteTitle": "Видалити «{name}»?",
-  "groupMenu.deleteDescription.local": "Це видалить каталог, журнал і учасників групи з цього пристрою. Скасувати не можна.",
-  "groupMenu.deleteDescription.shared": "Це прибере групу з цього пристрою. Таблиця залишиться на Google Диску адміністратора.",
+  "groupMenu.deleteDescription.local":
+    "Це видалить каталог, журнал і учасників групи з цього пристрою. Скасувати не можна.",
+  "groupMenu.deleteDescription.shared":
+    "Це прибере групу з цього пристрою. Таблиця залишиться на Google Диску адміністратора.",
   "groupMenu.cancel": "Скасувати",
 
   "earn.balance": "Баланс",
@@ -130,7 +132,8 @@ export const uk: Translation<typeof en, "uk"> = {
   "earn.nothingToClaim": "Тут поки нічого заявити.",
   "earn.scheduled": "Розклад",
   "earn.backlog": "Беклог",
-  "scheduled.empty": "Нічого не заплановано від минулого тижня до двох тижнів наперед.",
+  "scheduled.empty":
+    "Нічого не заплановано від минулого тижня до двох тижнів наперед.",
   "backlog.planning": "Планування",
   "backlog.claim": "Заявити",
   "backlog.promoteTitle": "Перевести «{name}»",
@@ -199,19 +202,24 @@ export const uk: Translation<typeof en, "uk"> = {
   "header.profile": "Профіль",
 
   "firstRun.title": "Створити групу",
-  "firstRun.description.local": "Група зберігає свій каталог, журнал і учасників на цьому пристрої.",
-  "firstRun.description.shared": "Спільна група зберігає дані в Google-таблиці на вашому Диску. Учасники входять через Google на своїх пристроях.",
+  "firstRun.description.local":
+    "Група зберігає свій каталог, журнал і учасників на цьому пристрої.",
+  "firstRun.description.shared":
+    "Спільна група зберігає дані в Google-таблиці на вашому Диску. Учасники входять через Google на своїх пристроях.",
   "firstRun.kind": "Де зберігається група",
   "firstRun.kind.local": "На цьому пристрої",
   "firstRun.kind.shared": "Спільно через Google Таблиці",
-  "firstRun.signInFirst": "Увійдіть в обліковий запис Google, якому належатиме таблиця групи.",
+  "firstRun.signInFirst":
+    "Увійдіть в обліковий запис Google, якому належатиме таблиця групи.",
   "firstRun.sharedFailed": "Не вдалося створити таблицю: {reason}",
   "firstRun.groupName": "Назва групи",
   "firstRun.seedLanguage": "Мова каталогу",
-  "firstRun.seedLanguageHint": "Початкові Справи, Нагороди й Досягнення будуть цією мовою.",
+  "firstRun.seedLanguageHint":
+    "Початкові Справи, Нагороди й Досягнення будуть цією мовою.",
   "firstRun.adminName": "Ім'я адміна",
   "firstRun.adminPin": "PIN адміна",
-  "firstRun.adminPinHint": "Запитується при переході до адміна. Залиште порожнім, щоб обійтися без PIN.",
+  "firstRun.adminPinHint":
+    "Запитується при переході до адміна. Залиште порожнім, щоб обійтися без PIN.",
   "firstRun.playerNames": "Гравці",
   "firstRun.playerNamesHint": "Одне ім'я на рядок.",
   "firstRun.create": "Створити групу",
@@ -352,14 +360,18 @@ export const uk: Translation<typeof en, "uk"> = {
   "achievements.player": "Гравець",
   "members.invite": "Запросити",
   "members.inviteTitle": "Запросити {name}",
-  "members.inviteDescription": "Надає цьому обліковому запису Google доступ до таблиці групи і відкриває йому його власні вкладки.",
-  "members.joinLink": "Надішліть це посилання. Воно відкриє групу після входу із запрошеного облікового запису.",
+  "members.inviteDescription":
+    "Надає цьому обліковому запису Google доступ до таблиці групи і відкриває йому його власні вкладки.",
+  "members.joinLink":
+    "Надішліть це посилання. Воно відкриє групу після входу із запрошеного облікового запису.",
   "members.inviteFailed": "Не вдалося запросити: {reason}",
   "header.newSharedGroup": "Нова спільна група",
   "join.groupName": "Спільна група",
   "join.title": "Увійдіть до цієї групи",
-  "join.signIn": "Ця група спільна. Увійдіть з облікового запису Google, який запросив адміністратор.",
-  "join.notMember": "{email} не є учасником цієї групи. Увійдіть з облікового запису, який запросив адміністратор.",
+  "join.signIn":
+    "Ця група спільна. Увійдіть з облікового запису Google, який запросив адміністратор.",
+  "join.notMember":
+    "{email} не є учасником цієї групи. Увійдіть з облікового запису, який запросив адміністратор.",
   "sync.ready": "Синхронізовано",
   "sync.syncing": "Синхронізація…",
   "sync.offline": "Офлайн",

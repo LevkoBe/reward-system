@@ -18,5 +18,13 @@ export function CategorySelect({ side, value, onSelect }: CategorySelectProps) {
     { value: anyValue, label: t("filter.allCategories") },
     ...categoryItemsOfSide(categories, side),
   ];
-  return <Select aria-label={t("filter.category")} items={items} value={value} onSelect={onSelect} width="40-" />;
+  return (
+    <Select
+      aria-label={t("filter.category")}
+      items={items}
+      value={value}
+      onSelect={onSelect}
+      width="40-"
+    />
+  );
 }
