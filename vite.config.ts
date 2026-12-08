@@ -10,5 +10,6 @@ export default defineConfig({
   base: "/reward-system/",
   test: {
     environment: "jsdom",
+    env: { TZ: "Europe/Kyiv" },
   },
 });

@@ -1,16 +1,9 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { Achievement, Category, Deed, Member } from "../../data/data";
 import { isUnlocked, MemberAchievements, owedBonuses, deedEvents } from "../../derived/derived";
 import type { AchievementRule } from "../../rules/rules";
 import { claim, grant, review, settle } from "../commands";
 import { deedRow, memoryGroup, rewardRow } from "./memoryGroup";
-
-beforeAll(() => {
-  vi.stubEnv("TZ", "Europe/Kyiv");
-});
-afterAll(() => {
-  vi.unstubAllEnvs();
-});
 
 const ann = { id: "ann", name: "Ann", role: "player" } as Member;
 const chores = { id: "chores", name: "Chores", side: "earn", icon: "star" } as Category;

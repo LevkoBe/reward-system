@@ -1,14 +1,7 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { Claim } from "../../data/data";
 import { deedRow } from "../../commands/__tests__/memoryGroup";
 import { claimTimeOn, scheduledVisits } from "../derived";
-
-beforeAll(() => {
-  vi.stubEnv("TZ", "Europe/Kyiv");
-});
-afterAll(() => {
-  vi.unstubAllEnvs();
-});
 
 const wednesday = new Date(2026, 2, 11, 15);
 const daily = deedRow({ kind: "scheduled", recurrence: { every: "day", from: "2026-03-01" } });
