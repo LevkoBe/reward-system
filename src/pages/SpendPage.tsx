@@ -6,6 +6,7 @@ import { anyValue } from "./anyValue";
 import { BalanceStrip } from "./BalanceStrip";
 import { CartTab } from "./CartTab";
 import { CategorySelect } from "./CategorySelect";
+import { FilterBar } from "./FilterBar";
 import { IdeasTab } from "./IdeasTab";
 import { OrdersTab } from "./OrdersTab";
 import { RecentTab } from "./RecentTab";
@@ -17,13 +18,13 @@ function MemberSpendPage({ memberId }: { memberId: string }) {
   return (
     <Box flow="column" width="fill" height="fill">
       <BalanceStrip memberId={memberId} />
-      <Box flow="row" width="fill" className="px-6">
+      <FilterBar>
         <CategorySelect
           side="spend"
           value={categoryId}
           onSelect={setCategoryId}
         />
-      </Box>
+      </FilterBar>
       <SlideTabs
         width="fill"
         height="fill"

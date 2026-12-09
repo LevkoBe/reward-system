@@ -57,6 +57,7 @@ export const schema = defineSchema({
       parentId: field.ref("categories").optional(),
       side: field.choice(sides),
       icon: field.icon(),
+      color: field.color().optional(),
       order: field.number(),
     },
     { labelField: "name", version: 2, migrate: withOrder },

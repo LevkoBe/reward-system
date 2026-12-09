@@ -1,6 +1,6 @@
 import type { Side } from "../rules/rules";
 
-export const categoryFields = ["name", "parentId", "icon"] as const;
+export const categoryFields = ["name", "parentId", "icon", "color"] as const;
 export const deedFields = [
   "name",
   "categoryId",

@@ -43,7 +43,7 @@ export function ProfileSwitch() {
         }))}
         value={currentMember?.id}
         onSelect={requestSwitch}
-        width="32-"
+        width="48-"
       />
       <AdminPinPrompt
         adminName={guardedAdmin && memberName(guardedAdmin, profiles)}

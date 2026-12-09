@@ -34,7 +34,7 @@ export function GroupSwitch() {
         items={groupItems}
         value={currentGroup?.id}
         onSelect={openGroup}
-        width="32-"
+        width="48-"
       />
       <DropdownMenu
         trigger={

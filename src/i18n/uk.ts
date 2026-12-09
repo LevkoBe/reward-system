@@ -251,6 +251,7 @@ export const uk: Translation<typeof en, "uk"> = {
   "field.categories.parentId": "Батьківська категорія",
   "field.categories.side": "Бік",
   "field.categories.icon": "Іконка",
+  "field.categories.color": "Колір",
   "field.deeds.name": "Назва",
   "field.deeds.categoryId": "Категорія",
   "field.deeds.kind": "Вид",
@@ -341,6 +342,7 @@ export const uk: Translation<typeof en, "uk"> = {
   "choice.verdict.rejected": "Відхилено",
   "choice.verdict.approved": "Схвалено",
 
+  "filter.title": "Фільтри",
   "filter.category": "Категорія",
   "filter.allCategories": "Усі категорії",
   "filter.kind": "Вид",

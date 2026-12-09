@@ -1,13 +1,19 @@
-import { Box, Button, Collection, Item } from "@levkobe/c7one-dev";
+import { useMemo } from "react";
+import { Box, Button, Collection } from "@levkobe/c7one-dev";
 import { useSpendCommands, useSpendRecords } from "../commands/commands";
 import { useRows } from "../data/data";
 import { useI18n } from "../i18n/i18n";
+import { CategoryShadedItem } from "../look/look";
 
 const openStates = new Set(["placed", "approved"] as const);
 
 export function OrdersTab({ memberId }: { memberId: string }) {
   const { t } = useI18n();
   const rewards = useRows("rewards");
+  const rewardById = useMemo(
+    () => new Map(rewards.map((reward) => [reward.id, reward])),
+    [rewards],
+  );
   const records = useSpendRecords();
   const { withdraw } = useSpendCommands();
   const open = records.unitsInStates(openStates, memberId);
@@ -20,8 +26,11 @@ export function OrdersTab({ memberId }: { memberId: string }) {
         emptyMessage={t("spend.ordersEmpty")}
         renderItem={(order) => {
           const state = records.orderState(order);
+          const reward = rewardById.get(order.rewardId);
           return (
-            <Item
+            <CategoryShadedItem
+              categoryId={reward?.categoryId}
+              value={-(reward?.cost ?? 0)}
               description={
                 state === "approved"
                   ? t("spend.state.approved")
@@ -39,8 +48,8 @@ export function OrdersTab({ memberId }: { memberId: string }) {
                 )
               }
             >
-              {rewards.find((reward) => reward.id === order.rewardId)?.name}
-            </Item>
+              {reward?.name}
+            </CategoryShadedItem>
           );
         }}
       />

@@ -241,6 +241,7 @@ export const en = {
   "field.categories.parentId": "Parent category",
   "field.categories.side": "Side",
   "field.categories.icon": "Icon",
+  "field.categories.color": "Colour",
   "field.deeds.name": "Name",
   "field.deeds.categoryId": "Category",
   "field.deeds.kind": "Kind",
@@ -331,6 +332,7 @@ export const en = {
   "choice.verdict.rejected": "Rejected",
   "choice.verdict.approved": "Approved",
 
+  "filter.title": "Filters",
   "filter.category": "Category",
   "filter.allCategories": "All categories",
   "filter.kind": "Kind",

@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
-import { Box, Button, Item, type Entries } from "@levkobe/c7one-dev";
+import { Box, Button, type Entries } from "@levkobe/c7one-dev";
 import { Board } from "@levkobe/c7one-dev/dnd";
 import { useBacklogCommands, useEarnCommands } from "../commands/commands";
 import { useRows, type Deed } from "../data/data";
 import { backlogCards, type BacklogCard } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
+import { CategoryShadedItem } from "../look/look";
 import {
   plannedBacklogColumns,
   type BacklogColumn,
@@ -33,9 +34,14 @@ function BacklogCardBody({
     </Button>
   );
   return (
-    <Item description={amount(card.bills)} trailing={claimButton}>
+    <CategoryShadedItem
+      categoryId={card.categoryId}
+      value={card.bills}
+      description={amount(card.bills)}
+      trailing={claimButton}
+    >
       {card.name}
-    </Item>
+    </CategoryShadedItem>
   );
 }
 

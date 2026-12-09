@@ -1,12 +1,13 @@
 import { Box, Collection, Surface } from "@levkobe/c7one-dev";
-import { RecordEditForm, useRows } from "../data/data";
+import { RecordEditForm } from "../data/data";
 import { useI18n } from "../i18n/i18n";
+import { useCategoryColors } from "../look/look";
 import { useMemberEarnings } from "./useMemberEarnings";
 
 export function Inbox({ memberId }: { memberId: string }) {
   const { t, locale } = useI18n();
-  const deeds = useRows("deeds");
-  const { records } = useMemberEarnings(memberId);
+  const colors = useCategoryColors();
+  const { records, deedById } = useMemberEarnings(memberId);
   const questioned = records.claimsInState("questioned", memberId);
 
   const questionOf = (requestId: string) => {
@@ -25,10 +26,13 @@ export function Inbox({ memberId }: { memberId: string }) {
         items={questioned}
         keyExtractor={(unit) => unit.id}
         emptyMessage={t("earn.inboxEmpty")}
-        renderItem={(unit) => (
+        renderItem={(unit) => {
+          const deed = deedById.get(unit.deedId);
+          return (
           <Surface
             elevated
-            title={deeds.find((deed) => deed.id === unit.deedId)?.name}
+            style={{ backgroundColor: colors.shadeOf(deed?.categoryId, unit.sign * (deed?.bills ?? 0)) }}
+            title={deed?.name}
             description={`${unitLabel(unit.sign, unit.at)} · ${questionOf(unit.id)}`}
           >
             <RecordEditForm
@@ -38,7 +42,8 @@ export function Inbox({ memberId }: { memberId: string }) {
               submit={t("earn.answer")}
             />
           </Surface>
-        )}
+          );
+        }}
       />
     </Box>
   );

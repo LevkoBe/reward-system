@@ -10,6 +10,7 @@ import {
 import { useSpendCommands, useSpendRecords } from "../commands/commands";
 import { useRows, type Order, type Reward } from "../data/data";
 import { useI18n } from "../i18n/i18n";
+import { CategoryShadedItem } from "../look/look";
 import { useCurrency } from "./useCurrency";
 
 interface CartLine {
@@ -78,7 +79,9 @@ export function CartTab({ memberId }: { memberId: string }) {
           keyExtractor={(line) => line.reward.id}
           emptyMessage={t("spend.cartEmpty")}
           renderItem={(line) => (
-            <Item
+            <CategoryShadedItem
+              categoryId={line.reward.categoryId}
+              value={-line.reward.cost * line.count}
               description={t("spend.cost", {
                 amount: line.reward.cost,
                 currency,
@@ -86,7 +89,7 @@ export function CartTab({ memberId }: { memberId: string }) {
               trailing={t("spend.units", { count: line.count })}
             >
               {line.reward.name}
-            </Item>
+            </CategoryShadedItem>
           )}
         />
       </Surface>

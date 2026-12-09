@@ -1,7 +1,9 @@
-import { Box, Collection, Item } from "@levkobe/c7one-dev";
+import { useMemo } from "react";
+import { Box, Collection } from "@levkobe/c7one-dev";
 import { useSpendRecords } from "../commands/commands";
 import { useRows } from "../data/data";
 import { useI18n } from "../i18n/i18n";
+import { CategoryShadedItem } from "../look/look";
 import { useCurrency } from "./useCurrency";
 
 const deliveredState = new Set(["delivered"] as const);
@@ -10,6 +12,10 @@ export function RecentTab({ memberId }: { memberId: string }) {
   const { t, locale } = useI18n();
   const { amount } = useCurrency();
   const rewards = useRows("rewards");
+  const rewardById = useMemo(
+    () => new Map(rewards.map((reward) => [reward.id, reward])),
+    [rewards],
+  );
   const ledger = useRows("ledger");
   const records = useSpendRecords();
   const deliveredAt = (orderId: string) =>
@@ -27,18 +33,18 @@ export function RecentTab({ memberId }: { memberId: string }) {
         keyExtractor={(order) => order.id}
         emptyMessage={t("spend.recentEmpty")}
         renderItem={(order) => {
-          const reward = rewards.find(
-            (candidate) => candidate.id === order.rewardId,
-          );
+          const reward = rewardById.get(order.rewardId);
           return (
-            <Item
+            <CategoryShadedItem
+              categoryId={reward?.categoryId}
+              value={-(reward?.cost ?? 0)}
               description={t("spend.deliveredOn", {
                 date: new Date(deliveredAt(order.id)).toLocaleString(locale),
               })}
               trailing={reward && amount(reward.cost)}
             >
               {reward?.name}
-            </Item>
+            </CategoryShadedItem>
           );
         }}
       />

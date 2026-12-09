@@ -60,7 +60,9 @@ function GroupApp() {
         </Unit>
       }
       headerActions={<GroupHeaderActions />}
+      showThemeSwitcher
       showSettings
+      settingsTokens={["--value-range"]}
     >
       <MemberGate loading={<Loading />}>
         <CurrentMemberPages />

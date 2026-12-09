@@ -16,7 +16,9 @@ import {
 import { useI18n } from "../i18n/i18n";
 import { anyValue } from "./anyValue";
 import { titledTreeNodes } from "./titledTreeNodes";
+import { useNodeShade } from "../look/look";
 import { useCurrency } from "./useCurrency";
+
 
 export function RewardTree({
   memberId,
@@ -69,6 +71,8 @@ export function RewardTree({
     return catalogEntries(categories, "spend", offered, leafOf);
   }, [categories, rewards, achievements, levelOfAchievement, currency, t]);
 
+  const nodeShade = useNodeShade(rewardById);
+
   const isShown = useCallback(
     (item: TreeItem<CatalogLeaf>) => {
       if ("items" in item || categoryId === anyValue) return true;
@@ -85,11 +89,12 @@ export function RewardTree({
     <TreeView<CatalogLeaf>
       items={items}
       filter={isShown}
-      layout="tidy"
+      layout="vertical"
       leafAction="step"
       metrics={(leaf) =>
         records.rewardMetrics(rewardById.get(leaf.value)!, memberId)
       }
+      nodeBackground={nodeShade}
       onStep={(leaf, delta) => {
         const reward = rewardById.get(leaf.value);
         if (reward) addToCart(memberId, reward, delta, levelOfAchievement);

@@ -1,16 +1,23 @@
 # Plans
 
-- [ ] trees
-  - [ ] make nodes visibly actionable or not (depending on whether it can be considered doable). Either make all nodes actionable, or clearly show with opacity or another vfx that click on it does nothing
-  - [ ] allow to change tree layout, e.g., horizontal/vertical/radial
-- [ ] header
-  - [ ] add button for changing theme (light/dark)
-  - [ ] add button for changing locale
-  - [ ] add button for random theme
-  - [ ] nicknames and group names _almost_ fit. Either widen to show full or only show avatar with hover/click leading to full
-- [ ] "Earn" and "Spend" pages
-  - selectors look stacked, no paddings/gaps
-  - no visual clarity/distinction on what is filter, what is subtabs, etc
-  - add default coloring by category that creates a barely-visible tint, not a complete color. Show it in selectors, in trees, in lists, etc
-  - add default lightness by completion (e.g., +999 = white; -999 = black), also apply per
-  - hence create a separate token collection (app-local) with reward-app-specific settings
+- [ ] allow deeper nesting with infinitely many subcategories
+- [ ] allow anyone to create anything (Deeds, Rewards, Achievements, etc) in an easy manner
+  - [ ] for deeds and rewards
+    - [ ] you can set a price that works as a suggestion or actual amount
+    - [ ] you can set the benefactor
+      - [ ] as yourself - you pay/paid whenever triggered
+      - [ ] as no one - no payment until approved
+    - [ ] whenever admin shifts sponsirship from you/none to bank, it becomes financed by game itself instead of players
+- [ ] add `Ctrl+Z` / `Ctrl+Shift+Z` to the drawing canvas in addition to the arrows
+- [ ] change "Approved per day" logic to "Completed per day". This implies that even if everything is approved on Sunday, completion for each day should show up in the respective days (if approved)
+
+# When I have no other changes to make
+
+- [ ] use command in the process
+
+  ```
+  npm run build --prefix c7one-dev; Remove-Item -Recurse -Force reward-system\node_modules\@levkobe\c7one-dev\dist; Copy-Item -Recurse c7one-dev\dist reward-system\node_modules\@levkobe\c7one-dev\dist; Remove-Item -Recurse -Force reward-system\node_modules\.vite -ErrorAction SilentlyContinue
+  ```
+
+- [ ] Publish the library
+- [ ] Update the app

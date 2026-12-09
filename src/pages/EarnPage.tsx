@@ -13,35 +13,32 @@ import { anyValue, type AnyValue } from "./anyValue";
 import { BalanceStrip } from "./BalanceStrip";
 import { CategorySelect } from "./CategorySelect";
 import { DeedTree } from "./DeedTree";
+import { FilterBar } from "./FilterBar";
 import { Inbox } from "./Inbox";
 import { ScheduledTab } from "./ScheduledTab";
 
-interface DeedViewProps {
-  memberId: string;
-  mode: EarnMode;
-  categoryId: string;
-}
+const treeTab = "tree";
 
-function KindTree(view: DeedViewProps) {
+function KindSelect({
+  kind,
+  onKindChange,
+}: {
+  kind: DeedKind | AnyValue;
+  onKindChange: (kind: DeedKind | AnyValue) => void;
+}) {
   const { t } = useI18n();
-  const [kind, setKind] = useState<DeedKind | AnyValue>("habit");
   const kindItems = [
     { value: anyValue, label: t("filter.allKinds") },
     ...deedKinds.map((value) => ({ value, label: t(`choice.kind.${value}`) })),
   ];
   return (
-    <Box flow="column" width="fill" height="fill">
-      <Box flow="row" width="fill" className="px-6 pt-2">
-        <Select
-          aria-label={t("filter.kind")}
-          items={kindItems}
-          value={kind}
-          onSelect={(value) => setKind(value as DeedKind | AnyValue)}
-          width="40-"
-        />
-      </Box>
-      <DeedTree {...view} kind={kind} layout="tidy" />
-    </Box>
+    <Select
+      aria-label={t("filter.kind")}
+      items={kindItems}
+      value={kind}
+      onSelect={(value) => onKindChange(value as DeedKind | AnyValue)}
+      width="40-"
+    />
   );
 }
 
@@ -49,6 +46,8 @@ function MemberEarnPage({ memberId }: { memberId: string }) {
   const { t } = useI18n();
   const [mode, setMode] = useState<EarnMode>("all");
   const [categoryId, setCategoryId] = useState<string>(anyValue);
+  const [kind, setKind] = useState<DeedKind | AnyValue>("habit");
+  const [tab, setTab] = useState(treeTab);
   const modeItems = earnModes.map((value) => ({
     value,
     label: t(`earn.mode.${value}`),
@@ -57,7 +56,7 @@ function MemberEarnPage({ memberId }: { memberId: string }) {
   return (
     <Box flow="column" width="fill" height="fill">
       <BalanceStrip memberId={memberId} />
-      <Box flow="row" width="fill" className="flex-wrap gap-2 px-6">
+      <FilterBar>
         <Select
           aria-label={t("earn.mode")}
           items={modeItems}
@@ -70,15 +69,18 @@ function MemberEarnPage({ memberId }: { memberId: string }) {
           value={categoryId}
           onSelect={setCategoryId}
         />
-      </Box>
+        {tab === treeTab && <KindSelect kind={kind} onKindChange={setKind} />}
+      </FilterBar>
       <SlideTabs
         width="fill"
         height="fill"
+        value={tab}
+        onValueChange={setTab}
         items={[
           {
-            value: "tree",
+            value: treeTab,
             label: t("earn.tree"),
-            content: <KindTree {...view} />,
+            content: <DeedTree {...view} kind={kind} layout="vertical" />,
           },
           {
             value: "one-time",

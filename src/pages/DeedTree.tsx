@@ -17,7 +17,9 @@ import { achievementBadgeOf } from "./achievementBadge";
 import { anyValue, type AnyValue } from "./anyValue";
 import { deedRimMarkers, type DeedLeaf } from "./deedRimMarkers";
 import { TitledCircle, TitledRow } from "./titledTreeNodes";
+import { useNodeShade } from "../look/look";
 import { useMemberEarnings } from "./useMemberEarnings";
+
 
 interface DeedTreeProps {
   memberId: string;
@@ -103,6 +105,8 @@ export function DeedTree({
     [deedById, kind, categoryId, categories],
   );
 
+  const nodeShade = useNodeShade(deedById);
+
   const doneIds = new Set(visible.done.map((deed) => deed.id));
   if (items.length === 0)
     return <EmptyMessage message={t("earn.nothingToClaim")} />;
@@ -114,6 +118,7 @@ export function DeedTree({
       leafAction="step"
       metrics={(leaf) => metricsOf(deedById.get(leaf.value)!)}
       rimMarkers={deedRimMarkers}
+      nodeBackground={nodeShade}
       progress={progressToGoal}
       onStep={(leaf, delta) => {
         const deed = deedById.get(leaf.value);

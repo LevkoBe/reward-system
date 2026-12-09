@@ -1,6 +1,7 @@
 import type { IdeaPrice } from "../commands/commands";
 import { useRows, type Idea } from "../data/data";
 import { useI18n } from "../i18n/i18n";
+import { useCategoryColors } from "../look/look";
 import { categoryItemsOfSide } from "./categoryItems";
 import { FormDialog } from "./FormDialog";
 
@@ -16,7 +17,11 @@ export function PriceIdeaDialog({
   onClose,
 }: PriceIdeaDialogProps) {
   const { t } = useI18n();
-  const categoryItems = categoryItemsOfSide(useRows("categories"), "spend");
+  const categoryItems = categoryItemsOfSide(
+    useRows("categories"),
+    "spend",
+    useCategoryColors(),
+  );
   return (
     <FormDialog
       subject={idea}
