@@ -116,7 +116,7 @@ export const uk: Translation<typeof en, "uk"> = {
   "earn.mode.day": "Сьогодні",
   "earn.mode.week": "Цього тижня",
   "earn.mode.month": "Цього місяця",
-  "earn.level": "Рів. {level}",
+  "earn.level": "Рівень {level}",
   "earn.oneTime": "Одноразові",
   "earn.inbox": "Вхідні",
   "earn.done": "Виконано",

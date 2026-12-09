@@ -109,7 +109,7 @@ export const en = {
   "earn.mode.day": "Today",
   "earn.mode.week": "This week",
   "earn.mode.month": "This month",
-  "earn.level": "Lv {level}",
+  "earn.level": "Level {level}",
   "earn.oneTime": "One-time",
   "earn.inbox": "Inbox",
   "earn.done": "Done",

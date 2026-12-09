@@ -15,8 +15,8 @@ import type { DeedKind, EarnMode } from "../rules/rules";
 import { useI18n } from "../i18n/i18n";
 import { achievementBadgeOf } from "./achievementBadge";
 import { anyValue, type AnyValue } from "./anyValue";
-import { DeedNodeCircle, type DeedLeaf } from "./DeedNodeCircle";
-import { TitledRow } from "./titledTreeNodes";
+import { deedRimMarkers, type DeedLeaf } from "./deedRimMarkers";
+import { TitledCircle, TitledRow } from "./titledTreeNodes";
 import { useMemberEarnings } from "./useMemberEarnings";
 
 interface DeedTreeProps {
@@ -29,7 +29,7 @@ interface DeedTreeProps {
 }
 
 const deedTreeNodes: Partial<TreeViewSlots<DeedLeaf>> = {
-  circle: DeedNodeCircle,
+  circle: TitledCircle,
   row: TitledRow,
 };
 
@@ -113,6 +113,7 @@ export function DeedTree({
       layout={layout}
       leafAction="step"
       metrics={(leaf) => metricsOf(deedById.get(leaf.value)!)}
+      rimMarkers={deedRimMarkers}
       progress={progressToGoal}
       onStep={(leaf, delta) => {
         const deed = deedById.get(leaf.value);
