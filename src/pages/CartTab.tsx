@@ -7,7 +7,11 @@ import {
   Surface,
   Toast,
 } from "@levkobe/c7one-dev";
-import { useSpendCommands, useSpendRecords } from "../commands/commands";
+import {
+  useSpendCommands,
+  useSpendRecords,
+  type PlaceOrderResult,
+} from "../commands/commands";
 import { useRows, type Order, type Reward } from "../data/data";
 import { useI18n } from "../i18n/i18n";
 import { CategoryShadedItem } from "../look/look";
@@ -32,7 +36,51 @@ function cartLinesOf(
 
 type PlaceNotice =
   | { kind: "placed" }
-  | { kind: "shortfall"; shortfall: number };
+  | { kind: "shortfall"; shortfall: number }
+  | { kind: "soldOut"; names: string };
+
+function noticeOf(result: PlaceOrderResult): PlaceNotice {
+  if (result.placed) return { kind: "placed" };
+  if ("soldOut" in result)
+    return {
+      kind: "soldOut",
+      names: result.soldOut.map((reward) => reward.name).join(", "),
+    };
+  return { kind: "shortfall", shortfall: result.shortfall };
+}
+
+interface ToastText {
+  variant: "success" | "error";
+  title: string;
+  description: string;
+}
+
+function useNoticeText(): (notice: PlaceNotice) => ToastText {
+  const { t } = useI18n();
+  const { currency } = useCurrency();
+  return (notice) => {
+    if (notice.kind === "shortfall")
+      return {
+        variant: "error",
+        title: t("spend.shortfallTitle", { currency }),
+        description: t("spend.shortfall", {
+          amount: notice.shortfall,
+          currency,
+        }),
+      };
+    if (notice.kind === "soldOut")
+      return {
+        variant: "error",
+        title: t("spend.soldOutTitle"),
+        description: t("spend.soldOut", { names: notice.names }),
+      };
+    return {
+      variant: "success",
+      title: t("spend.placedTitle"),
+      description: t("spend.placedDescription"),
+    };
+  };
+}
 
 export function CartTab({ memberId }: { memberId: string }) {
   const { t } = useI18n();
@@ -41,16 +89,10 @@ export function CartTab({ memberId }: { memberId: string }) {
   const records = useSpendRecords();
   const { placeOrder } = useSpendCommands();
   const [notice, setNotice] = useState<PlaceNotice>();
+  const noticeText = useNoticeText();
   const lines = cartLinesOf(records.cartUnits(memberId), rewards);
 
-  const place = () => {
-    const result = placeOrder(memberId);
-    setNotice(
-      result.placed
-        ? { kind: "placed" }
-        : { kind: "shortfall", shortfall: result.shortfall },
-    );
-  };
+  const place = () => setNotice(noticeOf(placeOrder(memberId)));
 
   return (
     <Box flow="column" width="fill" className="gap-4 p-6">
@@ -96,17 +138,7 @@ export function CartTab({ memberId }: { memberId: string }) {
       <Toast
         open={notice !== undefined}
         onOpenChange={(open) => !open && setNotice(undefined)}
-        variant={notice?.kind === "shortfall" ? "error" : "success"}
-        title={
-          notice?.kind === "shortfall"
-            ? t("spend.shortfallTitle", { currency })
-            : t("spend.placedTitle")
-        }
-        description={
-          notice?.kind === "shortfall"
-            ? t("spend.shortfall", { amount: notice.shortfall, currency })
-            : t("spend.placedDescription")
-        }
+        {...(notice && noticeText(notice))}
       />
     </Box>
   );

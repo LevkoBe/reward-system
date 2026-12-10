@@ -1,6 +1,8 @@
 import { periodWindow, sumInPeriod } from "@levkobe/c7one-dev/progression";
 import type { Claim, Deed, LedgerEntry, Review } from "../data/data";
 import { periodOptions, type EarnMode } from "../rules/rules";
+import { isWithinLimit } from "./limits";
+import { targetIdOf } from "./Publications";
 import { RequestLog } from "./RequestLog";
 import { latestByAt, sum } from "./rowMath";
 
@@ -13,8 +15,12 @@ export interface DeedMetrics {
   completions: number;
 }
 
+function goalPeriodOf(deed: Deed): string {
+  return deed.repeat === "never" ? "all" : deed.repeat;
+}
+
 function goalIn(deed: Deed, mode: EarnMode): number | undefined {
-  if (deed.goal === undefined || (deed.goalPeriod ?? "all") !== mode)
+  if (deed.goal === undefined || goalPeriodOf(deed) !== mode)
     return undefined;
   return deed.goal * deed.bills;
 }
@@ -71,10 +77,24 @@ export class EarnRecords {
     return latestByAt(matching);
   }
 
-  hasApproved(memberId: string, deedId: string): boolean {
-    return this.claimsOf(memberId, deedId).some(
-      (claim) => this.requestState(claim.id) === "approved",
+  netClaimed(memberId: string, deedId: string, since?: Date): number {
+    const counted = this.claimsOf(memberId, deedId).filter(
+      (claim) => this.requestState(claim.id) !== "rejected" && (since === undefined || new Date(claim.at) >= since),
     );
+    return sum(counted.map((claim) => claim.sign));
+  }
+
+  hasRoomFor(deed: Deed): boolean {
+    const claimed = this.claims.filter(
+      (claim) =>
+        claim.deedId === targetIdOf(deed) &&
+        this.requestState(claim.id) !== "rejected",
+    );
+    return isWithinLimit(deed, sum(claimed.map((claim) => claim.sign)));
+  }
+
+  payoutsOf(claim: Claim): LedgerEntry[] {
+    return this.requests.entriesOf(claim.id);
   }
 
   deedMetrics(
@@ -83,19 +103,18 @@ export class EarnRecords {
     mode: EarnMode = "all",
     now: Date = new Date(),
   ): DeedMetrics {
-    const claims = this.claimsOf(memberId, deed.id);
+    const claims = this.claimsOf(memberId, targetIdOf(deed));
     const approved = claims.filter(
       (claim) => this.requestState(claim.id) === "approved",
     );
     const open = claims.filter((claim) => this.isOpen(claim));
-    const approvals = approved.flatMap((claim) =>
-      this.requests.entriesOf(claim.id),
+    const approvalEvents = approved.flatMap((claim) =>
+      this.payoutsOf(claim).map((entry) => ({
+        at: claim.at,
+        amount: entry.amount,
+        key: deed.id,
+      })),
     );
-    const approvalEvents = approvals.map((entry) => ({
-      at: entry.at,
-      amount: entry.amount,
-      key: deed.id,
-    }));
     return {
       value: sumInPeriod(
         approvalEvents,

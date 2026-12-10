@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Archive } from "lucide-react";
-import { Box, Surface } from "@levkobe/c7one-dev";
+import { Box, Modal, Surface, type Entries } from "@levkobe/c7one-dev";
 import { DragArea, Draggable, DropZone } from "@levkobe/c7one-dev/dnd";
 import {
   TreeNodeRow,
@@ -12,7 +12,9 @@ import { useCatalogDrop } from "../commands/commands";
 import { NewRecordForm, useRows } from "../data/data";
 import {
   catalogEntries,
+  isPublic,
   nextOrder,
+  publicOwnership,
   type CatalogLeaf,
   type CatalogNode,
 } from "../derived/derived";
@@ -20,9 +22,9 @@ import { useI18n } from "../i18n/i18n";
 import type { Side } from "../rules/rules";
 import {
   categoryFields,
-  deedFields,
   itemTableBySide,
-  rewardFields,
+  mentorDeedFields,
+  mentorRewardFields,
   type CatalogTable,
 } from "./catalogFields";
 import { CatalogRowDialog } from "./CatalogRowDialog";
@@ -30,7 +32,7 @@ import { CatalogRowDialog } from "./CatalogRowDialog";
 interface CatalogRow {
   id: string;
   name: string;
-  categoryId: string;
+  categoryId?: string;
   archived: boolean;
   order: number;
 }
@@ -44,9 +46,11 @@ function useSideRows(side: Side): {
   rows: readonly CatalogRow[];
   amountById: Map<string, number>;
 } {
-  const deeds = useRows("deeds");
-  const rewards = useRows("rewards");
+  const deedRows = useRows("deeds");
+  const rewardRows = useRows("rewards");
   return useMemo(() => {
+    const deeds = deedRows.filter(isPublic);
+    const rewards = rewardRows.filter(isPublic);
     if (side === "earn")
       return {
         rows: deeds,
@@ -56,7 +60,7 @@ function useSideRows(side: Side): {
       rows: rewards,
       amountById: new Map(rewards.map((reward) => [reward.id, reward.cost])),
     };
-  }, [side, deeds, rewards]);
+  }, [side, deedRows, rewardRows]);
 }
 
 function leafOf(row: CatalogRow): CatalogLeaf {
@@ -67,14 +71,14 @@ function NewItemForm({ side, order }: { side: Side; order: number }) {
   return side === "earn" ? (
     <NewRecordForm
       table="deeds"
-      fields={deedFields}
-      defaults={{ archived: false, order }}
+      fields={mentorDeedFields}
+      defaults={{ order, archived: false, ...publicOwnership }}
     />
   ) : (
     <NewRecordForm
       table="rewards"
-      fields={rewardFields}
-      defaults={{ archived: false, oneOff: false, order }}
+      fields={mentorRewardFields}
+      defaults={{ order, archived: false, ...publicOwnership }}
     />
   );
 }
@@ -94,11 +98,48 @@ function DraggableCatalogRow(props: TreeNodeProps<CatalogLeaf>) {
 
 const draggableRows = { row: DraggableCatalogRow };
 
+function categoryIdOf(item: TreeItem<CatalogLeaf>): string | undefined {
+  return "items" in item && "value" in item && typeof item.value === "string"
+    ? item.value
+    : undefined;
+}
+
+interface NewSubcategoryDialogProps {
+  side: Side;
+  parentId: string | undefined;
+  onClose: () => void;
+}
+
+function NewSubcategoryDialog({
+  side,
+  parentId,
+  onClose,
+}: NewSubcategoryDialogProps) {
+  const { t } = useI18n();
+  const categories = useRows("categories");
+  return (
+    <Modal
+      open={parentId !== undefined}
+      onOpenChange={(open) => !open && onClose()}
+      title={t("catalog.addSubcategory")}
+    >
+      <NewRecordForm
+        table="categories"
+        fields={categoryFields}
+        defaults={{ side, parentId, order: nextOrder(categories) }}
+        onSaved={onClose}
+      />
+    </Modal>
+  );
+}
+
 export function CatalogEditor({ side }: { side: Side }) {
   const { t } = useI18n();
   const categories = useRows("categories");
   const { rows, amountById } = useSideRows(side);
   const [selectedRow, setSelectedRow] = useState<SelectedRow>();
+  const [newSubcategoryParentId, setNewSubcategoryParentId] =
+    useState<string>();
   const itemTable = itemTableBySide[side];
   const dropOnCatalogRow = useCatalogDrop(itemTable);
 
@@ -115,10 +156,21 @@ export function CatalogEditor({ side }: { side: Side }) {
   }, [categories, rows, side, t]);
 
   const openNodeEditor = (item: TreeItem<CatalogLeaf>) => {
+    const categoryId = categoryIdOf(item);
     if (!("items" in item))
       setSelectedRow({ table: itemTable, id: item.value });
-    else if ("value" in item && typeof item.value === "string")
-      setSelectedRow({ table: "categories", id: item.value });
+    else if (categoryId) setSelectedRow({ table: "categories", id: categoryId });
+  };
+
+  const categoryMenu = (item: TreeItem<CatalogLeaf>): Entries => {
+    const categoryId = categoryIdOf(item);
+    if (!categoryId) return [];
+    return [
+      {
+        label: t("catalog.addSubcategory"),
+        onSelect: () => setNewSubcategoryParentId(categoryId),
+      },
+    ];
   };
 
   return (
@@ -134,6 +186,7 @@ export function CatalogEditor({ side }: { side: Side }) {
               pending: 0,
             })}
             onSelect={openNodeEditor}
+            nodeMenu={categoryMenu}
             slots={draggableRows}
             storageKey={`reward-system:tree:catalog-${side}`}
           />
@@ -162,6 +215,11 @@ export function CatalogEditor({ side }: { side: Side }) {
       <CatalogRowDialog
         selectedRow={selectedRow}
         onClose={() => setSelectedRow(undefined)}
+      />
+      <NewSubcategoryDialog
+        side={side}
+        parentId={newSubcategoryParentId}
+        onClose={() => setNewSubcategoryParentId(undefined)}
       />
     </Box>
   );

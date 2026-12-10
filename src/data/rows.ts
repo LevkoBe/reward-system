@@ -20,3 +20,5 @@ export type Achievement = RowIn<"achievements">;
 export type Idea = RowIn<"ideas">;
 export type Offer = RowIn<"offers">;
 export type Acceptance = RowIn<"acceptances">;
+export type Publication = RowIn<"publications">;
+export type HiddenDeed = RowIn<"hiddenDeeds">;

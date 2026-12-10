@@ -27,4 +27,6 @@ export type {
   Idea,
   Offer,
   Acceptance,
+  Publication,
+  HiddenDeed,
 } from "./rows";

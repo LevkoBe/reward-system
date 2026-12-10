@@ -1,5 +1,7 @@
 import type { LedgerEntry, Order, Reward, Review } from "../data/data";
 import { balance } from "./balance";
+import { isWithinLimit } from "./limits";
+import { targetIdOf } from "./Publications";
 import { RequestLog } from "./RequestLog";
 import { latestByAt, sum } from "./rowMath";
 
@@ -76,9 +78,22 @@ export class SpendRecords {
     return balance(memberId, this.ledger) - this.reserved(memberId);
   }
 
+  hasRoomFor(reward: Reward, memberId: string): boolean {
+    return isWithinLimit(reward, this.takenCount(reward, memberId));
+  }
+
+  isOverLimit(reward: Reward, memberId: string): boolean {
+    return reward.limit !== undefined && this.takenCount(reward, memberId) > reward.limit;
+  }
+
+  paymentsOf(order: Order): LedgerEntry[] {
+    return this.requests.entriesOf(order.id);
+  }
+
   rewardMetrics(reward: Reward, memberId: string): RewardMetrics {
     const units = this.orders.filter(
-      (order) => order.memberId === memberId && order.rewardId === reward.id,
+      (order) =>
+        order.memberId === memberId && order.rewardId === targetIdOf(reward),
     );
     const delivered = units.filter(
       (order) => this.orderState(order) === "delivered",
@@ -89,11 +104,20 @@ export class SpendRecords {
     return {
       value: -sum(
         delivered
-          .flatMap((order) => this.requests.entriesOf(order.id))
+          .flatMap((order) => this.paymentsOf(order))
           .map((entry) => entry.amount),
       ),
       pending: waiting.length * reward.cost,
     };
+  }
+
+  private takenCount(reward: Reward, memberId: string): number {
+    return this.orders.filter(
+      (order) =>
+        order.rewardId === targetIdOf(reward) &&
+        (order.placed || order.memberId === memberId) &&
+        this.orderState(order) !== "rejected",
+    ).length;
   }
 
   private costOfUnits(units: readonly Order[]): number {

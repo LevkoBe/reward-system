@@ -1,5 +1,11 @@
-import type { Acceptance, Claim, Deed, LedgerEntry, Offer, Order, Review, Reward } from "../../data/data";
-import { EarnRecords, OfferRecords, SpendRecords } from "../../derived/derived";
+import type { Acceptance, Claim, Deed, LedgerEntry, Offer, Order, Publication, Review, Reward } from "../../data/data";
+import {
+  claimsOnPublicDeeds,
+  EarnRecords,
+  OfferRecords,
+  Publications,
+  SpendRecords,
+} from "../../derived/derived";
 import type { EarnTables, OfferTables, SpendTables } from "../commands";
 
 let nextId = 0;
@@ -32,8 +38,11 @@ export function deedRow(overrides: Partial<Deed> = {}): Deed {
     id: `deed-${nextId++}`,
     name: "Deed",
     categoryId: "category",
-    kind: "habit",
+    repeat: "day",
+    list: "plan",
     bills: 3,
+    stage: "public",
+    revision: 0,
     archived: false,
     order: 0,
     ...overrides,
@@ -46,7 +55,8 @@ export function rewardRow(overrides: Partial<Reward> = {}): Reward {
     name: "Reward",
     categoryId: "category",
     cost: 10,
-    oneOff: false,
+    stage: "public",
+    revision: 0,
     archived: false,
     order: 0,
     ...overrides,
@@ -60,6 +70,7 @@ export function memoryGroup(rewards: readonly Reward[] = []) {
   const reviews: Review[] = [];
   const offers: Offer[] = [];
   const acceptances: Acceptance[] = [];
+  const publications: Publication[] = [];
   const tables = {
     claims: memoryTable(claims),
     orders: memoryTable(orders),
@@ -67,15 +78,24 @@ export function memoryGroup(rewards: readonly Reward[] = []) {
     reviews: memoryTable(reviews),
     offers: memoryTable(offers),
     acceptances: memoryTable(acceptances),
+    publications: memoryTable(publications),
   } as unknown as EarnTables & SpendTables & OfferTables;
   const costOf = (rewardId: string) => rewards.find((reward) => reward.id === rewardId)?.cost ?? 0;
   return {
     tables,
+    rewards,
     claims,
     orders,
     ledger,
+    reviews,
     offers,
-    records: () => new EarnRecords(claims, ledger, reviews),
+    publications,
+    records: () =>
+      new EarnRecords(
+        claimsOnPublicDeeds(claims, new Publications(publications)),
+        ledger,
+        reviews,
+      ),
     offerRecords: () => new OfferRecords(offers, acceptances, ledger, reviews),
     spendRecords: () => new SpendRecords(orders, ledger, reviews, costOf),
   };

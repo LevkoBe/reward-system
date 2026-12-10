@@ -2,6 +2,8 @@ import { useCallback, useMemo } from "react";
 import { Lock } from "lucide-react";
 import { TreeView, type TreeItem } from "@levkobe/c7one-dev/graph";
 import {
+  isPurchasable,
+  useItemsInView,
   useMemberAchievements,
   useSpendCommands,
   useSpendRecords,
@@ -17,20 +19,23 @@ import { useI18n } from "../i18n/i18n";
 import { anyValue } from "./anyValue";
 import { titledTreeNodes } from "./titledTreeNodes";
 import { useNodeShade } from "../look/look";
+import { SoldOutMarker } from "./SoldOutMarker";
 import { useCurrency } from "./useCurrency";
 
 
 export function RewardTree({
   memberId,
   categoryId,
+  onOpen,
 }: {
   memberId: string;
   categoryId: string;
+  onOpen: (reward: Reward) => void;
 }) {
   const { t } = useI18n();
   const { currency } = useCurrency();
   const categories = useRows("categories");
-  const rewards = useRows("rewards");
+  const rewards = useItemsInView("rewards", memberId);
   const achievements = useRows("achievements");
   const records = useSpendRecords();
   const { addToCart } = useSpendCommands();
@@ -59,7 +64,9 @@ export function RewardTree({
         ? {
             value: reward.id,
             label: reward.name,
-            title: t("spend.cost", { amount: reward.cost, currency }),
+            title: isPurchasable(reward)
+              ? t("spend.cost", { amount: reward.cost, currency })
+              : t("item.notForSale"),
           }
         : {
             value: reward.id,
@@ -95,9 +102,19 @@ export function RewardTree({
         records.rewardMetrics(rewardById.get(leaf.value)!, memberId)
       }
       nodeBackground={nodeShade}
+      rimMarkers={(leaf) => {
+        const reward = rewardById.get(leaf.value);
+        return reward && !records.hasRoomFor(reward, memberId)
+          ? [<SoldOutMarker key="soldOut" />]
+          : [];
+      }}
       onStep={(leaf, delta) => {
         const reward = rewardById.get(leaf.value);
         if (reward) addToCart(memberId, reward, delta, levelOfAchievement);
+      }}
+      nodeMenu={(item) => {
+        const reward = "items" in item ? undefined : rewardById.get(item.value);
+        return reward ? [{ label: t("item.edit.rewards"), onSelect: () => onOpen(reward) }] : [];
       }}
       storageKey="reward-system:tree:rewards"
       slots={titledTreeNodes}

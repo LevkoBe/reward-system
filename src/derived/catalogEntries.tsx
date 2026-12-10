@@ -10,7 +10,7 @@ export type CatalogBranch<Leaf extends CatalogLeaf = CatalogLeaf> =
 export type EmptyCategories = "hide" | "show";
 
 interface CatalogRow {
-  categoryId: string;
+  categoryId?: string;
   order: number;
 }
 
@@ -53,15 +53,16 @@ export function catalogEntries<
   rows: readonly Row[],
   leafOf: (row: Row) => Leaf,
   emptyCategories: EmptyCategories = "hide",
-): CatalogBranch<Leaf>[] {
+): (CatalogBranch<Leaf> | Leaf)[] {
   const sideCategories = categories.filter(
     (category) => category.side === side,
   );
-  return branchesUnder(
-    undefined,
-    sideCategories,
-    rows,
-    leafOf,
-    emptyCategories,
+  const sideCategoryIds = new Set(sideCategories.map((category) => category.id));
+  const uncategorized = rows.filter(
+    (row) => row.categoryId === undefined || !sideCategoryIds.has(row.categoryId),
   );
+  return [
+    ...branchesUnder(undefined, sideCategories, rows, leafOf, emptyCategories),
+    ...byOrder(uncategorized).map(leafOf),
+  ];
 }

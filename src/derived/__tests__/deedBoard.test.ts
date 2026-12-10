@@ -1,0 +1,144 @@
+import { describe, expect, it } from "vitest";
+import { claim, effectsOfMove, recordClaim } from "../../commands/commands";
+import { deedRow, memoryGroup } from "../../commands/__tests__/memoryGroup";
+import type { Deed } from "../../data/data";
+import { deedCards, kindOf, orderAtIndex, placementFor, standingOf, type DeedStanding } from "../derived";
+
+const wednesday = new Date(2026, 11, 9, 10);
+const thursday = new Date(2026, 11, 10, 10);
+const nextMonday = new Date(2026, 11, 14, 10);
+
+function standingsAt(now: Date, deeds: Deed[], claims: [Deed, 1 | -1, Date][], hiddenIds: string[] = []): DeedStanding[] {
+  const group = memoryGroup();
+  for (const [deed, sign, at] of claims) claim(group.tables, group.records(), "ann", deed, sign, at.toISOString());
+  const context = { memberId: "ann", records: group.records(), hiddenIds: new Set(hiddenIds), now };
+  return deeds.map((deed) => standingOf(deed, context));
+}
+
+describe("kindOf", () => {
+  it("is repeatable with a repeat, planned with only a due date, and one-time with neither", () => {
+    expect(kindOf({ repeat: "week", dueOn: "2026-12-31" })).toBe("repeatable");
+    expect(kindOf({ repeat: "never", dueOn: "2026-12-31" })).toBe("planned");
+    expect(kindOf({ repeat: "never", dueOn: undefined })).toBe("one-time");
+  });
+});
+
+describe("standingOf", () => {
+  it("finishes a one-time Deed once claimed, for good", () => {
+    const quest = deedRow({ repeat: "never" });
+    expect(standingsAt(nextMonday, [quest], [[quest, 1, wednesday]])).toEqual(["finished"]);
+  });
+
+  it("finishes a repeatable Deed for its period only, so it resurfaces the next period", () => {
+    const daily = deedRow({ repeat: "day" });
+    const weekly = deedRow({ repeat: "week" });
+    const claims: [Deed, 1, Date][] = [[daily, 1, wednesday], [weekly, 1, wednesday]];
+    expect(standingsAt(wednesday, [daily, weekly], claims)).toEqual(["finished", "finished"]);
+    expect(standingsAt(thursday, [daily, weekly], claims)).toEqual(["open", "finished"]);
+    expect(standingsAt(nextMonday, [daily, weekly], claims)).toEqual(["open", "open"]);
+  });
+
+  it("keeps a repeatable Deed open until its goal for the period is reached", () => {
+    const twiceDaily = deedRow({ repeat: "day", goal: 2 });
+    expect(standingsAt(wednesday, [twiceDaily], [[twiceDaily, 1, wednesday]])).toEqual(["open"]);
+  });
+
+  it("marks a repeatable Deed skipped after a −1 claim this period, and open again the next", () => {
+    const daily = deedRow({ repeat: "day" });
+    expect(standingsAt(wednesday, [daily], [[daily, -1, wednesday]])).toEqual(["skipped"]);
+    expect(standingsAt(thursday, [daily], [[daily, -1, wednesday]])).toEqual(["open"]);
+  });
+
+  it("treats a backlog Deed as one-time even when it has a repeat", () => {
+    const backlogDaily = deedRow({ repeat: "day", list: "backlog" });
+    expect(standingsAt(nextMonday, [backlogDaily], [[backlogDaily, 1, wednesday]])).toEqual(["finished"]);
+  });
+
+  it("puts a hidden Deed in Hidden whatever its claims", () => {
+    const quest = deedRow({ repeat: "never" });
+    expect(standingsAt(wednesday, [quest], [[quest, 1, wednesday]], [quest.id])).toEqual(["hidden"]);
+  });
+});
+
+describe("skipping a repeatable Deed", () => {
+  it("records a −1 claim this period even when an older +1 claim is still pending", () => {
+    const group = memoryGroup();
+    const daily = deedRow({ repeat: "day" });
+    claim(group.tables, group.records(), "ann", daily, 1, new Date(2026, 11, 1, 10).toISOString());
+    recordClaim(group.tables, "ann", daily, -1, wednesday.toISOString());
+    const context = { memberId: "ann", records: group.records(), hiddenIds: new Set<string>(), now: wednesday };
+    expect(group.claims.map((row) => row.sign)).toEqual([1, -1]);
+    expect(standingOf(daily, context)).toBe("skipped");
+  });
+});
+
+describe("deedCards", () => {
+  it("files each Deed by its list, kind and standing, with skipped ones last", () => {
+    const backlog = deedRow({ list: "backlog", repeat: "never", order: 0 });
+    const oneTime = deedRow({ repeat: "never", order: 1 });
+    const dueThisWeek = deedRow({ repeat: "never", dueOn: "2026-12-12", order: 2 });
+    const skippedDaily = deedRow({ repeat: "day", order: 3 });
+    const otherDaily = deedRow({ repeat: "day", order: 4 });
+    const finished = deedRow({ repeat: "never", order: 5 });
+    const hidden = deedRow({ repeat: "never", order: 6 });
+    const standingById: Record<string, DeedStanding> = { [skippedDaily.id]: "skipped", [finished.id]: "finished", [hidden.id]: "hidden" };
+    const cards = deedCards(
+      [backlog, oneTime, dueThisWeek, skippedDaily, otherDaily, finished, hidden],
+      (deed) => standingById[deed.id] ?? "open",
+      wednesday,
+    );
+    expect(cards.map((card) => [card.id, card.column])).toEqual([
+      [backlog.id, "backlog"],
+      [oneTime.id, "one-time"],
+      [dueThisWeek.id, "planned:week"],
+      [otherDaily.id, "repeatable:day"],
+      [finished.id, "finished"],
+      [hidden.id, "hidden"],
+      [skippedDaily.id, "repeatable:day"],
+    ]);
+  });
+
+  it("gives a dropped Deed the fields of its column, which file it back into that column", () => {
+    const deed = deedRow({ list: "backlog", repeat: "never" });
+    const planned = { ...deed, ...placementFor("planned:month", wednesday) };
+    expect(planned).toMatchObject({ list: "plan", repeat: "never", dueOn: "2026-12-31" });
+    expect(deedCards([planned], () => "open", wednesday)[0].column).toBe("planned:month");
+    const repeating = { ...planned, ...placementFor("repeatable:week", wednesday) };
+    expect(repeating).toMatchObject({ repeat: "week", dueOn: undefined });
+    expect(deedCards([repeating], () => "open", wednesday)[0].column).toBe("repeatable:week");
+    expect({ ...repeating, ...placementFor("backlog", wednesday) }.list).toBe("backlog");
+  });
+
+  it("orders a dropped card between its new neighbours", () => {
+    const cards = deedCards([deedRow({ repeat: "never", order: 1 }), deedRow({ repeat: "never", order: 3 })], () => "open", wednesday);
+    expect(orderAtIndex(cards, "one-time", 1, "moved")).toBe(2);
+    expect(orderAtIndex(cards, "one-time", 0, "moved")).toBe(0);
+    expect(orderAtIndex(cards, "one-time", 2, "moved")).toBe(4);
+  });
+
+  it("shows the backlog newest first and orders a drop to match", () => {
+    const older = deedRow({ name: "Older", list: "backlog", repeat: "never", order: 1 });
+    const newer = deedRow({ name: "Newer", list: "backlog", repeat: "never", order: 3 });
+    const cards = deedCards([older, newer], () => "open", wednesday);
+    expect(cards.map((card) => card.name)).toEqual(["Newer", "Older"]);
+    expect(orderAtIndex(cards, "backlog", 0, "moved")).toBe(4);
+    expect(orderAtIndex(cards, "backlog", 2, "moved")).toBe(0);
+  });
+});
+
+describe("effectsOfMove", () => {
+  it("claims when a card enters Finished and takes the claim back when it leaves for a list", () => {
+    expect(effectsOfMove("one-time", "finished")).toMatchObject({ claimStep: 1, placesIn: undefined });
+    expect(effectsOfMove("finished", "one-time")).toMatchObject({ claimStep: -1, placesIn: "one-time" });
+  });
+
+  it("hides a card dropped in Hidden and shows it again when it leaves, without touching claims", () => {
+    expect(effectsOfMove("backlog", "hidden")).toEqual({ hides: true, unhides: false, claimStep: undefined, placesIn: undefined });
+    expect(effectsOfMove("hidden", "backlog")).toEqual({ hides: false, unhides: true, claimStep: undefined, placesIn: "backlog" });
+    expect(effectsOfMove("finished", "hidden")).toMatchObject({ hides: true, claimStep: undefined });
+  });
+
+  it("only re-places a card moved between lists", () => {
+    expect(effectsOfMove("backlog", "repeatable:week")).toEqual({ hides: false, unhides: false, claimStep: undefined, placesIn: "repeatable:week" });
+  });
+});

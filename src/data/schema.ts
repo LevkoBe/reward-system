@@ -1,16 +1,20 @@
-import { defineSchema, field, table } from "@levkobe/c7one-dev/data";
+import { defineSchema, field, table, type Row } from "@levkobe/c7one-dev/data";
+import { dueOnFor } from "../derived/duePeriods";
 import {
-  plannedBacklogColumns,
-  deedKinds,
+  deedLists,
   entryTypes,
   levelScales,
   offerAnswers,
   offerKinds,
-  periods,
+  ownedItemTables,
+  publicationVerdicts,
+  repeats,
   roles,
   sides,
+  stages,
   verdicts,
   type AchievementRule,
+  type Side,
 } from "../rules/rules";
 
 type StoredRow = Record<string, unknown>;
@@ -19,11 +23,81 @@ function withOrder(storedRow: StoredRow): StoredRow {
   return { order: 0, ...storedRow };
 }
 
+function withLimitForOneOff({ oneOff, ...storedRow }: StoredRow): StoredRow {
+  return oneOff === true ? { limit: 1, ...storedRow } : storedRow;
+}
+
+function withoutSponsorship({
+  funding: _funding,
+  pricing: _pricing,
+  creatorId: _creatorId,
+  ...storedRow
+}: StoredRow): StoredRow {
+  return storedRow;
+}
+
+function asPublic(storedRow: StoredRow): StoredRow {
+  return { stage: "public", revision: 0, ...withoutSponsorship(storedRow) };
+}
+
+function asPlannedDeed({
+  boardColumn: _boardColumn,
+  recurrence: _recurrence,
+  ...storedRow
+}: StoredRow): StoredRow {
+  if (storedRow.kind === "backlog") return { ...storedRow, kind: "note" };
+  if (storedRow.kind === "scheduled")
+    return { dueOn: dueOnFor("month", new Date()), ...storedRow };
+  return storedRow;
+}
+
+function withListAndRepeat({
+  kind,
+  goalPeriod,
+  dueOn,
+  prerequisiteId: _prerequisiteId,
+  assigneeId: _assigneeId,
+  x: _x,
+  y: _y,
+  ...storedRow
+}: StoredRow): StoredRow {
+  const list = kind === "note" ? "backlog" : "plan";
+  if (kind === "habit") return { ...storedRow, list, repeat: goalPeriod ?? "day" };
+  if (kind === "scheduled") return { ...storedRow, list, repeat: "never", dueOn };
+  return { ...storedRow, list, repeat: "never" };
+}
+
+function migratedDeed(storedRow: StoredRow, storedVersion: number): StoredRow {
+  const ordered = storedVersion < 2 ? withOrder(storedRow) : storedRow;
+  const publicRow = storedVersion < 4 ? asPublic(asPlannedDeed(ordered)) : ordered;
+  return storedVersion < 5 ? withListAndRepeat(publicRow) : publicRow;
+}
+
+function migratedReward(storedRow: StoredRow, storedVersion: number): StoredRow {
+  const ordered = storedVersion < 2 ? withOrder(storedRow) : storedRow;
+  return storedVersion < 4 ? asPublic(withLimitForOneOff(ordered)) : ordered;
+}
+
+function migratedAchievement(storedRow: StoredRow, storedVersion: number): StoredRow {
+  return storedVersion < 3 ? asPublic(storedRow) : storedRow;
+}
+
+const ownership = {
+  ownerId: field.ref("members").optional(),
+  stage: field.choice(stages),
+  replacesId: field.text().optional(),
+  revision: field.number(),
+};
+
 function withoutAcceptedAt({
   acceptedAt: _acceptedAt,
   ...storedRow
 }: StoredRow): StoredRow {
   return storedRow;
+}
+
+function isOnSide(side: Side) {
+  return (category: Row) => category.side === side;
 }
 
 export const schema = defineSchema({
@@ -54,43 +128,58 @@ export const schema = defineSchema({
   categories: table(
     {
       name: field.text(),
-      parentId: field.ref("categories").optional(),
+      parentId: field
+        .ref("categories")
+        .where((category, edited) => category.side === edited.side)
+        .optional(),
       side: field.choice(sides),
       icon: field.icon(),
       color: field.color().optional(),
       order: field.number(),
     },
-    { labelField: "name", version: 2, migrate: withOrder },
+    {
+      labelField: "name",
+      parentField: "parentId",
+      version: 2,
+      migrate: withOrder,
+    },
   ),
   deeds: table(
     {
       name: field.text(),
-      categoryId: field.ref("categories"),
-      kind: field.choice(deedKinds),
+      categoryId: field.ref("categories").where(isOnSide("earn")).optional(),
       bills: field.number(),
+      repeat: field.choice(repeats),
+      dueOn: field.date().optional(),
       goal: field.number().optional(),
-      goalPeriod: field.choice(periods).optional(),
-      prerequisiteId: field.ref("deeds").optional(),
-      assigneeId: field.ref("members").optional(),
-      recurrence: field.recurrence().optional(),
-      boardColumn: field.choice(plannedBacklogColumns).optional(),
+      limit: field.number().optional(),
+      list: field.choice(deedLists),
+      ...ownership,
       order: field.number(),
       archived: field.boolean(),
     },
-    { labelField: "name", version: 2, migrate: withOrder },
+    { labelField: "name", ownedBy: "ownerId", version: 5, migrate: migratedDeed },
+  ),
+  hiddenDeeds: table(
+    {
+      memberId: field.ref("members"),
+      deedId: field.text(),
+    },
+    { ownedBy: "memberId" },
   ),
   rewards: table(
     {
       name: field.text(),
-      categoryId: field.ref("categories"),
+      categoryId: field.ref("categories").where(isOnSide("spend")),
       cost: field.number(),
       gateAchievementId: field.ref("achievements").optional(),
       gateLevel: field.number().optional(),
-      oneOff: field.boolean(),
+      limit: field.number().optional(),
+      ...ownership,
       order: field.number(),
       archived: field.boolean(),
     },
-    { labelField: "name", version: 2, migrate: withOrder },
+    { labelField: "name", ownedBy: "ownerId", version: 4, migrate: migratedReward },
   ),
   achievements: table(
     {
@@ -98,8 +187,20 @@ export const schema = defineSchema({
       icon: field.icon(),
       rule: field.json<AchievementRule>(),
       bonusPerLevel: field.number(),
+      ...ownership,
     },
-    { labelField: "name" },
+    { labelField: "name", ownedBy: "ownerId", version: 3, migrate: migratedAchievement },
+  ),
+  publications: table(
+    {
+      itemTable: field.choice(ownedItemTables),
+      itemId: field.text(),
+      revision: field.number(),
+      verdict: field.choice(publicationVerdicts),
+      publicId: field.text().optional(),
+      at: field.datetime(),
+    },
+    { appendOnly: true },
   ),
   claims: table(
     {

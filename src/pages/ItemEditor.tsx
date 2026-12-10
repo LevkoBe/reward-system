@@ -1,0 +1,205 @@
+import { useRef, type RefObject } from "react";
+import { Send, Trash2, Undo2 } from "lucide-react";
+import { Box, Button, Icon, Modal } from "@levkobe/c7one-dev";
+import {
+  usePublicationCommands,
+  usePublications,
+} from "../commands/commands";
+import { draftOf } from "../commands/publicationCommands";
+import {
+  NewRecordForm,
+  RecordEditForm,
+  useRows,
+  useTable,
+  type Achievement,
+  type Deed,
+  type Member,
+  type Reward,
+} from "../data/data";
+import { isMentor, isPublic, nextOrder, ownershipFor } from "../derived/derived";
+import { useI18n } from "../i18n/i18n";
+import type { OwnedItemTable } from "../rules/rules";
+import { useCurrentMember } from "../session/session";
+import {
+  mentorDeedFields,
+  mentorRewardFields,
+  playerDeedFields,
+  playerRewardFields,
+  type CatalogItemTable,
+} from "./catalogFields";
+import { StatusTag } from "./StatusTag";
+
+type Item = Deed | Reward;
+
+export type ItemEditorSubject =
+  | { purpose: "edit"; item: Item }
+  | { purpose: "create"; defaults?: Partial<Deed & Reward> };
+
+export function ItemActions({ table, item, onDone }: { table: OwnedItemTable; item: Deed | Reward | Achievement; onDone?: () => void }) {
+  const { t } = useI18n();
+  const status = usePublications().statusOf(item);
+  const { publish, unpublish } = usePublicationCommands(table);
+  const writer = useTable(table);
+  const remove = () => {
+    writer.remove(item.id);
+    onDone?.();
+  };
+  if (status === "public") return null;
+  return (
+    <Box flow="row" width="fill" className="inline-flex items-center gap-2">
+      <StatusTag status={status} />
+      <Box flow="row" width="fill" className="inline-flex justify-end gap-2">
+        {status === "awaiting" ? (
+          <Button variant="ghost" onClick={() => unpublish(item)}>
+            <Icon icon={Undo2} />
+            {t("item.withdraw")}
+          </Button>
+        ) : (
+          <Button variant="secondary" onClick={() => publish(item)}>
+            <Icon icon={Send} />
+            {t("item.publish")}
+          </Button>
+        )}
+        <Button variant="ghost" tone="error" onClick={remove}>
+          <Icon icon={Trash2} />
+          {t("item.delete")}
+        </Button>
+      </Box>
+    </Box>
+  );
+}
+
+type SaveIntent = "save" | "publish";
+
+const itemFormId = "item-editor-form";
+
+interface ItemFormProps {
+  subject: ItemEditorSubject;
+  member: Member;
+  onSaved: (row: Item) => void;
+}
+
+interface ActionBarProps {
+  table: CatalogItemTable;
+  subject: ItemEditorSubject;
+  member: Member;
+  intent: RefObject<SaveIntent>;
+  onDone: () => void;
+}
+
+function EditorActionBar({ table, subject, member, intent, onDone }: ActionBarProps) {
+  const { t } = useI18n();
+  const publications = usePublications();
+  const { unpublish } = usePublicationCommands(table);
+  const writer = useTable(table);
+  const editedItem = subject.purpose === "edit" ? subject.item : undefined;
+  const status = editedItem ? publications.statusOf(editedItem) : "draft";
+  const isOwnItem = editedItem !== undefined && !isPublic(editedItem);
+  const canPublish = !isMentor(member) && status !== "awaiting";
+  const closeAfter = (action: () => void) => () => {
+    action();
+    onDone();
+  };
+  return (
+    <Box flow="row" width="fill" data-item-editor-actions="" className="inline-flex items-center gap-2">
+      {isOwnItem && (
+        <Button type="button" variant="ghost" tone="error" onClick={closeAfter(() => writer.remove(editedItem.id))}>
+          <Icon icon={Trash2} />
+          {t("item.delete")}
+        </Button>
+      )}
+      <Box flow="row" width="fill" className="inline-flex justify-end gap-2">
+        {editedItem && status === "awaiting" && (
+          <Button type="button" variant="ghost" onClick={closeAfter(() => unpublish(editedItem))}>
+            <Icon icon={Undo2} />
+            {t("item.withdraw")}
+          </Button>
+        )}
+        {canPublish && (
+          <Button type="submit" form={itemFormId} variant="secondary" onClick={() => (intent.current = "publish")}>
+            <Icon icon={Send} />
+            {t("item.publish")}
+          </Button>
+        )}
+        <Button type="submit" form={itemFormId} onClick={() => (intent.current = "save")}>
+          {editedItem && isPublic(editedItem) && !isMentor(member) ? t("item.saveDraft") : t("item.save")}
+        </Button>
+      </Box>
+    </Box>
+  );
+}
+
+function useSaveThenPublish(table: CatalogItemTable, intent: RefObject<SaveIntent>, onDone: () => void) {
+  const { publish, unpublish } = usePublicationCommands(table);
+  return (row: Item) => {
+    if (row.stage === "published") unpublish(row);
+    if (intent.current === "publish" && !isPublic(row)) publish({ ...row, stage: "private" });
+    onDone();
+  };
+}
+
+const formParts = { submit: null, formId: itemFormId } as const;
+
+function DeedForm({ subject, member, onSaved }: ItemFormProps) {
+  const deeds = useRows("deeds");
+  const fields = isMentor(member) ? mentorDeedFields : playerDeedFields;
+  if (subject.purpose === "create") {
+    const defaults = { repeat: "never", list: "plan", bills: 0, order: nextOrder(deeds), archived: false, ...ownershipFor(member), ...subject.defaults } as const;
+    return <NewRecordForm table="deeds" fields={fields} defaults={defaults} onSaved={onSaved} {...formParts} />;
+  }
+  const { item } = subject;
+  if (isPublic(item) && !isMentor(member))
+    return <NewRecordForm table="deeds" fields={fields} defaults={draftOf(item, member.id)} onSaved={onSaved} {...formParts} />;
+  return <RecordEditForm table="deeds" id={item.id} fields={fields} onSaved={onSaved} {...formParts} />;
+}
+
+function RewardForm({ subject, member, onSaved }: ItemFormProps) {
+  const rewards = useRows("rewards");
+  const fields = isMentor(member) ? mentorRewardFields : playerRewardFields;
+  if (subject.purpose === "create") {
+    const defaults = { cost: 0, order: nextOrder(rewards), archived: false, ...ownershipFor(member), ...subject.defaults };
+    return <NewRecordForm table="rewards" fields={fields} defaults={defaults} onSaved={onSaved} {...formParts} />;
+  }
+  const { item } = subject;
+  if (isPublic(item) && !isMentor(member))
+    return <NewRecordForm table="rewards" fields={fields} defaults={draftOf(item, member.id)} onSaved={onSaved} {...formParts} />;
+  return <RecordEditForm table="rewards" id={item.id} fields={fields} onSaved={onSaved} {...formParts} />;
+}
+
+const formByTable = { deeds: DeedForm, rewards: RewardForm };
+
+function EditedItemStatus({ item }: { item: Item }) {
+  return <StatusTag status={usePublications().statusOf(item)} />;
+}
+
+interface ItemEditorDialogProps {
+  table: CatalogItemTable;
+  subject: ItemEditorSubject | undefined;
+  onClose: () => void;
+}
+
+export function ItemEditorDialog({ table, subject, onClose }: ItemEditorDialogProps) {
+  const { t } = useI18n();
+  const member = useCurrentMember();
+  const intent = useRef<SaveIntent>("save");
+  const finishSave = useSaveThenPublish(table, intent, onClose);
+  const ItemForm = formByTable[table];
+  const title = subject?.purpose === "edit" ? t(`item.edit.${table}`) : t(`create.${table}`);
+  const isReady = subject !== undefined && member !== undefined;
+  return (
+    <Modal
+      open={subject !== undefined}
+      onOpenChange={(open) => !open && onClose()}
+      title={title}
+      maxHeight="90vh"
+      footer={isReady ? <EditorActionBar table={table} subject={subject} member={member} intent={intent} onDone={onClose} /> : undefined}
+    >
+      {isReady && (
+        <Box flow="column" width="fill" className="gap-3">
+          {subject.purpose === "edit" && <EditedItemStatus item={subject.item} />}
+          <ItemForm subject={subject} member={member} onSaved={finishSave} />
+        </Box>
+      )}
+    </Modal>
+  );
+}

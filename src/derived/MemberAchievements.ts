@@ -8,6 +8,7 @@ import {
   type MilestoneRule,
   type ProgressEvent,
 } from "@levkobe/c7one-dev/progression";
+import { isRepeatable } from "./deedKind";
 import type { Achievement, Deed, LedgerEntry } from "../data/data";
 import { missedDaysAllowed, type AchievementRule } from "../rules/rules";
 import { categoryChain } from "./categoryChain";
@@ -37,10 +38,6 @@ type ProgressOfRule = {
 };
 
 const wholeGroup = "all";
-
-export function isHabit(deed: Deed): boolean {
-  return deed.kind === "habit";
-}
 
 function keyIs(deedId: string): EventMatch {
   return { by: "key", equals: deedId };
@@ -146,7 +143,7 @@ const milestoneRulesByType: {
   }),
   streak: (rule, { deeds }) =>
     ruleByTarget(
-      deeds.filter(isHabit).map((deed) => deed.id),
+      deeds.filter(isRepeatable).map((deed) => deed.id),
       (deedId) => ({
         type: "streak",
         where: keyIs(deedId),
@@ -274,7 +271,7 @@ export class MemberAchievements {
 
   private habitsOnStreakOf(dayCount: number): number {
     return this.catalog.deeds
-      .filter(isHabit)
+      .filter(isRepeatable)
       .filter((deed) => this.currentStreakOf(deed) >= dayCount).length;
   }
 

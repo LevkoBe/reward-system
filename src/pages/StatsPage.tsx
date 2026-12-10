@@ -42,7 +42,7 @@ function MemberStatsView({
   const window = periodWindow(period, new Date(), periodOptions);
   const dailyEarnings = stats.dailyEarnings(window);
   const categoryEarnings = stats.earnedByTopCategory(window);
-  const approvedDays = stats.approvedPerDay();
+  const completedDays = stats.completedPerDay();
   const streaks = stats.streaks();
   return (
     <>
@@ -59,10 +59,10 @@ function MemberStatsView({
         <BarChart items={categoryEarnings} x="category" y="earned" />
       </StatsCard>
       <StatsCard
-        title={t("stats.approvedPerDay")}
-        isEmpty={approvedDays.length === 0}
+        title={t("stats.completedPerDay")}
+        isEmpty={completedDays.length === 0}
       >
-        <Heatmap items={approvedDays} />
+        <Heatmap items={completedDays} />
       </StatsCard>
       <StatsCard title={t("stats.streaks")} isEmpty={streaks.length === 0}>
         <Collection

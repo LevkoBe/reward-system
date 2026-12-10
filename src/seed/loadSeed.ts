@@ -1,5 +1,4 @@
-import { dayKeyOf } from "@levkobe/c7one-dev";
-import type { Recurrence } from "@levkobe/c7one-dev/data";
+import { dueOnFor, publicOwnership } from "../derived/derived";
 import type { WriterOf } from "../commands/writers";
 import type { AchievementRule } from "../rules/rules";
 import type { SeedLocale } from "../i18n/i18n";
@@ -63,6 +62,7 @@ function ruleWithIds(
   };
 }
 
+
 function insertAchievements(
   names: SeedNames,
   achievements: SeedTables["achievements"],
@@ -75,16 +75,14 @@ function insertAchievements(
       icon,
       rule: ruleWithIds(rule, categoryIdByKey),
       bonusPerLevel,
+      ...publicOwnership,
     }).id,
   ]);
   return Object.fromEntries(entries);
 }
 
-function recurrenceOf(deed: SeedDeed, from: string): Recurrence | undefined {
-  if (!deed.every) return undefined;
-  return deed.on
-    ? { every: deed.every, on: [...deed.on], from }
-    : { every: deed.every, from };
+function dueOf(deed: SeedDeed, today: Date) {
+  return deed.due ? { dueOn: dueOnFor(deed.due, today) } : {};
 }
 
 function insertDeeds(
@@ -92,15 +90,16 @@ function insertDeeds(
   deeds: SeedTables["deeds"],
   categoryIdByKey: IdByKey<CategoryKey>,
 ): void {
-  const seedDay = dayKeyOf(new Date());
+  const today = new Date();
   seedDeeds.forEach((deed: SeedDeed, order) => {
     deeds.insert({
       name: names.deeds[deed.key as DeedKey],
       categoryId: categoryIdByKey[deed.category],
-      kind: deed.kind,
       bills: deed.bills,
-      recurrence: recurrenceOf(deed, seedDay),
-      boardColumn: deed.boardColumn,
+      repeat: deed.repeat ?? "never",
+      list: deed.list ?? "plan",
+      ...dueOf(deed, today),
+      ...publicOwnership,
       order,
       archived: false,
     });
@@ -121,7 +120,7 @@ function insertRewards(
       cost: reward.cost,
       gateAchievementId: gate && achievementIdByKey[gate.achievement],
       gateLevel: gate?.level,
-      oneOff: false,
+      ...publicOwnership,
       order,
       archived: false,
     });

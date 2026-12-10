@@ -94,3 +94,39 @@ describe("review", () => {
     expect(group.claims.map((unit) => unit.sign)).toEqual([1, -1]);
   });
 });
+
+describe("claims on a Deed that isn't public", () => {
+  it("are not paid while the Deed is a player's own", () => {
+    const group = memoryGroup();
+    const ownDeed = deedRow({ bills: 4, stage: "private", ownerId: ann });
+    claim(group.tables, group.records(), ann, ownDeed, 1, nextTime());
+    review(group.tables, group.claims[0], ownDeed, "approved", undefined, nextTime());
+    expect(group.ledger).toEqual([]);
+    expect(group.records().requestState(group.claims[0].id)).toBe("pending");
+  });
+
+  it("on a draft of a public Deed go to the public Deed", () => {
+    const group = memoryGroup();
+    const publicDeed = deedRow({ bills: 4 });
+    const draft = deedRow({ bills: 0, stage: "private", ownerId: ann, replacesId: publicDeed.id });
+    claim(group.tables, group.records(), ann, draft, 1, nextTime());
+    expect(group.claims[0].deedId).toBe(publicDeed.id);
+    review(group.tables, group.claims[0], publicDeed, "approved", undefined, nextTime());
+    expect(balance(ann, group.ledger)).toBe(4);
+    expect(group.records().deedMetrics(draft, ann).value).toBe(4);
+  });
+});
+
+describe("a Deed's limit", () => {
+  it("lets only the first claims in, across members, and frees a place when one is rejected", () => {
+    const group = memoryGroup();
+    const deed = deedRow({ limit: 2 });
+    claim(group.tables, group.records(), ann, deed, 1, nextTime());
+    claim(group.tables, group.records(), bob, deed, 1, nextTime());
+    claim(group.tables, group.records(), ann, deed, 1, nextTime());
+    expect(group.claims).toHaveLength(2);
+    review(group.tables, group.claims[1], deed, "rejected", undefined, nextTime());
+    claim(group.tables, group.records(), ann, deed, 1, nextTime());
+    expect(group.claims).toHaveLength(3);
+  });
+});

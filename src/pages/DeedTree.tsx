@@ -10,7 +10,7 @@ import {
 } from "@levkobe/c7one-dev/graph";
 import { useEarnCommands, useMemberAchievements } from "../commands/commands";
 import { useRows, type Deed } from "../data/data";
-import { catalogEntries, isUnderCategory } from "../derived/derived";
+import { catalogEntries, isUnderCategory, kindOf } from "../derived/derived";
 import type { DeedKind, EarnMode } from "../rules/rules";
 import { useI18n } from "../i18n/i18n";
 import { achievementBadgeOf } from "./achievementBadge";
@@ -20,14 +20,13 @@ import { TitledCircle, TitledRow } from "./titledTreeNodes";
 import { useNodeShade } from "../look/look";
 import { useMemberEarnings } from "./useMemberEarnings";
 
-
 interface DeedTreeProps {
   memberId: string;
   mode: EarnMode;
   kind: DeedKind | AnyValue;
   categoryId: string;
   layout: TreeLayout;
-  showsDone?: boolean;
+  onOpen?: (deed: Deed) => void;
 }
 
 const deedTreeNodes: Partial<TreeViewSlots<DeedLeaf>> = {
@@ -45,13 +44,14 @@ export function DeedTree({
   kind,
   categoryId,
   layout,
-  showsDone = false,
+  onOpen,
 }: DeedTreeProps) {
   const { t, tn } = useI18n();
   const categories = useRows("categories");
   const [settings] = useRows("settings");
   const levelScale = settings?.levelScale ?? "fibonacci";
-  const { visible, deedById, metricsOf } = useMemberEarnings(memberId, mode);
+  const { records, visible, deedById, metricsOf } = useMemberEarnings(memberId, mode);
+  const doneIds = useMemo(() => new Set(visible.done.map((deed) => deed.id)), [visible]);
   const achievements = useMemberAchievements(memberId);
   const { claim } = useEarnCommands();
 
@@ -63,6 +63,8 @@ export function DeedTree({
         label: deed.name,
         title: tn("earn.completions", completions),
         level: levelOf(completions, levelScale).level,
+        isSoldOut: !records.hasRoomFor(deed),
+        isFinished: doneIds.has(deed.id),
         badges: achievements
           .linkedTo(deed)
           .map((achievement) =>
@@ -73,20 +75,16 @@ export function DeedTree({
           ),
       };
     };
-    const open = catalogEntries(categories, "earn", visible.open, leafOf);
-    const doneGroup =
-      showsDone && visible.done.length > 0
-        ? [{ label: t("earn.done"), items: visible.done.map(leafOf) }]
-        : [];
-    return [...open, ...doneGroup] as Entries<DeedLeaf>;
+    const shownDeeds = [...visible.open, ...visible.done];
+    return catalogEntries(categories, "earn", shownDeeds, leafOf) as Entries<DeedLeaf>;
   }, [
     categories,
     visible,
-    showsDone,
+    doneIds,
     metricsOf,
     achievements,
     levelScale,
-    t,
+    records,
     tn,
   ]);
 
@@ -95,7 +93,7 @@ export function DeedTree({
       if ("items" in item) return true;
       const deed = deedById.get(item.value);
       if (!deed) return false;
-      const isOfKind = kind === anyValue || deed.kind === kind;
+      const isOfKind = kind === anyValue || kindOf(deed) === kind;
       return (
         isOfKind &&
         (categoryId === anyValue ||
@@ -107,7 +105,6 @@ export function DeedTree({
 
   const nodeShade = useNodeShade(deedById);
 
-  const doneIds = new Set(visible.done.map((deed) => deed.id));
   if (items.length === 0)
     return <EmptyMessage message={t("earn.nothingToClaim")} />;
   return (
@@ -122,7 +119,11 @@ export function DeedTree({
       progress={progressToGoal}
       onStep={(leaf, delta) => {
         const deed = deedById.get(leaf.value);
-        if (deed && !doneIds.has(deed.id)) claim(memberId, deed, delta);
+        if (deed) claim(memberId, deed, delta);
+      }}
+      nodeMenu={(item) => {
+        const deed = "items" in item ? undefined : deedById.get(item.value);
+        return deed && onOpen ? [{ label: t("item.edit.deeds"), onSelect: () => onOpen(deed) }] : [];
       }}
       storageKey={`reward-system:tree:${layout}:${memberId}`}
       slots={deedTreeNodes}

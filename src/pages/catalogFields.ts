@@ -1,25 +1,23 @@
 import type { Side } from "../rules/rules";
 
 export const categoryFields = ["name", "parentId", "icon", "color"] as const;
-export const deedFields = [
+export const playerDeedFields = [
   "name",
   "categoryId",
-  "kind",
-  "recurrence",
-  "bills",
+  "repeat",
+  "dueOn",
   "goal",
-  "goalPeriod",
-  "prerequisiteId",
-  "assigneeId",
+  "limit",
 ] as const;
-export const rewardFields = [
+export const mentorDeedFields = [...playerDeedFields, "bills"] as const;
+export const playerRewardFields = [
   "name",
   "categoryId",
-  "cost",
   "gateAchievementId",
   "gateLevel",
-  "oneOff",
+  "limit",
 ] as const;
+export const mentorRewardFields = [...playerRewardFields, "cost"] as const;
 
 export const itemTableBySide = {
   earn: "deeds",

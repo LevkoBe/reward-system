@@ -12,7 +12,7 @@ export type CatalogNode = {
 
 interface CatalogItemRow {
   id: string;
-  categoryId: string;
+  categoryId?: string;
   order: number;
 }
 
@@ -28,7 +28,7 @@ interface CatalogRows {
 }
 
 function itemsInCategoryExcept(
-  categoryId: string,
+  categoryId: string | undefined,
   excludedId: string,
   items: readonly CatalogItemRow[],
 ): CatalogItemRow[] {

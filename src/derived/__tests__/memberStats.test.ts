@@ -31,3 +31,29 @@ describe("member stats", () => {
     expect(stats.earnedByTopCategory(window)).toEqual([{ category: "Chores", earned: 8 }]);
   });
 });
+
+describe("member stats dated by completion", () => {
+  const sunday = new Date(2026, 2, 8, 12);
+  const completedClaims = [claimOn("monday", firstDay), claimOn("wednesday", thirdDay)];
+  const approvedOnSunday = [entry("earn", 3, sunday, "monday"), entry("earn", 5, sunday, "wednesday")];
+  const approvedLater = new MemberStats(
+    "ann",
+    approvedOnSunday,
+    completedClaims,
+    { categories: [chores, kitchen], deeds: [dishes] },
+    sunday,
+  );
+  const completionWeek = { start: new Date(2026, 2, 2), end: new Date(2026, 2, 5) };
+
+  it("count earnings on the day the Deed was completed, not the day it was approved", () => {
+    expect(approvedLater.dailyEarnings(completionWeek).map((day) => day.earned)).toEqual([3, 0, 5]);
+  });
+
+  it("add earnings under their category in the window of their completion", () => {
+    expect(approvedLater.earnedByTopCategory(completionWeek)).toEqual([{ category: "Chores", earned: 8 }]);
+  });
+
+  it("show each completion on its own day in the completed-per-day heatmap", () => {
+    expect(approvedLater.completedPerDay().map((day) => day.date.getDate())).toEqual([2, 4]);
+  });
+});

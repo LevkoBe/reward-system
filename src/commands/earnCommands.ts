@@ -1,5 +1,5 @@
 import type { Claim, Deed } from "../data/data";
-import type { EarnRecords } from "../derived/derived";
+import { isPublic, targetIdOf, type EarnRecords } from "../derived/derived";
 import { now, type WriterOf } from "./writers";
 
 export interface EarnTables {
@@ -19,9 +19,13 @@ export function claim(
   delta: StepSign,
   at = now(),
 ): void {
-  const opposite = records.newestPendingClaim(memberId, deed.id, -delta);
+  const opposite = records.newestPendingClaim(memberId, targetIdOf(deed), -delta);
   if (opposite) tables.claims.remove(opposite.id);
-  else tables.claims.insert({ memberId, deedId: deed.id, sign: delta, at });
+  else if (delta < 0 || records.hasRoomFor(deed)) recordClaim(tables, memberId, deed, delta, at);
+}
+
+export function recordClaim(tables: EarnTables, memberId: string, deed: Deed, sign: StepSign, at = now()): void {
+  tables.claims.insert({ memberId, deedId: targetIdOf(deed), sign, at });
 }
 
 export function justify(
@@ -40,15 +44,17 @@ export function review(
   note?: string,
   at = now(),
 ): void {
-  if (verdict === "approved") {
-    tables.ledger.insert({
-      memberId: reviewedClaim.memberId,
-      type: "earn",
-      amount: deed.bills * reviewedClaim.sign,
-      requestId: reviewedClaim.id,
-      at,
-    });
-  } else {
+  if (verdict !== "approved") {
     tables.reviews.insert({ requestId: reviewedClaim.id, verdict, note, at });
+    return;
   }
+  if (!isPublic(deed)) return;
+  tables.ledger.insert({
+    memberId: reviewedClaim.memberId,
+    type: "earn",
+    amount: deed.bills * reviewedClaim.sign,
+    requestId: reviewedClaim.id,
+    note: deed.name,
+    at,
+  });
 }

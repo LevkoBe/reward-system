@@ -3,26 +3,25 @@ import type { PeriodOptions } from "@levkobe/c7one-dev/progression";
 export const roles = ["admin", "player", "npc"] as const;
 export type Role = (typeof roles)[number];
 
-export const deedKinds = ["habit", "one-time", "scheduled", "backlog"] as const;
+export const deedKinds = ["one-time", "planned", "repeatable"] as const;
 export type DeedKind = (typeof deedKinds)[number];
 
-export const plannedBacklogColumns = ["someday", "next"] as const;
-export type PlannedBacklogColumn = (typeof plannedBacklogColumns)[number];
-export type BacklogColumn = PlannedBacklogColumn | "promote";
+export const deedLists = ["backlog", "plan"] as const;
+export type DeedList = (typeof deedLists)[number];
 
-export const promotedKinds = [
-  "one-time",
-  "habit",
-] as const satisfies readonly DeedKind[];
-export type PromotedKind = (typeof promotedKinds)[number];
+export const stages = ["private", "published", "public"] as const;
+export type Stage = (typeof stages)[number];
 
-export const ideaColumns = ["proposed", "priced", "declined"] as const;
-export type IdeaColumn = (typeof ideaColumns)[number];
+export const ownedItemTables = ["deeds", "rewards", "achievements"] as const;
+export type OwnedItemTable = (typeof ownedItemTables)[number];
 
-export const scheduleWindow = { daysBack: 7, daysAhead: 14 };
+export const publicationVerdicts = ["approved", "rejected"] as const;
 
-export const periods = ["day", "week", "month"] as const;
+export const periods = ["day", "week", "month", "year"] as const;
 export type Period = (typeof periods)[number];
+
+export const repeats = ["never", ...periods] as const;
+export type Repeat = (typeof repeats)[number];
 
 export const levelScales = ["fibonacci", "doubling", "linear"] as const;
 export type LevelScale = (typeof levelScales)[number];

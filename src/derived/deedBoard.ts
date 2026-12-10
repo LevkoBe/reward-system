@@ -1,0 +1,87 @@
+import type { Deed } from "../data/data";
+import { periods, type Period } from "../rules/rules";
+import { kindOf } from "./deedKind";
+import type { DeedStanding } from "./deedStanding";
+import { dueOnFor, periodDueBy } from "./duePeriods";
+
+export type PlanColumn = "one-time" | `planned:${Period}` | `repeatable:${Period}`;
+export type PlacingColumn = "backlog" | PlanColumn;
+export type DeedColumn = PlacingColumn | "finished" | "hidden";
+
+export type DeedCard = Deed & { column: DeedColumn; standing: DeedStanding };
+
+function planColumnOf(deed: Deed, today: Date): PlanColumn {
+  if (deed.repeat !== "never") return `repeatable:${deed.repeat}`;
+  if (kindOf(deed) === "planned") return `planned:${periodDueBy(deed.dueOn!, today)}`;
+  return "one-time";
+}
+
+function columnOf(deed: Deed, standing: DeedStanding, today: Date): DeedColumn {
+  if (standing === "hidden" || standing === "finished") return standing;
+  if (deed.list === "backlog") return "backlog";
+  return planColumnOf(deed, today);
+}
+
+const newestFirstColumns: readonly DeedColumn[] = ["backlog"];
+
+function orderStepIn(column: DeedColumn): number {
+  return newestFirstColumns.includes(column) ? -1 : 1;
+}
+
+function sortKeyOf(card: DeedCard): number {
+  return card.order * orderStepIn(card.column);
+}
+
+function byColumnOrder(cards: readonly DeedCard[]): DeedCard[] {
+  return [...cards].sort((first, second) => sortKeyOf(first) - sortKeyOf(second));
+}
+
+export function deedCards(deeds: readonly Deed[], standingOfDeed: (deed: Deed) => DeedStanding, today: Date): DeedCard[] {
+  const cards = byColumnOrder(
+    deeds.map((deed) => {
+      const standing = standingOfDeed(deed);
+      return { ...deed, standing, column: columnOf(deed, standing, today) };
+    }),
+  );
+  return [...cards.filter((card) => card.standing !== "skipped"), ...cards.filter((card) => card.standing === "skipped")];
+}
+
+type DeedPlacement = Pick<Deed, "list" | "repeat" | "dueOn">;
+
+function planned(period: Period, today: Date): DeedPlacement {
+  return { list: "plan", repeat: "never", dueOn: dueOnFor(period, today) };
+}
+
+function repeating(period: Period): DeedPlacement {
+  return { list: "plan", repeat: period, dueOn: undefined };
+}
+
+const oneTime: DeedPlacement = { list: "plan", repeat: "never", dueOn: undefined };
+
+function placementByColumn(today: Date): Record<PlacingColumn, Partial<DeedPlacement>> {
+  return Object.fromEntries([
+    ["backlog", { list: "backlog" }],
+    ["one-time", oneTime],
+    ...periods.map((period) => [`planned:${period}`, planned(period, today)]),
+    ...periods.map((period) => [`repeatable:${period}`, repeating(period)]),
+  ]) as Record<PlacingColumn, Partial<DeedPlacement>>;
+}
+
+export function placementFor(column: PlacingColumn, today: Date): Partial<DeedPlacement> {
+  return placementByColumn(today)[column];
+}
+
+export function isPlacingColumn(column: DeedColumn): column is PlacingColumn {
+  return column !== "finished" && column !== "hidden";
+}
+
+export function orderAtIndex(cards: readonly DeedCard[], column: DeedColumn, index: number, movedId: string): number {
+  const others = cards.filter((card) => card.column === column && card.id !== movedId);
+  const before = others[index - 1]?.order;
+  const after = others[index]?.order;
+  if (before !== undefined && after !== undefined) return (before + after) / 2;
+  const step = orderStepIn(column);
+  if (before !== undefined) return before + step;
+  if (after !== undefined) return after - step;
+  return 0;
+}

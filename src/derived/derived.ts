@@ -27,10 +27,23 @@ export { isEmptyCategory } from "./isEmptyCategory";
 export type { Catalog } from "./isEmptyCategory";
 export { memberName, profileOf } from "./memberName";
 export { byOrder, nextOrder } from "./catalogOrder";
-export { scheduledVisits, claimTimeOn } from "./scheduledVisits";
-export type { ScheduledVisit } from "./scheduledVisits";
-export { backlogCards, ideaCards } from "./boardCards";
-export type { BacklogCard, IdeaCard } from "./boardCards";
+export {
+  Publications,
+  isPublic,
+  isMentor,
+  ownershipFor,
+  privateOwnership,
+  publicOwnership,
+  targetIdOf,
+  claimsOnPublicDeeds,
+} from "./Publications";
+export type { OwnedItem, ItemStatus } from "./Publications";
+export { dueOnFor, periodDueBy, isOverdue } from "./duePeriods";
+export { kindOf, isRepeatable, isRepeatingInPlan } from "./deedKind";
+export { standingOf } from "./deedStanding";
+export type { DeedStanding, StandingContext } from "./deedStanding";
+export { deedCards, placementFor, isPlacingColumn, orderAtIndex } from "./deedBoard";
+export type { DeedCard, DeedColumn, PlacingColumn, PlanColumn } from "./deedBoard";
 export { catalogDropUpdates } from "./catalogDrop";
 export type { CatalogNode } from "./catalogDrop";
 export { dateOfDayKey } from "./dateOfDayKey";
@@ -38,6 +51,8 @@ export { MemberStats } from "./MemberStats";
 export type {
   DailyEarning,
   CategoryEarning,
-  ApprovedDay,
+  CompletedDay,
   DeedStreak,
 } from "./MemberStats";
+export { mentorInbox } from "./mentorInbox";
+export type { InboxEntry, InboxSources } from "./mentorInbox";

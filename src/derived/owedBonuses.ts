@@ -10,12 +10,13 @@ import {
   streakBonusThresholds,
 } from "../rules/rules";
 import { deedEvents } from "./deedEvents";
+import { isPublic } from "./Publications";
 import type { EarnRecords } from "./EarnRecords";
 import type { OfferRecords } from "./OfferRecords";
 import type { OwedEntry } from "./owedEntry";
+import { isRepeatable } from "./deedKind";
 import {
   isGrantedByAdmin,
-  isHabit,
   MemberAchievements,
   type AchievementCatalog,
 } from "./MemberAchievements";
@@ -119,9 +120,11 @@ export function owedBonuses(
   { members, catalog, records, offers, ledger }: GroupProgress,
   now: Date,
 ): OwedEntry[] {
-  const habits = catalog.deeds.filter(isHabit);
+  const habits = catalog.deeds.filter(
+    (deed) => isRepeatable(deed) && isPublic(deed),
+  );
   const automatic = catalog.achievements.filter(
-    (achievement) => !isGrantedByAdmin(achievement),
+    (achievement) => !isGrantedByAdmin(achievement) && isPublic(achievement),
   );
   return members
     .filter((member) => member.role === "player")

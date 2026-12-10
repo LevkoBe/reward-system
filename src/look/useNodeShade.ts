@@ -3,7 +3,7 @@ import type { TreeItem, TreeMetrics } from "@levkobe/c7one-dev/graph";
 import type { CatalogBranch } from "../derived/derived";
 import { useCategoryColors } from "./useCategoryColors";
 
-export function useNodeShade(rowById: ReadonlyMap<string, { categoryId: string }>) {
+export function useNodeShade(rowById: ReadonlyMap<string, { categoryId?: string }>) {
   const colors = useCategoryColors();
   return useCallback(
     (item: TreeItem, metrics: TreeMetrics) =>

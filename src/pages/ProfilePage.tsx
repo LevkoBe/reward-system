@@ -4,6 +4,7 @@ import { RecordEditForm, useRows, useTable, type Profile } from "../data/data";
 import { memberName, profileOf } from "../derived/derived";
 import { MemberAvatar, useCurrentMember } from "../session/session";
 import { useI18n } from "../i18n/i18n";
+import { NewAchievementButton } from "./AchievementDialog";
 import { AchievementShowcase } from "./AchievementShowcase";
 import { OverdueLoans } from "./OverdueLoans";
 import { ProfileStatsStrip } from "./ProfileStatsStrip";
@@ -49,7 +50,12 @@ export function ProfilePage() {
         </Box>
         {profile && <AvatarEditor profile={profile} />}
       </Surface>
-      <Surface elevated width="fill<40rem" title={t("profile.achievements")}>
+      <Surface
+        elevated
+        width="fill<40rem"
+        title={t("profile.achievements")}
+        footer={<NewAchievementButton creator={member} />}
+      >
         <AchievementShowcase memberId={member.id} />
       </Surface>
     </Box>

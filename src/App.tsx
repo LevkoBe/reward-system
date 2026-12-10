@@ -1,6 +1,6 @@
 import { createElement } from "react";
 import { AppShell, Box, Pages, Unit } from "@levkobe/c7one-dev";
-import { useSettle } from "./commands/commands";
+import { useIdeaConversion, useSettle } from "./commands/commands";
 import type { Member } from "./data/data";
 import { useI18n } from "./i18n/i18n";
 import { pageByValue, pageValuesByRole } from "./pages/pages";
@@ -49,7 +49,9 @@ function CurrentMemberPages() {
 
 function GroupApp() {
   const { t } = useI18n();
-  useSettle(useIsAdminDevice());
+  const isAdminDevice = useIsAdminDevice();
+  useSettle(isAdminDevice);
+  useIdeaConversion(useCurrentMember()?.id);
   useGroupNameFromSettings();
 
   return (

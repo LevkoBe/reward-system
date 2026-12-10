@@ -47,7 +47,7 @@ describe("the cart", () => {
     fillCart(group, ann, ball, 1);
     fillCart(group, bob, ball, 3);
     expect(group.spendRecords().cartTotal(ann)).toBe(10);
-    expect(placeOrder(group.tables, group.spendRecords(), ann)).toEqual({ placed: true });
+    expect(placeOrder(group.tables, group.spendRecords(), ann, group.rewards)).toEqual({ placed: true });
     expect(group.spendRecords().cartTotal(bob)).toBe(30);
     expect(group.spendRecords().available(bob)).toBe(30);
   });
@@ -58,7 +58,7 @@ describe("placing and fulfilling an order", () => {
     const ball = rewardRow({ cost: 20 });
     const group = groupWithBalance([ball], { [ann]: 30 });
     fillCart(group, ann, ball, 2);
-    expect(placeOrder(group.tables, group.spendRecords(), ann)).toEqual({ placed: false, shortfall: 10 });
+    expect(placeOrder(group.tables, group.spendRecords(), ann, group.rewards)).toEqual({ placed: false, shortfall: 10 });
     expect(group.orders.every((order) => !order.placed)).toBe(true);
     expect(group.spendRecords().available(ann)).toBe(30);
   });
@@ -67,7 +67,7 @@ describe("placing and fulfilling an order", () => {
     const ball = rewardRow({ cost: 8 });
     const group = groupWithBalance([ball], { [ann]: 30 });
     fillCart(group, ann, ball, 2);
-    placeOrder(group.tables, group.spendRecords(), ann);
+    placeOrder(group.tables, group.spendRecords(), ann, group.rewards);
     expect(group.spendRecords().reserved(ann)).toBe(16);
     expect(group.spendRecords().available(ann)).toBe(14);
 
@@ -92,7 +92,7 @@ describe("placing and fulfilling an order", () => {
     const ball = rewardRow({ cost: 5 });
     const group = groupWithBalance([ball], { [ann]: 20 });
     fillCart(group, ann, ball, 2);
-    placeOrder(group.tables, group.spendRecords(), ann);
+    placeOrder(group.tables, group.spendRecords(), ann, group.rewards);
     const [first, second] = group.orders;
     reviewOrder(group.tables, second, "approved", nextTime());
 
@@ -100,5 +100,44 @@ describe("placing and fulfilling an order", () => {
     withdraw(group.tables, group.spendRecords(), second);
     expect(group.orders).toEqual([second]);
     expect(group.spendRecords().available(ann)).toBe(15);
+  });
+});
+
+describe("rewards that aren't public", () => {
+  it("a player's own reward can't be put in the cart", () => {
+    const ownReward = rewardRow({ cost: 6, stage: "private", ownerId: ann });
+    const group = groupWithBalance([ownReward], { [ann]: 20 });
+    fillCart(group, ann, ownReward, 1);
+    expect(group.orders).toEqual([]);
+  });
+
+  it("a draft of a public reward is bought as the public reward, at its price", () => {
+    const lesson = rewardRow({ cost: 6 });
+    const draft = rewardRow({ cost: 0, stage: "private", ownerId: ann, replacesId: lesson.id });
+    const group = groupWithBalance([lesson, draft], { [ann]: 20 });
+    fillCart(group, ann, draft, 1);
+    expect(group.orders.map((order) => order.rewardId)).toEqual([lesson.id]);
+    expect(group.spendRecords().cartTotal(ann)).toBe(6);
+  });
+});
+
+describe("a reward's limit", () => {
+  it("lets only the first buyers take a unit, counting placed orders of everyone", () => {
+    const ticket = rewardRow({ cost: 1, limit: 2 });
+    const group = groupWithBalance([ticket], { [ann]: 20, [bob]: 20 });
+    fillCart(group, ann, ticket, 3);
+    expect(group.spendRecords().cartUnits(ann)).toHaveLength(2);
+    placeOrder(group.tables, group.spendRecords(), ann, group.rewards);
+    fillCart(group, bob, ticket, 1);
+    expect(group.spendRecords().cartUnits(bob)).toHaveLength(0);
+  });
+
+  it("refuses an order whose cart went over the limit because others ordered first", () => {
+    const ticket = rewardRow({ cost: 1, limit: 1 });
+    const group = groupWithBalance([ticket], { [ann]: 20, [bob]: 20 });
+    fillCart(group, ann, ticket, 1);
+    fillCart(group, bob, ticket, 1);
+    expect(placeOrder(group.tables, group.spendRecords(), ann, group.rewards)).toEqual({ placed: true });
+    expect(placeOrder(group.tables, group.spendRecords(), bob, group.rewards)).toEqual({ placed: false, soldOut: [ticket] });
   });
 });

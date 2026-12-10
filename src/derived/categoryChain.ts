@@ -10,7 +10,7 @@ export function categoryChain(
 }
 
 export function isUnderCategory(
-  categoryId: string,
+  categoryId: string | undefined,
   ancestorId: string,
   categories: readonly Category[],
 ): boolean {

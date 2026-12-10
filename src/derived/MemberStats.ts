@@ -16,7 +16,7 @@ import { missedDaysAllowed } from "../rules/rules";
 import { lifetimeEntries } from "./balance";
 import { categoryChain } from "./categoryChain";
 import { deedEvents, type EarnCatalog } from "./deedEvents";
-import { isHabit } from "./MemberAchievements";
+import { isRepeatable } from "./deedKind";
 import { groupedBy, sum } from "./rowMath";
 
 export interface DailyEarning {
@@ -29,7 +29,7 @@ export interface CategoryEarning {
   earned: number;
 }
 
-export interface ApprovedDay {
+export interface CompletedDay {
   date: Date;
   value: number;
 }
@@ -47,6 +47,14 @@ function daysFrom(first: Date, last: Date): Date[] {
   return days;
 }
 
+function datedByCompletion(
+  entry: LedgerEntry,
+  claimAtById: ReadonlyMap<string, string>,
+): LedgerEntry {
+  const completedAt = entry.requestId && claimAtById.get(entry.requestId);
+  return completedAt ? { ...entry, at: completedAt } : entry;
+}
+
 export class MemberStats {
   private readonly earnings: LedgerEntry[];
   private readonly events: ProgressEvent[];
@@ -58,7 +66,12 @@ export class MemberStats {
     private readonly catalog: EarnCatalog,
     private readonly now: Date,
   ) {
-    this.earnings = lifetimeEntries(memberId, ledger);
+    const claimAtById = new Map(
+      approvedClaims.map((claim) => [claim.id, claim.at]),
+    );
+    this.earnings = lifetimeEntries(memberId, ledger).map((entry) =>
+      datedByCompletion(entry, claimAtById),
+    );
     this.events = deedEvents(approvedClaims, catalog);
   }
 
@@ -98,7 +111,7 @@ export class MemberStats {
     }));
   }
 
-  approvedPerDay(): ApprovedDay[] {
+  completedPerDay(): CompletedDay[] {
     return this.approvedClaims.map((claim) => ({
       date: new Date(claim.at),
       value: claim.sign,
@@ -107,7 +120,7 @@ export class MemberStats {
 
   streaks(): DeedStreak[] {
     return this.catalog.deeds
-      .filter(isHabit)
+      .filter(isRepeatable)
       .map((deed) => ({
         deed,
         ...streak(this.eventsOf(deed), {

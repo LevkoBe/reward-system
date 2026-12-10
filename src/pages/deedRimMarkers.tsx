@@ -4,10 +4,13 @@ import type { CatalogLeaf } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import { achievementIcon, type AchievementBadge } from "./achievementBadge";
 import { AchievementDetails } from "./AchievementTile";
+import { SoldOutMarker } from "./SoldOutMarker";
 
 export type DeedLeaf = CatalogLeaf & {
   level: number;
   badges: AchievementBadge[];
+  isSoldOut: boolean;
+  isFinished: boolean;
 };
 
 function AchievementMarker({ badge }: { badge: AchievementBadge }) {
@@ -43,6 +46,7 @@ function LevelBadge({ level }: { level: number }) {
 export function deedRimMarkers(leaf: TreeLeaf<DeedLeaf>) {
   return [
     <LevelBadge key="level" level={leaf.level} />,
+    ...(leaf.isSoldOut ? [<SoldOutMarker key="soldOut" />] : []),
     ...leaf.badges.map((badge) => (
       <AchievementMarker key={badge.achievementId} badge={badge} />
     )),

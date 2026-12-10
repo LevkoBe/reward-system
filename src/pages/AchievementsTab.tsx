@@ -3,6 +3,8 @@ import { Award } from "lucide-react";
 import { Box, Surface } from "@levkobe/c7one-dev";
 import type { RecordAction } from "@levkobe/c7one-dev/data";
 import { useGrant } from "../commands/commands";
+import { useCurrentMember } from "../session/session";
+import { NewAchievementButton } from "./AchievementDialog";
 import { RecordTable, type Achievement } from "../data/data";
 import { isGrantedByAdmin } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
@@ -18,6 +20,7 @@ export function AchievementsTab() {
   const { t } = useI18n();
   const grantTo = useGrant();
   const [grantedAchievement, setGrantedAchievement] = useState<Achievement>();
+  const admin = useCurrentMember();
   const grant: RecordAction<Achievement> = {
     label: t("achievements.grant"),
     icon: Award,
@@ -26,6 +29,7 @@ export function AchievementsTab() {
 
   return (
     <Box flow="column" width="fill" className="gap-4 p-6">
+      {admin && <NewAchievementButton creator={admin} />}
       <Surface elevated title={t("achievements.granted")}>
         <RecordTable
           table="achievements"

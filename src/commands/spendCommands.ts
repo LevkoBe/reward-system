@@ -1,5 +1,10 @@
 import type { Order, Reward } from "../data/data";
-import { isUnlocked, type SpendRecords } from "../derived/derived";
+import {
+  isPublic,
+  isUnlocked,
+  targetIdOf,
+  type SpendRecords,
+} from "../derived/derived";
 import type { StepSign } from "./earnCommands";
 import { now, type WriterOf } from "./writers";
 
@@ -15,7 +20,12 @@ export type LevelOfAchievement = (achievementId: string) => number;
 
 export type PlaceOrderResult =
   | { placed: true }
-  | { placed: false; shortfall: number };
+  | { placed: false; shortfall: number }
+  | { placed: false; soldOut: Reward[] };
+
+export function isPurchasable(reward: Reward): boolean {
+  return isPublic(reward) || reward.replacesId !== undefined;
+}
 
 export function addToCart(
   tables: SpendTables,
@@ -27,19 +37,38 @@ export function addToCart(
   at = now(),
 ): void {
   if (!isUnlocked(reward, levelOfAchievement)) return;
+  const rewardId = targetIdOf(reward);
   if (delta > 0) {
-    tables.orders.insert({ memberId, rewardId: reward.id, placed: false, at });
+    if (!isPurchasable(reward) || !records.hasRoomFor(reward, memberId)) return;
+    tables.orders.insert({ memberId, rewardId, placed: false, at });
     return;
   }
-  const newest = records.newestCartUnit(memberId, reward.id);
+  const newest = records.newestCartUnit(memberId, rewardId);
   if (newest) tables.orders.remove(newest.id);
+}
+
+function soldOutInCart(
+  records: SpendRecords,
+  memberId: string,
+  rewards: readonly Reward[],
+): Reward[] {
+  const cartRewardIds = new Set(
+    records.cartUnits(memberId).map((unit) => unit.rewardId),
+  );
+  return rewards.filter(
+    (reward) =>
+      cartRewardIds.has(reward.id) && records.isOverLimit(reward, memberId),
+  );
 }
 
 export function placeOrder(
   tables: SpendTables,
   records: SpendRecords,
   memberId: string,
+  rewards: readonly Reward[],
 ): PlaceOrderResult {
+  const soldOut = soldOutInCart(records, memberId, rewards);
+  if (soldOut.length > 0) return { placed: false, soldOut };
   const shortfall = records.cartTotal(memberId) - records.available(memberId);
   if (shortfall > 0) return { placed: false, shortfall };
   for (const unit of records.cartUnits(memberId))
@@ -71,12 +100,13 @@ export function deliver(
   reward: Reward,
   at = now(),
 ): void {
-  if (records.orderState(order) !== "approved") return;
+  if (records.orderState(order) !== "approved" || !isPublic(reward)) return;
   tables.ledger.insert({
     memberId: order.memberId,
     type: "spend",
     amount: -reward.cost,
     requestId: order.id,
+    note: reward.name,
     at,
   });
 }

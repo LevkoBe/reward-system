@@ -1,8 +1,8 @@
 import type { IconName } from "lucide-react/dynamic";
 import type {
   AchievementRule,
-  PlannedBacklogColumn,
-  DeedKind,
+  Period,
+  DeedList,
   LevelScale,
   Side,
 } from "../rules/rules";
@@ -185,83 +185,74 @@ export type AchievementKey = (typeof seedAchievements)[number]["key"];
 export interface SeedDeed {
   key: string;
   category: CategoryKey;
-  kind: DeedKind;
   bills: number;
-  every?: "day" | "week" | "month";
-  on?: readonly number[];
-  boardColumn?: PlannedBacklogColumn;
+  repeat?: Period;
+  due?: Period;
+  list?: DeedList;
 }
 
 export const seedDeeds = [
   {
     key: "assignedChore",
     category: "chores",
-    kind: "habit",
+    repeat: "day",
     bills: middleOf(2, 5),
   },
-  { key: "selfStartedChore", category: "chores", kind: "habit", bills: 2 },
+  { key: "selfStartedChore", category: "chores", repeat: "day", bills: 2 },
   {
     key: "assignedQuest",
     category: "quests",
-    kind: "one-time",
     bills: middleOf(10, 30),
   },
   {
     key: "winChallenge",
     category: "challenges",
-    kind: "habit",
+    repeat: "day",
     bills: middleOf(5, 15),
   },
-  { key: "scaryThing", category: "challenges", kind: "one-time", bills: 15 },
-  { key: "avoidedThing", category: "challenges", kind: "one-time", bills: 10 },
-  { key: "teachSkill", category: "learning", kind: "habit", bills: 5 },
-  { key: "learnSkill", category: "learning", kind: "habit", bills: 5 },
-  { key: "exercise", category: "habits", kind: "habit", bills: 2 },
-  { key: "earlyRising", category: "habits", kind: "habit", bills: 1 },
-  { key: "teeth", category: "habits", kind: "habit", bills: 1 },
-  { key: "retry", category: "habits", kind: "habit", bills: 5 },
-  { key: "homework", category: "milestones", kind: "habit", bills: 2 },
-  { key: "gradeUp", category: "milestones", kind: "one-time", bills: 10 },
-  { key: "bigProject", category: "milestones", kind: "one-time", bills: 15 },
-  { key: "frustration", category: "selfDev", kind: "habit", bills: 3 },
-  { key: "conflict", category: "selfDev", kind: "habit", bills: 8 },
-  { key: "ownedMistake", category: "selfDev", kind: "habit", bills: 5 },
+  { key: "scaryThing", category: "challenges", bills: 15 },
+  { key: "avoidedThing", category: "challenges", bills: 10 },
+  { key: "teachSkill", category: "learning", repeat: "day", bills: 5 },
+  { key: "learnSkill", category: "learning", repeat: "day", bills: 5 },
+  { key: "exercise", category: "habits", repeat: "day", bills: 2 },
+  { key: "earlyRising", category: "habits", repeat: "day", bills: 1 },
+  { key: "teeth", category: "habits", repeat: "day", bills: 1 },
+  { key: "retry", category: "habits", repeat: "day", bills: 5 },
+  { key: "homework", category: "milestones", repeat: "day", bills: 2 },
+  { key: "gradeUp", category: "milestones", bills: 10 },
+  { key: "bigProject", category: "milestones", bills: 15 },
+  { key: "frustration", category: "selfDev", repeat: "day", bills: 3 },
+  { key: "conflict", category: "selfDev", repeat: "day", bills: 8 },
+  { key: "ownedMistake", category: "selfDev", repeat: "day", bills: 5 },
   {
     key: "takeOutTrash",
     category: "chores",
-    kind: "scheduled",
     bills: 2,
-    every: "week",
-    on: [1, 4],
+    due: "week",
   },
   {
     key: "tidyRoom",
     category: "chores",
-    kind: "scheduled",
     bills: 3,
-    every: "week",
-    on: [6],
+    due: "week",
   },
   {
     key: "practiceInstrument",
     category: "learning",
-    kind: "scheduled",
     bills: 2,
-    every: "day",
+    due: "day",
   },
   {
     key: "buildBirdhouse",
     category: "quests",
-    kind: "backlog",
+    list: "backlog",
     bills: 20,
-    boardColumn: "someday",
   },
   {
     key: "learnToCook",
     category: "learning",
-    kind: "backlog",
+    list: "backlog",
     bills: 10,
-    boardColumn: "next",
   },
 ] as const satisfies readonly SeedDeed[];
 
