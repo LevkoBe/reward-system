@@ -1,11 +1,13 @@
 import { useMemo } from "react";
 import { useRows, useTable, type Claim, type Deed } from "../data/data";
 import { useEarnRecords } from "./useEarnRecords";
+import { useRollBonus } from "./useRollBonus";
 import {
   claim,
   skip,
   justify,
   review,
+  roll,
   type StepSign,
   type Verdict,
 } from "./earnCommands";
@@ -16,9 +18,11 @@ export function useEarnCommands() {
   const claims = useTable("claims");
   const ledger = useTable("ledger");
   const reviews = useTable("reviews");
+  const rolls = useTable("rolls");
+  const rollBonus = useRollBonus();
   const tables = useMemo(
-    () => ({ claims, ledger, reviews }),
-    [claims, ledger, reviews],
+    () => ({ claims, ledger, reviews, rolls }),
+    [claims, ledger, reviews, rolls],
   );
   const deedOf = (reviewedClaim: Claim) =>
     deeds.find((deed) => deed.id === reviewedClaim.deedId);
@@ -27,11 +31,13 @@ export function useEarnCommands() {
     claim: (memberId: string, deed: Deed, delta: StepSign, at?: string) =>
       claim(tables, records, memberId, deed, delta, at),
     skip: (memberId: string, deed: Deed) => skip(tables, memberId, deed),
+    roll: (memberId: string, candidateDeeds: readonly Deed[]) =>
+      roll(tables, records, memberId, candidateDeeds),
     justify: (questionedClaim: Claim, note: string) =>
       justify(tables, questionedClaim, note),
     review: (reviewedClaim: Claim, verdict: Verdict, note?: string) => {
       const deed = deedOf(reviewedClaim);
-      if (deed) review(tables, reviewedClaim, deed, verdict, note);
+      if (deed) review(tables, reviewedClaim, deed, verdict, { note, rollBonus });
     },
   };
 }

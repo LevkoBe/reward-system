@@ -1,8 +1,9 @@
 export { useEarnCommands } from "./useEarnCommands";
 export { useEarnRecords } from "./useEarnRecords";
+export { useRollBonus } from "./useRollBonus";
 export { useSpendCommands } from "./useSpendCommands";
 export { useSpendRecords } from "./useSpendRecords";
-export { claim, justify, review, skip } from "./earnCommands";
+export { claim, justify, review, roll, skip } from "./earnCommands";
 export type { EarnTables, StepSign, Verdict } from "./earnCommands";
 export {
   addToCart,

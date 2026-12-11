@@ -1,4 +1,4 @@
-export { EarnRecords } from "./EarnRecords";
+export { EarnRecords, rollBonusKey, rollBonusOf } from "./EarnRecords";
 export type { RequestState, DeedMetrics } from "./EarnRecords";
 export { SpendRecords } from "./SpendRecords";
 export type { OrderState, RewardMetrics } from "./SpendRecords";

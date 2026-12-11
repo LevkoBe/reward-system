@@ -12,6 +12,7 @@ export type Settings = RowIn<"settings">;
 export type Category = RowIn<"categories">;
 export type Deed = RowIn<"deeds">;
 export type Claim = RowIn<"claims">;
+export type Roll = RowIn<"rolls">;
 export type Review = RowIn<"reviews">;
 export type LedgerEntry = RowIn<"ledger">;
 export type Reward = RowIn<"rewards">;

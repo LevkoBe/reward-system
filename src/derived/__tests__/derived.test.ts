@@ -9,7 +9,7 @@ const bob = "bob";
 
 function approve(group: ReturnType<typeof memoryGroup>, memberId: string, deed: Deed) {
   claim(group.tables, group.records(), memberId, deed, 1, nextTime());
-  review(group.tables, group.claims[group.claims.length - 1], deed, "approved", undefined, nextTime());
+  review(group.tables, group.claims[group.claims.length - 1], deed, "approved", { at: nextTime() });
 }
 
 function categoryRow(id: string, parentId?: string, side: "earn" | "spend" = "earn"): Category {
@@ -38,7 +38,7 @@ describe("visibleDeeds", () => {
     const group = memoryGroup();
     const quest = deedRow({ repeat: "never" });
     claim(group.tables, group.records(), ann, quest, 1, nextTime());
-    review(group.tables, group.claims[group.claims.length - 1], quest, "rejected", undefined, nextTime());
+    review(group.tables, group.claims[group.claims.length - 1], quest, "rejected", { at: nextTime() });
     expect(visibleDeeds([quest], ann, group.records()).open).toEqual([quest]);
   });
 
@@ -101,7 +101,7 @@ describe("deedMetrics dated by completion", () => {
     const lastWeek = new Date(2026, 2, 2, 12);
     const thisWeek = new Date(2026, 2, 11, 12);
     claim(group.tables, group.records(), ann, dishes, 1, lastWeek.toISOString());
-    review(group.tables, group.claims[0], dishes, "approved", undefined, thisWeek.toISOString());
+    review(group.tables, group.claims[0], dishes, "approved", { at: thisWeek.toISOString() });
     const records = group.records();
     expect(records.deedMetrics(dishes, ann, "week", thisWeek).value).toBe(0);
     expect(records.deedMetrics(dishes, ann, "week", lastWeek).value).toBe(4);

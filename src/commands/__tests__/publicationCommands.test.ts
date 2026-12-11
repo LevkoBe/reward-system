@@ -107,7 +107,7 @@ describe("claims made before an item is public", () => {
     const publicDeed = group.deeds[1];
     const [pendingClaim] = group.records().openClaims(ann);
     expect(pendingClaim.deedId).toBe(publicDeed.id);
-    review(group.tables, pendingClaim, publicDeed, "approved", undefined, nextTime());
+    review(group.tables, pendingClaim, publicDeed, "approved", { at: nextTime() });
     expect(balance(ann, group.ledger)).toBe(7);
   });
 });

@@ -9,7 +9,7 @@ import {
 } from "@levkobe/c7one-dev/graph";
 import { useEarnCommands, useMemberAchievements } from "../commands/commands";
 import { useRows, type Deed } from "../data/data";
-import { catalogEntries, isUnderAnyPickedCategory, kindOf } from "../derived/derived";
+import { catalogEntries, isUnderAnyPickedCategory, kindOf, targetIdOf } from "../derived/derived";
 import type { DeedKind, EarnMode } from "../rules/rules";
 import { useI18n } from "../i18n/i18n";
 import { achievementBadgeOf } from "./achievementBadge";
@@ -51,6 +51,8 @@ export function DeedTree({
   const achievements = useMemberAchievements(memberId);
   const { claim } = useEarnCommands();
 
+  const rolledDeedId = records.liveRoll(memberId)?.deedId;
+
   const items = useMemo(() => {
     const leafOf = (deed: Deed): DeedLeaf => {
       const { completions } = metricsOf(deed);
@@ -61,6 +63,7 @@ export function DeedTree({
         level: levelOfCompletions(completions),
         isSoldOut: !records.hasRoomFor(deed),
         isFinished: doneIds.has(deed.id),
+        isRolled: targetIdOf(deed) === rolledDeedId,
         badges: achievements
           .linkedTo(deed)
           .map((achievement) =>
@@ -81,6 +84,7 @@ export function DeedTree({
     achievements,
     levelOfCompletions,
     records,
+    rolledDeedId,
     tn,
   ]);
 

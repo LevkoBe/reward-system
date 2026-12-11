@@ -6,8 +6,7 @@ export const playerDeedFields = [
   "categoryId",
   "repeat",
   "dueOn",
-  "goal",
-  "limit",
+  ["goal", "limit"],
 ] as const;
 export const mentorDeedFields = [...playerDeedFields, "bills"] as const;
 export const playerRewardFields = [

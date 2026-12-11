@@ -17,7 +17,7 @@ function dayAfter(start: Date, dayCount: number): Date {
 
 function approveOn(group: Group, deed: Deed, day: Date): void {
   claim(group.tables, group.records(), ann.id, deed, 1, day.toISOString());
-  review(group.tables, group.claims[group.claims.length - 1], deed, "approved", undefined, day.toISOString());
+  review(group.tables, group.claims[group.claims.length - 1], deed, "approved", { at: day.toISOString() });
 }
 
 function approveDays(group: Group, deed: Deed, pattern: string): Date {

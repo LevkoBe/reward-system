@@ -19,7 +19,7 @@ export type DeedList = (typeof deedLists)[number];
 
 export const quadrantOfOldBacklogDeeds: BacklogQuadrant = "important-not-urgent";
 
-export const claimCauses = ["step", "skip"] as const;
+export const claimCauses = ["step", "skip", "roll"] as const;
 export type ClaimCause = (typeof claimCauses)[number];
 
 export const stages = ["private", "published", "public"] as const;

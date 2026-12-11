@@ -7,6 +7,7 @@ export function useEarnRecords(): EarnRecords {
   const claims = useRows("claims");
   const ledger = useRows("ledger");
   const reviews = useRows("reviews");
+  const rolls = useRows("rolls");
   const publications = usePublications();
   return useMemo(
     () =>
@@ -14,7 +15,8 @@ export function useEarnRecords(): EarnRecords {
         claimsOnPublicDeeds(claims, publications),
         ledger,
         reviews,
+        rolls,
       ),
-    [claims, ledger, reviews, publications],
+    [claims, ledger, reviews, rolls, publications],
   );
 }

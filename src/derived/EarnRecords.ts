@@ -1,5 +1,5 @@
 import { periodWindow, sumInPeriod } from "@levkobe/c7one-dev/progression";
-import type { Claim, Deed, LedgerEntry, Review } from "../data/data";
+import type { Claim, Deed, LedgerEntry, Review, Roll } from "../data/data";
 import { periodOptions, type EarnMode } from "../rules/rules";
 import { isWithinLimit } from "./limits";
 import { targetIdOf } from "./Publications";
@@ -27,7 +27,15 @@ function goalIn(deed: Deed, mode: EarnMode): number | undefined {
 }
 
 function isStep(claim: Claim): boolean {
-  return claim.cause === "step";
+  return claim.cause === "step" || claim.cause === "roll";
+}
+
+export function rollBonusKey(claimId: string): string {
+  return `roll:${claimId}`;
+}
+
+export function rollBonusOf(claim: Claim, rollBonus: number): number {
+  return claim.cause === "roll" ? rollBonus : 0;
 }
 
 export class EarnRecords {
@@ -37,6 +45,7 @@ export class EarnRecords {
     readonly claims: readonly Claim[],
     ledger: readonly LedgerEntry[],
     reviews: readonly Review[],
+    private readonly rolls: readonly Roll[],
   ) {
     this.requests = new RequestLog(ledger, reviews);
   }
@@ -98,6 +107,18 @@ export class EarnRecords {
         this.requestState(claim.id) !== "rejected",
     );
     return isWithinLimit(deed, sum(claimed.map((claim) => claim.sign)));
+  }
+
+  newestRoll(memberId: string): Roll | undefined {
+    return latestByAt(this.rolls.filter((roll) => roll.memberId === memberId));
+  }
+
+  liveRoll(memberId: string): Roll | undefined {
+    const roll = this.newestRoll(memberId);
+    const isUsed = roll !== undefined && this.claimsOf(memberId, roll.deedId).some(
+      (claim) => claim.cause === "roll" && claim.at >= roll.at,
+    );
+    return isUsed ? undefined : roll;
   }
 
   payoutsOf(claim: Claim): LedgerEntry[] {

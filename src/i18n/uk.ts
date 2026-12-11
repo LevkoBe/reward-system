@@ -3,7 +3,6 @@ import type { en } from "./en";
 
 export const uk: Translation<typeof en, "uk"> = {
   "app.title": "Система нагород",
-  "app.loading": "Завантаження…",
 
   "page.earn": "Заробіток",
   "page.spend": "Витрати",
@@ -122,6 +121,10 @@ export const uk: Translation<typeof en, "uk"> = {
   "earn.completions.many": "{count} схвалено",
   "earn.completions.other": "{count} схвалено",
   "earn.nothingToClaim": "Тут поки нічого заявити.",
+  "earn.roll": "Випадкова справа",
+  "earn.reroll": "Інша справа",
+  "earn.rolled": "Вибрано випадково",
+  "earn.rollBonus": "Виконай її й отримай бонус {amount}.",
   "earn.backlog": "Беклог",
   "earn.important": "Важливо",
   "earn.notImportant": "Неважливо",
@@ -199,6 +202,7 @@ export const uk: Translation<typeof en, "uk"> = {
   "field.settings.moneyName": "Назва грошей",
   "field.settings.levelScale": "Шкала рівнів",
   "field.settings.adminPin": "PIN адміна",
+  "field.settings.rollBonus": "Бонус за випадкову справу",
   "field.members.name": "Ім'я",
   "field.members.email": "Ел. пошта",
   "field.members.role": "Роль",
@@ -390,7 +394,7 @@ export const uk: Translation<typeof en, "uk"> = {
   "item.status.draft": "Чернетка",
   "item.status.awaiting": "Чекає схвалення",
   "item.status.declined": "Відхилено",
-  "item.publish": "Опублікувати",
+  "item.publish": "Зберегти й опублікувати",
   "item.withdraw": "Відкликати",
   "item.delete": "Видалити",
   "item.save": "Зберегти",
@@ -409,6 +413,7 @@ export const uk: Translation<typeof en, "uk"> = {
   "inbox.decline": "Відхилити",
   "inbox.pay": "Оплатити",
   "inbox.reject": "Відхилити",
+  "inbox.rollBonus": "+{amount} бонус",
   "inbox.deliver": "Видати",
   "mentor.inbox": "Вхідні",
   "mentor.inboxEmpty": "Нічого не чекає на вас.",

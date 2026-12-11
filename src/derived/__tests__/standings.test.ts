@@ -84,7 +84,7 @@ describe("archiving a Deed", () => {
     const group = memoryGroup();
     const deed = deedRow({ bills: 4 });
     claim(group.tables, group.records(), "ann", deed, 1, nextTime());
-    review(group.tables, group.claims[0], deed, "approved", undefined, nextTime());
+    review(group.tables, group.claims[0], deed, "approved", { at: nextTime() });
     const archived = { ...deed, archived: true };
 
     expect(visibleDeeds([archived], "ann", group.records()).open).toEqual([]);

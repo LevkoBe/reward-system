@@ -181,6 +181,7 @@ export function CatalogEditor({ side }: { side: Side }) {
             items={items}
             layout="outline"
             leafAction="select"
+            branchAction="select"
             metrics={(leaf) => ({
               value: amountById.get(leaf.value) ?? 0,
               pending: 0,

@@ -119,6 +119,7 @@ export const schema = defineSchema({
     moneyName: field.text(),
     levelScale: field.choice(levelScales),
     adminPin: field.text().optional(),
+    rollBonus: field.number().optional(),
   }),
   members: table(
     {
@@ -223,6 +224,14 @@ export const schema = defineSchema({
       note: field.text().optional(),
     },
     { ownedBy: "memberId", version: 2, migrate: asStepClaim },
+  ),
+  rolls: table(
+    {
+      memberId: field.ref("members"),
+      deedId: field.ref("deeds"),
+      at: field.datetime(),
+    },
+    { ownedBy: "memberId" },
   ),
   orders: table(
     {

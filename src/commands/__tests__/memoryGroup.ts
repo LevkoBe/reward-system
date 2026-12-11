@@ -1,4 +1,4 @@
-import type { Acceptance, Claim, Deed, LedgerEntry, Offer, Order, Publication, Review, Reward } from "../../data/data";
+import type { Acceptance, Claim, Deed, LedgerEntry, Offer, Order, Publication, Review, Reward, Roll } from "../../data/data";
 import {
   claimsOnPublicDeeds,
   EarnRecords,
@@ -71,6 +71,7 @@ export function memoryGroup(rewards: readonly Reward[] = []) {
   const offers: Offer[] = [];
   const acceptances: Acceptance[] = [];
   const publications: Publication[] = [];
+  const rolls: Roll[] = [];
   const tables = {
     claims: memoryTable(claims),
     orders: memoryTable(orders),
@@ -79,6 +80,7 @@ export function memoryGroup(rewards: readonly Reward[] = []) {
     offers: memoryTable(offers),
     acceptances: memoryTable(acceptances),
     publications: memoryTable(publications),
+    rolls: memoryTable(rolls),
   } as unknown as EarnTables & SpendTables & OfferTables;
   const costOf = (rewardId: string) => rewards.find((reward) => reward.id === rewardId)?.cost ?? 0;
   return {
@@ -90,11 +92,13 @@ export function memoryGroup(rewards: readonly Reward[] = []) {
     reviews,
     offers,
     publications,
+    rolls,
     records: () =>
       new EarnRecords(
         claimsOnPublicDeeds(claims, new Publications(publications)),
         ledger,
         reviews,
+        rolls,
       ),
     offerRecords: () => new OfferRecords(offers, acceptances, ledger, reviews),
     spendRecords: () => new SpendRecords(orders, ledger, reviews, costOf),

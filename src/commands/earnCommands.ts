@@ -1,15 +1,28 @@
 import type { Claim, Deed } from "../data/data";
-import { isPublic, targetIdOf, type EarnRecords } from "../derived/derived";
+import { isPublic, rollBonusKey, rollBonusOf, targetIdOf, type EarnRecords } from "../derived/derived";
+import type { ClaimCause } from "../rules/rules";
 import { now, type WriterOf } from "./writers";
 
 export interface EarnTables {
   claims: WriterOf<"claims">;
   ledger: Pick<WriterOf<"ledger">, "insert">;
   reviews: Pick<WriterOf<"reviews">, "insert">;
+  rolls: Pick<WriterOf<"rolls">, "insert">;
 }
 
 export type StepSign = 1 | -1;
 export type Verdict = "approved" | "questioned" | "rejected";
+
+export interface ReviewDetails {
+  note?: string;
+  at?: string;
+  rollBonus?: number;
+}
+
+function stepCauseOf(records: EarnRecords, memberId: string, deed: Deed, delta: StepSign): ClaimCause {
+  const isRolledDeed = records.liveRoll(memberId)?.deedId === targetIdOf(deed);
+  return delta > 0 && isRolledDeed ? "roll" : "step";
+}
 
 export function claim(
   tables: EarnTables,
@@ -22,8 +35,26 @@ export function claim(
   const opposite = records.newestPendingClaim(memberId, targetIdOf(deed), -delta);
   if (opposite) tables.claims.remove(opposite.id);
   else if (delta < 0 || records.hasRoomFor(deed)) {
-    tables.claims.insert({ memberId, deedId: targetIdOf(deed), sign: delta, cause: "step", at });
+    const cause = stepCauseOf(records, memberId, deed, delta);
+    tables.claims.insert({ memberId, deedId: targetIdOf(deed), sign: delta, cause, at });
   }
+}
+
+export function roll(
+  tables: EarnTables,
+  records: EarnRecords,
+  memberId: string,
+  candidateDeeds: readonly Deed[],
+  randomFraction: () => number = Math.random,
+  at = now(),
+): Deed | undefined {
+  const previousDeedId = records.newestRoll(memberId)?.deedId;
+  const freshDeeds = candidateDeeds.filter((deed) => targetIdOf(deed) !== previousDeedId);
+  const pool = freshDeeds.length > 0 ? freshDeeds : candidateDeeds;
+  if (pool.length === 0) return undefined;
+  const rolledDeed = pool[Math.floor(randomFraction() * pool.length)];
+  tables.rolls.insert({ memberId, deedId: targetIdOf(rolledDeed), at });
+  return rolledDeed;
 }
 
 export function skip(tables: EarnTables, memberId: string, deed: Deed, at = now()): void {
@@ -43,8 +74,7 @@ export function review(
   reviewedClaim: Claim,
   deed: Deed,
   verdict: Verdict,
-  note?: string,
-  at = now(),
+  { note, at = now(), rollBonus = 0 }: ReviewDetails = {},
 ): void {
   if (verdict !== "approved") {
     tables.reviews.insert({ requestId: reviewedClaim.id, verdict, note, at });
@@ -56,6 +86,16 @@ export function review(
     type: "earn",
     amount: deed.bills * reviewedClaim.sign,
     requestId: reviewedClaim.id,
+    note: deed.name,
+    at,
+  });
+  const bonus = rollBonusOf(reviewedClaim, rollBonus);
+  if (bonus <= 0) return;
+  tables.ledger.insert({
+    memberId: reviewedClaim.memberId,
+    type: "bonus",
+    amount: bonus,
+    requestId: rollBonusKey(reviewedClaim.id),
     note: deed.name,
     at,
   });

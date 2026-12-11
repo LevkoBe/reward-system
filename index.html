@@ -8,12 +8,15 @@
     <style>
       html { color-scheme: dark light; background: Canvas; }
       #boot-splash { position: fixed; inset: 0; display: grid; place-items: center; }
-      #boot-splash span { width: 28px; height: 28px; border-radius: 50%; border: 3px solid color-mix(in srgb, CanvasText 20%, transparent); border-top-color: CanvasText; animation: boot-spin 0.8s linear infinite; }
-      @keyframes boot-spin { to { transform: rotate(360deg); } }
+      #boot-splash svg { width: 32px; height: 32px; }
+      #boot-splash path { stroke-dasharray: 1; animation: boot-tick 1.4s ease-in-out infinite; }
+      @keyframes boot-tick { 0% { stroke-dashoffset: 1; } 45%, 70% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -1; } }
+      @media (prefers-reduced-motion: reduce) { #boot-splash path { stroke-dashoffset: 0; animation: boot-tick-pulse 1.4s ease-in-out infinite; } }
+      @keyframes boot-tick-pulse { 50% { opacity: 0.35; } }
     </style>
   </head>
   <body>
-    <div id="root"><div id="boot-splash" role="progressbar" aria-busy="true"><span></span></div></div>
+    <div id="root"><div id="boot-splash" role="progressbar" aria-busy="true"><svg viewBox="0 0 24 24" fill="none" stroke="CanvasText" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 l4.5 4.5 L19 7.5" pathLength="1" /></svg></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

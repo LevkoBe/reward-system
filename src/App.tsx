@@ -1,5 +1,5 @@
 import { createElement } from "react";
-import { AppShell, Box, Pages, Unit } from "@levkobe/c7one-dev";
+import { AppShell, Box, Pages, Spinner, Unit } from "@levkobe/c7one-dev";
 import { useIdeaConversion, useSettle } from "./commands/commands";
 import type { Member } from "./data/data";
 import { useI18n } from "./i18n/i18n";
@@ -14,11 +14,9 @@ import {
 } from "./session/session";
 
 function Loading() {
-  const { t } = useI18n();
-
   return (
-    <Box width="fill" height="fill" className="c7-center text-fg-muted">
-      {t("app.loading")}
+    <Box width="fill" height="fill" className="c7-center">
+      <Spinner size="lg" />
     </Box>
   );
 }

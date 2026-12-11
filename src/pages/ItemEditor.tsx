@@ -116,7 +116,7 @@ function EditorActionBar({ table, subject, member, intent, onDone }: ActionBarPr
           </Button>
         )}
         {canPublish && (
-          <Button type="submit" form={itemFormId} variant="secondary" onClick={() => (intent.current = "publish")}>
+          <Button type="submit" form={itemFormId} onClick={() => (intent.current = "publish")}>
             <Icon icon={Send} />
             {t("item.publish")}
           </Button>

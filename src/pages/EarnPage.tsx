@@ -11,6 +11,7 @@ import { CategoryMultiSelect } from "./CategorySelect";
 import { DeedTree } from "./DeedTree";
 import { FilterBar } from "./FilterBar";
 import { ItemEditorDialog, type ItemEditorSubject } from "./ItemEditor";
+import { RandomDeedButton } from "./RandomDeedButton";
 import { usePlanCommands } from "../commands/commands";
 import {
   DeedBoard,
@@ -108,7 +109,14 @@ function MemberEarnPage({ memberId }: { memberId: string }) {
   return (
     <Box flow="column" width="fill" height="fill">
       <BalanceStrip memberId={memberId} />
-      <FilterBar actions={<NewDeedButton onClick={() => setEditorSubject({ purpose: "create" })} />}>
+      <FilterBar
+        actions={
+          <>
+            <RandomDeedButton memberId={memberId} cards={cards} />
+            <NewDeedButton onClick={() => setEditorSubject({ purpose: "create" })} />
+          </>
+        }
+      >
         <EarnFilters
           isTreeShown={tab === treeTab}
           mode={mode}

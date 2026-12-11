@@ -10,6 +10,7 @@ import {
   X,
 } from "lucide-react";
 import {
+  Badge,
   Bar,
   Box,
   Button,
@@ -26,12 +27,13 @@ import {
   useEarnCommands,
   useEarnRecords,
   usePublicationCommands,
+  useRollBonus,
   usePublications,
   useSpendCommands,
   useSpendRecords,
 } from "../commands/commands";
 import { useRows } from "../data/data";
-import { mentorInbox, type InboxEntry } from "../derived/derived";
+import { mentorInbox, rollBonusOf, type InboxEntry } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import { AchievementsTab } from "./AchievementsTab";
 import { CatalogTab } from "./CatalogTab";
@@ -103,7 +105,9 @@ function ClaimRow({ entry }: { entry: ClaimEntry }) {
   const { amount } = useCurrency();
   const nameById = useMemberNameById();
   const { review } = useEarnCommands();
+  const rollBonus = useRollBonus();
   const { claim, deed } = entry;
+  const bonus = rollBonusOf(claim, rollBonus);
   const when = new Date(claim.at).toLocaleString(locale);
   const note = claim.note ? ` · ${claim.note}` : "";
   return (
@@ -116,6 +120,11 @@ function ClaimRow({ entry }: { entry: ClaimEntry }) {
           <Unit as="span" className="text-sm font-medium">
             {amount(deed.bills * claim.sign)}
           </Unit>
+          {bonus > 0 && (
+            <Badge variant="accent" title={t("earn.rolled")}>
+              {t("inbox.rollBonus", { amount: amount(bonus) })}
+            </Badge>
+          )}
           <Button tone="success" onClick={() => review(claim, "approved")}>
             <Icon icon={Check} />
             {t("inbox.pay")}

@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Check, Clock, Coins, Eye, Minus, Plus, Repeat, X } from "lucide-react";
+import { Check, Clock, Coins, Dices, Eye, Minus, Plus, Repeat, X } from "lucide-react";
 import { Badge, Box, cn, Icon, IconButton, UndoableExit, Unit, type Entries, type IconSource } from "@levkobe/c7one-dev";
 import { Board } from "@levkobe/c7one-dev/dnd";
 import { useEarnCommands, usePlanCommands, usePublications } from "../commands/commands";
@@ -10,6 +10,7 @@ import {
   isUnderAnyPickedCategory,
   isRepeatingInPlan,
   orderAtIndex,
+  targetIdOf,
   type DeedCard,
   type DeedColumn,
   type ItemStatus,
@@ -133,6 +134,7 @@ interface CardFace {
   status: ItemStatus;
   today: Date;
   stats: CardStats;
+  isRolled: boolean;
 }
 
 function CardStatsRow({ stats }: { stats: CardStats }) {
@@ -158,6 +160,11 @@ function CardStatsRow({ stats }: { stats: CardStats }) {
   );
 }
 
+function RolledMarker() {
+  const { t } = useI18n();
+  return <LabelledIcon icon={Dices} label={t("earn.rolled")} className="text-accent" />;
+}
+
 function CardBody({ face }: { face: CardFace }) {
   return (
     <Box flow="column" width="fill" className="gap-1">
@@ -167,6 +174,7 @@ function CardBody({ face }: { face: CardFace }) {
       <Box flow="row" width="fill" className="inline-flex flex-wrap items-center gap-2 text-xs">
         <PriceOrStatus bills={face.card.bills} status={face.status} />
         <KindMarkers deed={face.card} today={face.today} />
+        {face.isRolled && <RolledMarker />}
         <CardStatsRow stats={face.stats} />
       </Box>
     </Box>
@@ -258,14 +266,16 @@ interface DeedBoardProps {
 export function DeedBoard({ memberId, cards, columns, onOpen, onCreate }: DeedBoardProps) {
   const { moveCard } = usePlanCommands(memberId);
   const commands = useCardCommands(memberId);
-  const { metricsOf, levelOfCompletions } = useMemberEarnings(memberId);
+  const { records, metricsOf, levelOfCompletions } = useMemberEarnings(memberId);
   const publications = usePublications();
+  const rolledDeedId = records.liveRoll(memberId)?.deedId;
   const today = useMemo(() => new Date(), []);
 
   const faceOf = (card: DeedCard): CardFace => {
     const { completions, pending } = metricsOf(card);
     const stats = { completions, pending, level: levelOfCompletions(completions) };
-    return { card, status: publications.statusOf(card), today, stats };
+    const isRolled = targetIdOf(card) === rolledDeedId;
+    return { card, status: publications.statusOf(card), today, stats, isRolled };
   };
 
   return (

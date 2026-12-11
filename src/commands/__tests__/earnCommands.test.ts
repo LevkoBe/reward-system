@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { balance } from "../../derived/derived";
-import { claim, justify, review, skip } from "../commands";
+import { claim, justify, review, roll, skip } from "../commands";
 import { deedRow, memoryGroup, nextTime } from "./memoryGroup";
 
 const ann = "ann";
@@ -49,10 +49,10 @@ describe("claim — a step cancels the opposite pending unit before adding one",
     const group = memoryGroup();
     const deed = deedRow({ bills: 4 });
     claim(group.tables, group.records(), ann, deed, 1, nextTime());
-    review(group.tables, group.claims[0], deed, "approved", undefined, nextTime());
+    review(group.tables, group.claims[0], deed, "approved", { at: nextTime() });
     claim(group.tables, group.records(), ann, deed, -1, nextTime());
     expect(group.claims[1].sign).toBe(-1);
-    review(group.tables, group.claims[1], deed, "approved", undefined, nextTime());
+    review(group.tables, group.claims[1], deed, "approved", { at: nextTime() });
     expect(balance(ann, group.ledger)).toBe(0);
     expect(group.records().deedMetrics(deed, ann)).toMatchObject({ value: 0, pending: 0, completions: 0 });
   });
@@ -64,12 +64,12 @@ describe("review", () => {
     const deed = deedRow({ bills: 5 });
     claim(group.tables, group.records(), ann, deed, 1, nextTime());
     const [unit] = group.claims;
-    review(group.tables, unit, deed, "questioned", "Really?", nextTime());
+    review(group.tables, unit, deed, "questioned", { note: "Really?", at: nextTime() });
     expect(group.records().requestState(unit.id)).toBe("questioned");
     expect(pendingOf(group, deed)).toBe(5);
 
     justify(group.tables, unit, "I did it twice");
-    review(group.tables, group.claims[0], deed, "approved", undefined, nextTime());
+    review(group.tables, group.claims[0], deed, "approved", { at: nextTime() });
     expect(group.records().requestState(unit.id)).toBe("approved");
     expect(pendingOf(group, deed)).toBe(0);
     expect(group.ledger).toMatchObject([{ memberId: ann, type: "earn", amount: 5, requestId: unit.id }]);
@@ -80,7 +80,7 @@ describe("review", () => {
     const group = memoryGroup();
     const deed = deedRow();
     claim(group.tables, group.records(), ann, deed, 1, nextTime());
-    review(group.tables, group.claims[0], deed, "rejected", undefined, nextTime());
+    review(group.tables, group.claims[0], deed, "rejected", { at: nextTime() });
     expect(pendingOf(group, deed)).toBe(0);
     expect(group.ledger).toHaveLength(0);
   });
@@ -89,7 +89,7 @@ describe("review", () => {
     const group = memoryGroup();
     const deed = deedRow();
     claim(group.tables, group.records(), ann, deed, 1, nextTime());
-    review(group.tables, group.claims[0], deed, "questioned", undefined, nextTime());
+    review(group.tables, group.claims[0], deed, "questioned", { at: nextTime() });
     claim(group.tables, group.records(), ann, deed, -1, nextTime());
     expect(group.claims.map((unit) => unit.sign)).toEqual([1, -1]);
   });
@@ -100,7 +100,7 @@ describe("claims on a Deed that isn't public", () => {
     const group = memoryGroup();
     const ownDeed = deedRow({ bills: 4, stage: "private", ownerId: ann });
     claim(group.tables, group.records(), ann, ownDeed, 1, nextTime());
-    review(group.tables, group.claims[0], ownDeed, "approved", undefined, nextTime());
+    review(group.tables, group.claims[0], ownDeed, "approved", { at: nextTime() });
     expect(group.ledger).toEqual([]);
     expect(group.records().requestState(group.claims[0].id)).toBe("pending");
   });
@@ -111,7 +111,7 @@ describe("claims on a Deed that isn't public", () => {
     const draft = deedRow({ bills: 0, stage: "private", ownerId: ann, replacesId: publicDeed.id });
     claim(group.tables, group.records(), ann, draft, 1, nextTime());
     expect(group.claims[0].deedId).toBe(publicDeed.id);
-    review(group.tables, group.claims[0], publicDeed, "approved", undefined, nextTime());
+    review(group.tables, group.claims[0], publicDeed, "approved", { at: nextTime() });
     expect(balance(ann, group.ledger)).toBe(4);
     expect(group.records().deedMetrics(draft, ann).value).toBe(4);
   });
@@ -125,7 +125,7 @@ describe("a Deed's limit", () => {
     claim(group.tables, group.records(), bob, deed, 1, nextTime());
     claim(group.tables, group.records(), ann, deed, 1, nextTime());
     expect(group.claims).toHaveLength(2);
-    review(group.tables, group.claims[1], deed, "rejected", undefined, nextTime());
+    review(group.tables, group.claims[1], deed, "rejected", { at: nextTime() });
     claim(group.tables, group.records(), ann, deed, 1, nextTime());
     expect(group.claims).toHaveLength(3);
   });
@@ -164,8 +164,77 @@ describe("a skip", () => {
     const deed = deedRow({ bills: 3, repeat: "day" });
     claim(group.tables, group.records(), ann, deed, 1, nextTime());
     skip(group.tables, ann, deed, nextTime());
-    for (const unit of [...group.claims]) review(group.tables, unit, deed, "approved", undefined, nextTime());
+    for (const unit of [...group.claims]) review(group.tables, unit, deed, "approved", { at: nextTime() });
     expect(group.records().deedMetrics(deed, ann).completions).toBe(1);
     expect(balance(ann, group.ledger)).toBe(0);
+  });
+});
+
+describe("roll — a random deed earns a bonus when it is done before the next roll", () => {
+  const firstDeed = () => 0;
+  const rollBonus = 2;
+
+  function approve(group: ReturnType<typeof memoryGroup>, deed: ReturnType<typeof deedRow>, claimIndex: number) {
+    review(group.tables, group.claims[claimIndex], deed, "approved", { at: nextTime(), rollBonus });
+  }
+
+  it("marks a step on the rolled deed as a roll, and approving it pays the bonus on top", () => {
+    const group = memoryGroup();
+    const deed = deedRow({ bills: 3 });
+    roll(group.tables, group.records(), ann, [deed], firstDeed, nextTime());
+    claim(group.tables, group.records(), ann, deed, 1, nextTime());
+    expect(group.claims[0].cause).toBe("roll");
+    approve(group, deed, 0);
+    expect(balance(ann, group.ledger)).toBe(3 + rollBonus);
+  });
+
+  it("uses the roll up, so the next step on the same deed earns no bonus", () => {
+    const group = memoryGroup();
+    const deed = deedRow({ bills: 3 });
+    roll(group.tables, group.records(), ann, [deed], firstDeed, nextTime());
+    claim(group.tables, group.records(), ann, deed, 1, nextTime());
+    claim(group.tables, group.records(), ann, deed, 1, nextTime());
+    expect(group.claims.map((row) => row.cause)).toEqual(["roll", "step"]);
+  });
+
+  it("drops the bonus of a deed rolled away from before it was done", () => {
+    const group = memoryGroup();
+    const skippedDeed = deedRow({ bills: 3 });
+    const otherDeed = deedRow({ bills: 5 });
+    roll(group.tables, group.records(), ann, [skippedDeed, otherDeed], firstDeed, nextTime());
+    roll(group.tables, group.records(), ann, [skippedDeed, otherDeed], firstDeed, nextTime());
+    expect(group.rolls.map((row) => row.deedId)).toEqual([skippedDeed.id, otherDeed.id]);
+    claim(group.tables, group.records(), ann, skippedDeed, 1, nextTime());
+    expect(group.claims[0].cause).toBe("step");
+    approve(group, skippedDeed, 0);
+    expect(balance(ann, group.ledger)).toBe(3);
+  });
+
+  it("brings the roll back when its step is undone", () => {
+    const group = memoryGroup();
+    const deed = deedRow();
+    roll(group.tables, group.records(), ann, [deed], firstDeed, nextTime());
+    claim(group.tables, group.records(), ann, deed, 1, nextTime());
+    claim(group.tables, group.records(), ann, deed, -1, nextTime());
+    expect(group.claims).toHaveLength(0);
+    claim(group.tables, group.records(), ann, deed, 1, nextTime());
+    expect(group.claims[0].cause).toBe("roll");
+  });
+
+  it("keeps one member's roll from marking another member's step", () => {
+    const group = memoryGroup();
+    const deed = deedRow();
+    roll(group.tables, group.records(), bob, [deed], firstDeed, nextTime());
+    claim(group.tables, group.records(), ann, deed, 1, nextTime());
+    expect(group.claims[0].cause).toBe("step");
+  });
+
+  it("rolls nothing without candidates, and repeats the last deed only when it is the only one", () => {
+    const group = memoryGroup();
+    const deed = deedRow();
+    expect(roll(group.tables, group.records(), ann, [], firstDeed, nextTime())).toBeUndefined();
+    expect(group.rolls).toHaveLength(0);
+    roll(group.tables, group.records(), ann, [deed], firstDeed, nextTime());
+    expect(roll(group.tables, group.records(), ann, [deed], firstDeed, nextTime())).toBe(deed);
   });
 });

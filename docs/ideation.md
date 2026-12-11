@@ -1,17 +1,5 @@
 # Plans
 
-- [ ] datetime field to be dd/mm/yyyy (if not objected)
-- [ ] choose-file field has non-centered, weirdly placed text
-- [ ] edit-deed and similar dialogs:
-  - [ ] rename "Publish" to "Save & Publish" and/OR change bg to be same as "Save" for clarity
-  - [ ] put "Goal" and "Limit" on the same line (since they're like "min" and "max")
-- [ ] replace all loaders (including with app loader) with tick drawing animation if not hard (two lines essentially)
-- [ ] add "Clear" to multiselect
-- [ ] simplify icon of "radial" for trees
-- [ ] tree branch nodes (non-leafs)
-  - [ ] remove settings, keep only for root
-  - [ ] when clicked, fold/unfold the branch (hiding children), mark respectively as folder (maybe 3rd kind of edge, maybe just thicker)
-- [ ] add "select random deed" button (admin could select a bonus for doing it, e.g., +1b)
 - [ ] bigger feats:
   - [ ] extend the pricing from simple belevons to belevon coins (short: "belevons"). They can also be awarded in any amount. But this time, you also choose the kind with the exchange rate being: 25 bronse = 5 silver = 1 gold. Consider limiting payment to exactly one coin of either type.
     - [ ] bronse: as a rule of thumb, some little things, like 1 coin for washing your plate after breakfast, making bed, etc
@@ -29,6 +17,9 @@
       - [ ] When losing, just select new territory.
       - [ ] If you don't want to strategize, choose default strategy: inhabit random place, and grow proportionally with spiral or other structures
 
+- [ ] buttons "Save" and "Save & Load" get blurry when hovered and scaled up
+- [ ] "Pick a random deed" dialog has header and footer and no content -- looks weird
+
 # When I have no other changes to make
 
 - [ ] use command in the process
@@ -44,4 +35,4 @@
 
 - [ ] Publish the app with google, check other things for completeness
 - [ ] Consider sound fx, e.g., for gear rotation (mechanical click), for list completion (pencil strike-through), etc
-- [ ] Update logo to tick-on-gear-on-bg (resemble a checkbox from afar, closer look like a clock with handles, closer visible it is simple gear and lines)
+- [ ] Update logo to tick-on-gear-on-bg (resemble a checkbox from afar, closer look like a clock with handles, closer visible it is simple gear and lines). Maybe even no bg: one nice big gear for background, and a nice tick on top.

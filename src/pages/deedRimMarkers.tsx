@@ -1,9 +1,11 @@
+import { Dices } from "lucide-react";
 import { HoverCard, ProgressRing } from "@levkobe/c7one-dev";
 import { TreeNodeRimBadge, type TreeLeaf } from "@levkobe/c7one-dev/graph";
 import type { CatalogLeaf } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import { achievementIcon, type AchievementBadge } from "./achievementBadge";
 import { AchievementDetails } from "./AchievementTile";
+import { IconRimBadge } from "./IconRimBadge";
 import { SoldOutMarker } from "./SoldOutMarker";
 
 export type DeedLeaf = CatalogLeaf & {
@@ -11,6 +13,7 @@ export type DeedLeaf = CatalogLeaf & {
   badges: AchievementBadge[];
   isSoldOut: boolean;
   isFinished: boolean;
+  isRolled: boolean;
 };
 
 function AchievementMarker({ badge }: { badge: AchievementBadge }) {
@@ -43,9 +46,15 @@ function LevelBadge({ level }: { level: number }) {
   );
 }
 
+function RolledMarker() {
+  const { t } = useI18n();
+  return <IconRimBadge icon={Dices} label={t("earn.rolled")} variant="accent" />;
+}
+
 export function deedRimMarkers(leaf: TreeLeaf<DeedLeaf>) {
   return [
     <LevelBadge key="level" level={leaf.level} />,
+    ...(leaf.isRolled ? [<RolledMarker key="rolled" />] : []),
     ...(leaf.isSoldOut ? [<SoldOutMarker key="soldOut" />] : []),
     ...leaf.badges.map((badge) => (
       <AchievementMarker key={badge.achievementId} badge={badge} />

@@ -19,6 +19,7 @@ export type {
   Category,
   Deed,
   Claim,
+  Roll,
   Review,
   LedgerEntry,
   Reward,
