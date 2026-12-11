@@ -88,8 +88,8 @@ describe("catalogEntries and metrics", () => {
     const records = group.records();
     const dishMetrics = records.deedMetrics(dishes, ann);
     const homeworkMetrics = records.deedMetrics(homework, ann);
-    expect(dishMetrics).toEqual({ value: 4, pending: 0, goal: 10, completions: 2 });
-    expect(homeworkMetrics).toEqual({ value: 7, pending: 7, goal: undefined, completions: 1 });
+    expect(dishMetrics).toEqual({ value: 4, pending: 0, goal: 10, price: 2, completions: 2 });
+    expect(homeworkMetrics).toEqual({ value: 7, pending: 7, goal: undefined, price: 7, completions: 1 });
     expect(dishMetrics.value + homeworkMetrics.value).toBe(lifetimeEarned(ann, group.ledger));
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { balance } from "../../derived/derived";
-import { claim, justify, review } from "../commands";
+import { claim, justify, review, skip } from "../commands";
 import { deedRow, memoryGroup, nextTime } from "./memoryGroup";
 
 const ann = "ann";
@@ -128,5 +128,44 @@ describe("a Deed's limit", () => {
     review(group.tables, group.claims[1], deed, "rejected", undefined, nextTime());
     claim(group.tables, group.records(), ann, deed, 1, nextTime());
     expect(group.claims).toHaveLength(3);
+  });
+});
+
+describe("a skip", () => {
+  it("stays when the Deed is claimed after it, and both count as pending", () => {
+    const group = memoryGroup();
+    const deed = deedRow({ bills: 2, repeat: "day" });
+    skip(group.tables, ann, deed, nextTime());
+    claim(group.tables, group.records(), ann, deed, 1, nextTime());
+    expect(group.claims.map((row) => [row.cause, row.sign])).toEqual([["skip", -1], ["step", 1]]);
+    expect(pendingOf(group, deed)).toBe(0);
+  });
+
+  it("is never cancelled by a −1 step's opposite +1", () => {
+    const group = memoryGroup();
+    const deed = deedRow({ repeat: "day" });
+    skip(group.tables, ann, deed, nextTime());
+    claim(group.tables, group.records(), ann, deed, 1, nextTime());
+    claim(group.tables, group.records(), ann, deed, -1, nextTime());
+    expect(group.claims.map((row) => row.cause)).toEqual(["skip"]);
+  });
+
+  it("frees no place under the Deed's limit", () => {
+    const group = memoryGroup();
+    const deed = deedRow({ limit: 1, repeat: "day" });
+    claim(group.tables, group.records(), ann, deed, 1, nextTime());
+    skip(group.tables, ann, deed, nextTime());
+    claim(group.tables, group.records(), bob, deed, 1, nextTime());
+    expect(group.claims.filter((row) => row.cause === "step")).toHaveLength(1);
+  });
+
+  it("adds no completion once approved, but lowers the balance by the Deed's price", () => {
+    const group = memoryGroup();
+    const deed = deedRow({ bills: 3, repeat: "day" });
+    claim(group.tables, group.records(), ann, deed, 1, nextTime());
+    skip(group.tables, ann, deed, nextTime());
+    for (const unit of [...group.claims]) review(group.tables, unit, deed, "approved", undefined, nextTime());
+    expect(group.records().deedMetrics(deed, ann).completions).toBe(1);
+    expect(balance(ann, group.ledger)).toBe(0);
   });
 });

@@ -11,7 +11,7 @@ export type { CatalogLeaf, CatalogBranch } from "./catalogEntries";
 export { leaderboard } from "./leaderboard";
 export type { Standing } from "./leaderboard";
 export { deedEvents } from "./deedEvents";
-export { categoryChain, isUnderCategory } from "./categoryChain";
+export { categoryChain, isUnderAnyPickedCategory, isUnderCategory } from "./categoryChain";
 export {
   MemberAchievements,
   grantedLevelOf,
@@ -39,7 +39,7 @@ export {
 } from "./Publications";
 export type { OwnedItem, ItemStatus } from "./Publications";
 export { dueOnFor, periodDueBy, isOverdue } from "./duePeriods";
-export { kindOf, isRepeatable, isRepeatingInPlan } from "./deedKind";
+export { kindOf, isBacklogQuadrant, isInBacklog, isRepeatable, isRepeatingInPlan } from "./deedKind";
 export { standingOf } from "./deedStanding";
 export type { DeedStanding, StandingContext } from "./deedStanding";
 export { deedCards, placementFor, isPlacingColumn, orderAtIndex } from "./deedBoard";

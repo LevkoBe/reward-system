@@ -15,6 +15,7 @@ export type OrderState =
 export interface RewardMetrics {
   value: number;
   pending: number;
+  price: number;
 }
 
 const reservingStates: ReadonlySet<OrderState> = new Set([
@@ -108,6 +109,7 @@ export class SpendRecords {
           .map((entry) => entry.amount),
       ),
       pending: waiting.length * reward.cost,
+      price: reward.cost,
     };
   }
 

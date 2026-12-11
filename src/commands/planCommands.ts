@@ -1,5 +1,6 @@
 import type { Deed, HiddenDeed } from "../data/data";
 import { isPlacingColumn, placementFor, privateOwnership, targetIdOf, type DeedColumn, type PlacingColumn } from "../derived/derived";
+import type { BacklogQuadrant } from "../rules/rules";
 import type { StepSign } from "./earnCommands";
 import { saveDraft } from "./publicationCommands";
 import type { WriterOf } from "./writers";
@@ -31,12 +32,18 @@ export function effectsOfMove(from: DeedColumn, to: DeedColumn): MoveEffects {
   };
 }
 
-export function createBacklogDeed(tables: PlanTables, memberId: string, name: string, order: number): Deed {
+export function createBacklogDeed(
+  tables: PlanTables,
+  memberId: string,
+  name: string,
+  quadrant: BacklogQuadrant,
+  order: number,
+): Deed {
   return tables.deeds.insert({
     name,
     bills: 0,
     repeat: "never",
-    list: "backlog",
+    list: quadrant,
     ...privateOwnership(memberId),
     order,
     archived: false,

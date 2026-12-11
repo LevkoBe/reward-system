@@ -12,6 +12,7 @@ export interface DeedMetrics {
   value: number;
   pending: number;
   goal?: number;
+  price: number;
   completions: number;
 }
 
@@ -23,6 +24,10 @@ function goalIn(deed: Deed, mode: EarnMode): number | undefined {
   if (deed.goal === undefined || goalPeriodOf(deed) !== mode)
     return undefined;
   return deed.goal * deed.bills;
+}
+
+function isStep(claim: Claim): boolean {
+  return claim.cause === "step";
 }
 
 export class EarnRecords {
@@ -72,21 +77,23 @@ export class EarnRecords {
     sign: number,
   ): Claim | undefined {
     const matching = this.claimsInState("pending", memberId).filter(
-      (claim) => claim.deedId === deedId && claim.sign === sign,
+      (claim) => isStep(claim) && claim.deedId === deedId && claim.sign === sign,
     );
     return latestByAt(matching);
   }
 
   netClaimed(memberId: string, deedId: string, since?: Date): number {
-    const counted = this.claimsOf(memberId, deedId).filter(
-      (claim) => this.requestState(claim.id) !== "rejected" && (since === undefined || new Date(claim.at) >= since),
-    );
-    return sum(counted.map((claim) => claim.sign));
+    return sum(this.standingClaimsOf(memberId, deedId, since).filter(isStep).map((claim) => claim.sign));
+  }
+
+  hasSkipped(memberId: string, deedId: string, since: Date): boolean {
+    return this.standingClaimsOf(memberId, deedId, since).some((claim) => claim.cause === "skip");
   }
 
   hasRoomFor(deed: Deed): boolean {
     const claimed = this.claims.filter(
       (claim) =>
+        isStep(claim) &&
         claim.deedId === targetIdOf(deed) &&
         this.requestState(claim.id) !== "rejected",
     );
@@ -122,7 +129,8 @@ export class EarnRecords {
       ),
       pending: sum(open.map((claim) => claim.sign * deed.bills)),
       goal: goalIn(deed, mode),
-      completions: sum(approved.map((claim) => claim.sign)),
+      price: deed.bills,
+      completions: sum(approved.filter(isStep).map((claim) => claim.sign)),
     };
   }
 
@@ -134,6 +142,12 @@ export class EarnRecords {
       this.openClaims(memberId).map(
         (claim) => claim.sign * billsOfDeed(claim.deedId),
       ),
+    );
+  }
+
+  private standingClaimsOf(memberId: string, deedId: string, since?: Date): Claim[] {
+    return this.claimsOf(memberId, deedId).filter(
+      (claim) => this.requestState(claim.id) !== "rejected" && (since === undefined || new Date(claim.at) >= since),
     );
   }
 

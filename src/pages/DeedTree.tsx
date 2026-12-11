@@ -1,5 +1,4 @@
 import { useCallback, useMemo } from "react";
-import { levelOf } from "@levkobe/c7one-dev/progression";
 import { EmptyMessage, type Entries } from "@levkobe/c7one-dev";
 import {
   TreeView,
@@ -10,11 +9,10 @@ import {
 } from "@levkobe/c7one-dev/graph";
 import { useEarnCommands, useMemberAchievements } from "../commands/commands";
 import { useRows, type Deed } from "../data/data";
-import { catalogEntries, isUnderCategory, kindOf } from "../derived/derived";
+import { catalogEntries, isUnderAnyPickedCategory, kindOf } from "../derived/derived";
 import type { DeedKind, EarnMode } from "../rules/rules";
 import { useI18n } from "../i18n/i18n";
 import { achievementBadgeOf } from "./achievementBadge";
-import { anyValue, type AnyValue } from "./anyValue";
 import { deedRimMarkers, type DeedLeaf } from "./deedRimMarkers";
 import { TitledCircle, TitledRow } from "./titledTreeNodes";
 import { useNodeShade } from "../look/look";
@@ -23,8 +21,8 @@ import { useMemberEarnings } from "./useMemberEarnings";
 interface DeedTreeProps {
   memberId: string;
   mode: EarnMode;
-  kind: DeedKind | AnyValue;
-  categoryId: string;
+  kinds: readonly DeedKind[];
+  categoryIds: readonly string[];
   layout: TreeLayout;
   onOpen?: (deed: Deed) => void;
 }
@@ -41,16 +39,14 @@ function progressToGoal({ value, goal }: TreeMetrics): number {
 export function DeedTree({
   memberId,
   mode,
-  kind,
-  categoryId,
+  kinds,
+  categoryIds,
   layout,
   onOpen,
 }: DeedTreeProps) {
   const { t, tn } = useI18n();
   const categories = useRows("categories");
-  const [settings] = useRows("settings");
-  const levelScale = settings?.levelScale ?? "fibonacci";
-  const { records, visible, deedById, metricsOf } = useMemberEarnings(memberId, mode);
+  const { records, visible, deedById, metricsOf, levelOfCompletions } = useMemberEarnings(memberId, mode);
   const doneIds = useMemo(() => new Set(visible.done.map((deed) => deed.id)), [visible]);
   const achievements = useMemberAchievements(memberId);
   const { claim } = useEarnCommands();
@@ -62,7 +58,7 @@ export function DeedTree({
         value: deed.id,
         label: deed.name,
         title: tn("earn.completions", completions),
-        level: levelOf(completions, levelScale).level,
+        level: levelOfCompletions(completions),
         isSoldOut: !records.hasRoomFor(deed),
         isFinished: doneIds.has(deed.id),
         badges: achievements
@@ -83,7 +79,7 @@ export function DeedTree({
     doneIds,
     metricsOf,
     achievements,
-    levelScale,
+    levelOfCompletions,
     records,
     tn,
   ]);
@@ -93,14 +89,13 @@ export function DeedTree({
       if ("items" in item) return true;
       const deed = deedById.get(item.value);
       if (!deed) return false;
-      const isOfKind = kind === anyValue || kindOf(deed) === kind;
+      const isOfKind = kinds.length === 0 || kinds.includes(kindOf(deed));
       return (
         isOfKind &&
-        (categoryId === anyValue ||
-          isUnderCategory(deed.categoryId, categoryId, categories))
+        isUnderAnyPickedCategory(deed.categoryId, categoryIds, categories)
       );
     },
-    [deedById, kind, categoryId, categories],
+    [deedById, kinds, categoryIds, categories],
   );
 
   const nodeShade = useNodeShade(deedById);

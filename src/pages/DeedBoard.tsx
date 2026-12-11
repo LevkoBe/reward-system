@@ -1,12 +1,13 @@
-import { useMemo, useState, type KeyboardEvent } from "react";
+import { useMemo } from "react";
 import { Check, Clock, Coins, Eye, Minus, Plus, Repeat, X } from "lucide-react";
-import { Badge, Box, cn, Icon, IconButton, Input, UndoableExit, Unit, type Entries, type IconSource } from "@levkobe/c7one-dev";
+import { Badge, Box, cn, Icon, IconButton, UndoableExit, Unit, type Entries, type IconSource } from "@levkobe/c7one-dev";
 import { Board } from "@levkobe/c7one-dev/dnd";
 import { useEarnCommands, usePlanCommands, usePublications } from "../commands/commands";
-import type { Deed } from "../data/data";
+import { useRows, type Deed } from "../data/data";
 import {
   deedCards,
   isOverdue,
+  isUnderAnyPickedCategory,
   isRepeatingInPlan,
   orderAtIndex,
   type DeedCard,
@@ -19,17 +20,42 @@ import { StatusTag } from "./StatusTag";
 import { useCurrency } from "./useCurrency";
 import { useMemberEarnings } from "./useMemberEarnings";
 
-export function useDeedCards(memberId: string): DeedCard[] {
+export function useDeedCards(memberId: string, categoryIds: readonly string[]): DeedCard[] {
   const { deedsInView, standingOfDeed } = useMemberEarnings(memberId);
-  return useMemo(
-    () => deedCards(deedsInView.filter((deed) => !deed.archived), standingOfDeed, new Date()),
-    [deedsInView, standingOfDeed],
-  );
+  const categories = useRows("categories");
+  return useMemo(() => {
+    const isShown = (deed: Deed) =>
+      !deed.archived && isUnderAnyPickedCategory(deed.categoryId, categoryIds, categories);
+    return deedCards(deedsInView.filter(isShown), standingOfDeed, new Date());
+  }, [deedsInView, standingOfDeed, categoryIds, categories]);
 }
 
 export function useBacklogColumns(): Entries {
   const { t } = useI18n();
-  return useMemo(() => [{ value: "backlog", label: t("earn.backlog") }], [t]);
+  return useMemo(
+    () => [
+      {
+        label: t("earn.backlog"),
+        items: [
+          {
+            label: t("earn.important"),
+            items: [
+              { value: "important-urgent", label: t("earn.urgent") },
+              { value: "important-not-urgent", label: t("earn.notUrgent") },
+            ],
+          },
+          {
+            label: t("earn.notImportant"),
+            items: [
+              { value: "not-important-urgent", label: t("earn.urgent") },
+              { value: "not-important-not-urgent", label: t("earn.notUrgent") },
+            ],
+          },
+        ],
+      },
+    ],
+    [t],
+  );
 }
 
 export function usePlanColumns(): Entries {
@@ -96,15 +122,52 @@ function KindMarkers({ deed, today }: { deed: Deed; today: Date }) {
   return <LabelledIcon icon={Clock} label={label} className={isLate ? "text-error" : "text-fg-muted"} />;
 }
 
-function CardBody({ card, status, today }: { card: DeedCard; status: ItemStatus; today: Date }) {
+interface CardStats {
+  completions: number;
+  pending: number;
+  level: number;
+}
+
+interface CardFace {
+  card: DeedCard;
+  status: ItemStatus;
+  today: Date;
+  stats: CardStats;
+}
+
+function CardStatsRow({ stats }: { stats: CardStats }) {
+  const { t, tn } = useI18n();
+  const completionsText = tn("earn.completions", stats.completions);
+  return (
+    <Box flow="row" className="ml-auto inline-flex items-center gap-2 tabular-nums">
+      <Unit as="span" title={completionsText} aria-label={completionsText} className="inline-flex items-center gap-0.5 text-fg-muted">
+        <Icon icon={Check} className="size-3" />
+        {stats.completions}
+      </Unit>
+      {stats.pending !== 0 && (
+        <Unit as="span" title={t("earn.pending")} className="text-accent">
+          {stats.pending > 0 ? `+${stats.pending}` : `−${Math.abs(stats.pending)}`}
+        </Unit>
+      )}
+      {stats.level > 0 && (
+        <Badge variant="success" title={t("earn.level", { level: stats.level })}>
+          {t("earn.levelShort", { level: stats.level })}
+        </Badge>
+      )}
+    </Box>
+  );
+}
+
+function CardBody({ face }: { face: CardFace }) {
   return (
     <Box flow="column" width="fill" className="gap-1">
       <Unit as="span" className="text-sm font-medium">
-        {card.name}
+        {face.card.name}
       </Unit>
       <Box flow="row" width="fill" className="inline-flex flex-wrap items-center gap-2 text-xs">
-        <PriceOrStatus bills={card.bills} status={status} />
-        <KindMarkers deed={card} today={today} />
+        <PriceOrStatus bills={face.card.bills} status={face.status} />
+        <KindMarkers deed={face.card} today={face.today} />
+        <CardStatsRow stats={face.stats} />
       </Box>
     </Box>
   );
@@ -118,21 +181,19 @@ interface CardCommands {
 }
 
 interface DeedCardViewProps {
-  card: DeedCard;
-  status: ItemStatus;
-  today: Date;
+  face: CardFace;
   commands: CardCommands;
 }
 
-function SettledActions({ card, commands }: Pick<DeedCardViewProps, "card" | "commands">) {
+function SettledActions({ card, commands }: { card: DeedCard; commands: CardCommands }) {
   const { t } = useI18n();
   if (card.standing === "hidden") {
-    return <IconButton variant="soft" label={t("plan.showAgain")} icon={Eye} onClick={() => commands.unhide(card)} />;
+    return <IconButton variant="soft" tone="accent" label={t("plan.showAgain")} icon={Eye} onClick={() => commands.unhide(card)} />;
   }
   return (
     <Box flow="column" className="shrink-0 gap-0.5">
-      <IconButton variant="soft" label={t("plan.claimOnce")} icon={Plus} onClick={() => commands.claim(card, 1)} />
-      <IconButton variant="soft" label={t("plan.unclaimOnce")} icon={Minus} onClick={() => commands.claim(card, -1)} />
+      <IconButton variant="soft" tone="accent" label={t("plan.claimOnce")} icon={Plus} onClick={() => commands.claim(card, 1)} />
+      <IconButton variant="soft" tone="accent" label={t("plan.unclaimOnce")} icon={Minus} onClick={() => commands.claim(card, -1)} />
     </Box>
   );
 }
@@ -149,10 +210,11 @@ function useExitActions(card: DeedCard): Entries {
   );
 }
 
-function OpenCardView({ card, status, today, commands }: DeedCardViewProps) {
+function OpenCardView({ face, commands }: DeedCardViewProps) {
+  const { card } = face;
   return (
     <UndoableExit
-      content={<CardBody card={card} status={status} today={today} />}
+      content={<CardBody face={face} />}
       actions={useExitActions(card)}
       onCommit={(action) => (action === "tick" ? commands.tick(card) : commands.cross(card))}
       className={cn(card.standing === "skipped" && "opacity-50")}
@@ -164,16 +226,16 @@ function isSettled(card: DeedCard): boolean {
   return card.standing === "finished" || card.standing === "hidden";
 }
 
-function DeedCardView(props: DeedCardViewProps) {
+function DeedCardView({ face, commands }: DeedCardViewProps) {
   return (
-    <Box flow="row" width="fill" data-deed-card={props.card.standing} className="items-center gap-2 py-1.5 pl-3 pr-1.5">
-      {isSettled(props.card) ? (
+    <Box flow="row" width="fill" data-deed-card={face.card.standing} className="items-center gap-2 py-1.5 pl-3 pr-1.5">
+      {isSettled(face.card) ? (
         <>
-          <CardBody card={props.card} status={props.status} today={props.today} />
-          <SettledActions card={props.card} commands={props.commands} />
+          <CardBody face={face} />
+          <SettledActions card={face.card} commands={commands} />
         </>
       ) : (
-        <OpenCardView {...props} />
+        <OpenCardView face={face} commands={commands} />
       )}
     </Box>
   );
@@ -190,44 +252,32 @@ interface DeedBoardProps {
   cards: readonly DeedCard[];
   columns: Entries;
   onOpen: (deed: Deed) => void;
+  onCreate?: (column: string, name: string) => void;
 }
 
-export function DeedBoard({ memberId, cards, columns, onOpen }: DeedBoardProps) {
+export function DeedBoard({ memberId, cards, columns, onOpen, onCreate }: DeedBoardProps) {
   const { moveCard } = usePlanCommands(memberId);
   const commands = useCardCommands(memberId);
+  const { metricsOf, levelOfCompletions } = useMemberEarnings(memberId);
   const publications = usePublications();
   const today = useMemo(() => new Date(), []);
+
+  const faceOf = (card: DeedCard): CardFace => {
+    const { completions, pending } = metricsOf(card);
+    const stats = { completions, pending, level: levelOfCompletions(completions) };
+    return { card, status: publications.statusOf(card), today, stats };
+  };
 
   return (
     <Board
       items={cards}
       columns={columns}
-      renderCard={(card) => <DeedCardView card={card} status={publications.statusOf(card)} today={today} commands={commands} />}
+      renderCard={(card) => <DeedCardView face={faceOf(card)} commands={commands} />}
       onMove={(card, column, index) =>
         moveCard(card, column as DeedColumn, orderAtIndex(cards, column as DeedColumn, index, card.id))
       }
       onOpen={onOpen}
-    />
-  );
-}
-
-export function BacklogQuickAdd({ memberId }: { memberId: string }) {
-  const { t } = useI18n();
-  const { createBacklogDeed } = usePlanCommands(memberId);
-  const [name, setName] = useState("");
-  const addOnEnter = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key !== "Enter" || !name.trim()) return;
-    createBacklogDeed(name.trim());
-    setName("");
-  };
-  return (
-    <Input
-      value={name}
-      placeholder={t("backlog.add")}
-      aria-label={t("backlog.add")}
-      onChange={(event) => setName(event.target.value)}
-      onKeyDown={addOnEnter}
-      width="fill"
+      onCreate={onCreate}
     />
   );
 }

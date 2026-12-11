@@ -21,11 +21,13 @@ export function claim(
 ): void {
   const opposite = records.newestPendingClaim(memberId, targetIdOf(deed), -delta);
   if (opposite) tables.claims.remove(opposite.id);
-  else if (delta < 0 || records.hasRoomFor(deed)) recordClaim(tables, memberId, deed, delta, at);
+  else if (delta < 0 || records.hasRoomFor(deed)) {
+    tables.claims.insert({ memberId, deedId: targetIdOf(deed), sign: delta, cause: "step", at });
+  }
 }
 
-export function recordClaim(tables: EarnTables, memberId: string, deed: Deed, sign: StepSign, at = now()): void {
-  tables.claims.insert({ memberId, deedId: targetIdOf(deed), sign, at });
+export function skip(tables: EarnTables, memberId: string, deed: Deed, at = now()): void {
+  tables.claims.insert({ memberId, deedId: targetIdOf(deed), sign: -1, cause: "skip", at });
 }
 
 export function justify(

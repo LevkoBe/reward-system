@@ -1,11 +1,11 @@
 import type { Deed } from "../data/data";
-import { periods, type Period } from "../rules/rules";
-import { kindOf } from "./deedKind";
+import { backlogQuadrants, periods, type BacklogQuadrant, type Period } from "../rules/rules";
+import { isBacklogQuadrant, kindOf } from "./deedKind";
 import type { DeedStanding } from "./deedStanding";
 import { dueOnFor, periodDueBy } from "./duePeriods";
 
 export type PlanColumn = "one-time" | `planned:${Period}` | `repeatable:${Period}`;
-export type PlacingColumn = "backlog" | PlanColumn;
+export type PlacingColumn = BacklogQuadrant | PlanColumn;
 export type DeedColumn = PlacingColumn | "finished" | "hidden";
 
 export type DeedCard = Deed & { column: DeedColumn; standing: DeedStanding };
@@ -18,11 +18,11 @@ function planColumnOf(deed: Deed, today: Date): PlanColumn {
 
 function columnOf(deed: Deed, standing: DeedStanding, today: Date): DeedColumn {
   if (standing === "hidden" || standing === "finished") return standing;
-  if (deed.list === "backlog") return "backlog";
+  if (isBacklogQuadrant(deed.list)) return deed.list;
   return planColumnOf(deed, today);
 }
 
-const newestFirstColumns: readonly DeedColumn[] = ["backlog"];
+const newestFirstColumns: readonly DeedColumn[] = backlogQuadrants;
 
 function orderStepIn(column: DeedColumn): number {
   return newestFirstColumns.includes(column) ? -1 : 1;
@@ -60,7 +60,7 @@ const oneTime: DeedPlacement = { list: "plan", repeat: "never", dueOn: undefined
 
 function placementByColumn(today: Date): Record<PlacingColumn, Partial<DeedPlacement>> {
   return Object.fromEntries([
-    ["backlog", { list: "backlog" }],
+    ...backlogQuadrants.map((quadrant) => [quadrant, { list: quadrant }]),
     ["one-time", oneTime],
     ...periods.map((period) => [`planned:${period}`, planned(period, today)]),
     ...periods.map((period) => [`repeatable:${period}`, repeating(period)]),

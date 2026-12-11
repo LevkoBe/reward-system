@@ -245,13 +245,13 @@ export const seedDeeds = [
   {
     key: "buildBirdhouse",
     category: "quests",
-    list: "backlog",
+    list: "important-not-urgent",
     bills: 20,
   },
   {
     key: "learnToCook",
     category: "learning",
-    list: "backlog",
+    list: "important-not-urgent",
     bills: 10,
   },
 ] as const satisfies readonly SeedDeed[];

@@ -1,20 +1,18 @@
-import { useState, type ReactNode } from "react";
+import { useState, type ComponentProps } from "react";
 import { Plus } from "lucide-react";
-import { Box, Button, Icon, Select, SlideTabs, type Entries } from "@levkobe/c7one-dev";
+import { Box, Button, Icon, MultiSelect, Select, SlideTabs } from "@levkobe/c7one-dev";
 import { DragArea } from "@levkobe/c7one-dev/dnd";
 import type { Deed } from "../data/data";
-import type { DeedCard } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
-import { deedKinds, earnModes, type DeedKind, type EarnMode } from "../rules/rules";
+import { deedKinds, earnModes, type BacklogQuadrant, type DeedKind, type EarnMode } from "../rules/rules";
 import { useCurrentMember } from "../session/session";
-import { anyValue, type AnyValue } from "./anyValue";
 import { BalanceStrip } from "./BalanceStrip";
-import { CategorySelect } from "./CategorySelect";
+import { CategoryMultiSelect } from "./CategorySelect";
 import { DeedTree } from "./DeedTree";
 import { FilterBar } from "./FilterBar";
 import { ItemEditorDialog, type ItemEditorSubject } from "./ItemEditor";
+import { usePlanCommands } from "../commands/commands";
 import {
-  BacklogQuickAdd,
   DeedBoard,
   useBacklogColumns,
   useDeedCards,
@@ -23,41 +21,33 @@ import {
 } from "./DeedBoard";
 
 const treeTab = "tree";
-interface DeedBoardTabProps {
-  memberId: string;
-  cards: readonly DeedCard[];
-  columns: Entries;
-  onOpen: (deed: Deed) => void;
-  header?: ReactNode;
-}
-
-function DeedBoardTab({ header, ...boardProps }: DeedBoardTabProps) {
+function DeedBoardTab(boardProps: ComponentProps<typeof DeedBoard>) {
   return (
-    <Box flow="column" width="fill" height="fill" className="gap-3 p-4">
-      {header}
+    <Box flow="column" width="fill" height="fill" className="p-4">
       <DeedBoard {...boardProps} />
     </Box>
   );
 }
 
-function KindSelect({
-  kind,
-  onKindChange,
+function KindMultiSelect({
+  kinds,
+  onKindsChange,
+  disabled,
 }: {
-  kind: DeedKind | AnyValue;
-  onKindChange: (kind: DeedKind | AnyValue) => void;
+  kinds: readonly DeedKind[];
+  onKindsChange: (kinds: DeedKind[]) => void;
+  disabled: boolean;
 }) {
   const { t } = useI18n();
-  const kindItems = [
-    { value: anyValue, label: t("filter.allKinds") },
-    ...deedKinds.map((value) => ({ value, label: t(`choice.kind.${value}`) })),
-  ];
+  const kindItems = deedKinds.map((value) => ({ value, label: t(`choice.kind.${value}`) }));
   return (
-    <Select
+    <MultiSelect
       aria-label={t("filter.kind")}
+      emptyLabel={t("filter.allKinds")}
       items={kindItems}
-      value={kind}
-      onSelect={(value) => onKindChange(value as DeedKind | AnyValue)}
+      values={kinds}
+      onValuesChange={(values) => onKindsChange(values as DeedKind[])}
+      disabled={disabled}
       width="40-"
     />
   );
@@ -73,13 +63,14 @@ function NewDeedButton({ onClick }: { onClick: () => void }) {
   );
 }
 
-function TreeFilters({ mode, onModeChange, categoryId, onCategoryChange, kind, onKindChange }: {
+function EarnFilters({ isTreeShown, mode, onModeChange, categoryIds, onCategoriesChange, kinds, onKindsChange }: {
+  isTreeShown: boolean;
   mode: EarnMode;
   onModeChange: (mode: EarnMode) => void;
-  categoryId: string;
-  onCategoryChange: (categoryId: string) => void;
-  kind: DeedKind | AnyValue;
-  onKindChange: (kind: DeedKind | AnyValue) => void;
+  categoryIds: readonly string[];
+  onCategoriesChange: (categoryIds: string[]) => void;
+  kinds: readonly DeedKind[];
+  onKindsChange: (kinds: DeedKind[]) => void;
 }) {
   const { t } = useI18n();
   const modeItems = earnModes.map((value) => ({ value, label: t(`earn.mode.${value}`) }));
@@ -90,10 +81,11 @@ function TreeFilters({ mode, onModeChange, categoryId, onCategoryChange, kind, o
         items={modeItems}
         value={mode}
         onSelect={(value) => onModeChange(value as EarnMode)}
+        disabled={!isTreeShown}
         width="40-"
       />
-      <CategorySelect side="earn" value={categoryId} onSelect={onCategoryChange} />
-      <KindSelect kind={kind} onKindChange={onKindChange} />
+      <CategoryMultiSelect side="earn" values={categoryIds} onValuesChange={onCategoriesChange} />
+      <KindMultiSelect kinds={kinds} onKindsChange={onKindsChange} disabled={!isTreeShown} />
     </>
   );
 }
@@ -101,13 +93,14 @@ function TreeFilters({ mode, onModeChange, categoryId, onCategoryChange, kind, o
 function MemberEarnPage({ memberId }: { memberId: string }) {
   const { t } = useI18n();
   const [mode, setMode] = useState<EarnMode>("all");
-  const [categoryId, setCategoryId] = useState<string>(anyValue);
-  const [kind, setKind] = useState<DeedKind | AnyValue>(anyValue);
+  const [categoryIds, setCategoryIds] = useState<string[]>([]);
+  const [kinds, setKinds] = useState<DeedKind[]>([]);
   const [tab, setTab] = useState("backlog");
   const [editorSubject, setEditorSubject] = useState<ItemEditorSubject>();
   const openDeed = (deed: Deed) => setEditorSubject({ purpose: "edit", item: deed });
-  const cards = useDeedCards(memberId);
+  const cards = useDeedCards(memberId, categoryIds);
   const boardProps = { memberId, cards, onOpen: openDeed };
+  const { createBacklogDeed } = usePlanCommands(memberId);
   const backlogColumns = useBacklogColumns();
   const planColumns = usePlanColumns();
   const doneColumns = useDoneColumns();
@@ -116,16 +109,15 @@ function MemberEarnPage({ memberId }: { memberId: string }) {
     <Box flow="column" width="fill" height="fill">
       <BalanceStrip memberId={memberId} />
       <FilterBar actions={<NewDeedButton onClick={() => setEditorSubject({ purpose: "create" })} />}>
-        {tab === treeTab && (
-          <TreeFilters
-            mode={mode}
-            onModeChange={setMode}
-            categoryId={categoryId}
-            onCategoryChange={setCategoryId}
-            kind={kind}
-            onKindChange={setKind}
-          />
-        )}
+        <EarnFilters
+          isTreeShown={tab === treeTab}
+          mode={mode}
+          onModeChange={setMode}
+          categoryIds={categoryIds}
+          onCategoriesChange={setCategoryIds}
+          kinds={kinds}
+          onKindsChange={setKinds}
+        />
       </FilterBar>
       <DragArea>
         <SlideTabs
@@ -138,7 +130,11 @@ function MemberEarnPage({ memberId }: { memberId: string }) {
               value: "backlog",
               label: t("earn.backlog"),
               content: (
-                <DeedBoardTab {...boardProps} columns={backlogColumns} header={<BacklogQuickAdd memberId={memberId} />} />
+                <DeedBoardTab
+                  {...boardProps}
+                  columns={backlogColumns}
+                  onCreate={(quadrant, name) => createBacklogDeed(name, quadrant as BacklogQuadrant)}
+                />
               ),
             },
             {
@@ -158,8 +154,8 @@ function MemberEarnPage({ memberId }: { memberId: string }) {
                 <DeedTree
                   memberId={memberId}
                   mode={mode}
-                  categoryId={categoryId}
-                  kind={kind}
+                  categoryIds={categoryIds}
+                  kinds={kinds}
                   layout="vertical"
                   onOpen={openDeed}
                 />

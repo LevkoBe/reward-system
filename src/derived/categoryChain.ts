@@ -16,3 +16,13 @@ export function isUnderCategory(
 ): boolean {
   return categoryChain(categoryId, categories).includes(ancestorId);
 }
+
+export function isUnderAnyPickedCategory(
+  categoryId: string | undefined,
+  pickedIds: readonly string[],
+  categories: readonly Category[],
+): boolean {
+  if (pickedIds.length === 0) return true;
+  const chain = categoryChain(categoryId, categories);
+  return pickedIds.some((pickedId) => chain.includes(pickedId));
+}

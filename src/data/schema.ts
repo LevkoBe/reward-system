@@ -1,9 +1,11 @@
 import { defineSchema, field, table, type Row } from "@levkobe/c7one-dev/data";
 import { dueOnFor } from "../derived/duePeriods";
 import {
+  claimCauses,
   deedLists,
   entryTypes,
   levelScales,
+  quadrantOfOldBacklogDeeds,
   offerAnswers,
   offerKinds,
   ownedItemTables,
@@ -61,16 +63,25 @@ function withListAndRepeat({
   y: _y,
   ...storedRow
 }: StoredRow): StoredRow {
-  const list = kind === "note" ? "backlog" : "plan";
+  const list = kind === "note" ? quadrantOfOldBacklogDeeds : "plan";
   if (kind === "habit") return { ...storedRow, list, repeat: goalPeriod ?? "day" };
   if (kind === "scheduled") return { ...storedRow, list, repeat: "never", dueOn };
   return { ...storedRow, list, repeat: "never" };
 }
 
+function withBacklogQuadrant(storedRow: StoredRow): StoredRow {
+  return storedRow.list === "backlog" ? { ...storedRow, list: quadrantOfOldBacklogDeeds } : storedRow;
+}
+
 function migratedDeed(storedRow: StoredRow, storedVersion: number): StoredRow {
   const ordered = storedVersion < 2 ? withOrder(storedRow) : storedRow;
   const publicRow = storedVersion < 4 ? asPublic(asPlannedDeed(ordered)) : ordered;
-  return storedVersion < 5 ? withListAndRepeat(publicRow) : publicRow;
+  const listed = storedVersion < 5 ? withListAndRepeat(publicRow) : publicRow;
+  return storedVersion < 6 ? withBacklogQuadrant(listed) : listed;
+}
+
+function asStepClaim(storedRow: StoredRow): StoredRow {
+  return { cause: "step", ...storedRow };
 }
 
 function migratedReward(storedRow: StoredRow, storedVersion: number): StoredRow {
@@ -158,7 +169,7 @@ export const schema = defineSchema({
       order: field.number(),
       archived: field.boolean(),
     },
-    { labelField: "name", ownedBy: "ownerId", version: 5, migrate: migratedDeed },
+    { labelField: "name", ownedBy: "ownerId", version: 6, migrate: migratedDeed },
   ),
   hiddenDeeds: table(
     {
@@ -207,10 +218,11 @@ export const schema = defineSchema({
       memberId: field.ref("members"),
       deedId: field.ref("deeds"),
       sign: field.number(),
+      cause: field.choice(claimCauses),
       at: field.datetime(),
       note: field.text().optional(),
     },
-    { ownedBy: "memberId" },
+    { ownedBy: "memberId", version: 2, migrate: asStepClaim },
   ),
   orders: table(
     {

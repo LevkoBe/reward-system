@@ -6,8 +6,21 @@ export type Role = (typeof roles)[number];
 export const deedKinds = ["one-time", "planned", "repeatable"] as const;
 export type DeedKind = (typeof deedKinds)[number];
 
-export const deedLists = ["backlog", "plan"] as const;
+export const backlogQuadrants = [
+  "important-urgent",
+  "important-not-urgent",
+  "not-important-urgent",
+  "not-important-not-urgent",
+] as const;
+export type BacklogQuadrant = (typeof backlogQuadrants)[number];
+
+export const deedLists = [...backlogQuadrants, "plan"] as const;
 export type DeedList = (typeof deedLists)[number];
+
+export const quadrantOfOldBacklogDeeds: BacklogQuadrant = "important-not-urgent";
+
+export const claimCauses = ["step", "skip"] as const;
+export type ClaimCause = (typeof claimCauses)[number];
 
 export const stages = ["private", "published", "public"] as const;
 export type Stage = (typeof stages)[number];

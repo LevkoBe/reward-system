@@ -17,9 +17,8 @@ export interface StandingContext {
 function repeatingStanding(deed: Deed, deedId: string, { memberId, records, now }: StandingContext): DeedStanding {
   if (deed.repeat === "never") return "open";
   const periodStart = periodWindow(deed.repeat, now, periodOptions).start;
-  const claimedThisPeriod = records.netClaimed(memberId, deedId, periodStart);
-  if (claimedThisPeriod >= (deed.goal ?? 1)) return "finished";
-  return claimedThisPeriod < 0 ? "skipped" : "open";
+  if (records.netClaimed(memberId, deedId, periodStart) >= (deed.goal ?? 1)) return "finished";
+  return records.hasSkipped(memberId, deedId, periodStart) ? "skipped" : "open";
 }
 
 export function standingOf(deed: Deed, context: StandingContext): DeedStanding {

@@ -2,7 +2,7 @@ export { useEarnCommands } from "./useEarnCommands";
 export { useEarnRecords } from "./useEarnRecords";
 export { useSpendCommands } from "./useSpendCommands";
 export { useSpendRecords } from "./useSpendRecords";
-export { claim, justify, recordClaim, review } from "./earnCommands";
+export { claim, justify, review, skip } from "./earnCommands";
 export type { EarnTables, StepSign, Verdict } from "./earnCommands";
 export {
   addToCart,

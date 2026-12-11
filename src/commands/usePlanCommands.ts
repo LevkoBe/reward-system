@@ -1,6 +1,7 @@
 import { useRows, useTable, type Deed } from "../data/data";
-import { isRepeatingInPlan, nextOrder, type DeedCard, type DeedColumn } from "../derived/derived";
+import { isInBacklog, isRepeatingInPlan, nextOrder, type DeedCard, type DeedColumn } from "../derived/derived";
 import { createBacklogDeed, effectsOfMove, hideDeed, placeDeed, unhideDeed } from "./planCommands";
+import type { BacklogQuadrant } from "../rules/rules";
 import { useEarnCommands } from "./useEarnCommands";
 
 export function usePlanCommands(memberId: string) {
@@ -18,10 +19,11 @@ export function usePlanCommands(memberId: string) {
   };
 
   return {
-    createBacklogDeed: (name: string) => createBacklogDeed(tables, memberId, name, nextOrder(deedRows)),
+    createBacklogDeed: (name: string, quadrant: BacklogQuadrant) =>
+      createBacklogDeed(tables, memberId, name, quadrant, nextOrder(deedRows)),
     moveCard,
     tick: (card: DeedCard) => {
-      if (card.list === "backlog") placeDeed(tables, memberId, card, "one-time", card.order);
+      if (isInBacklog(card)) placeDeed(tables, memberId, card, "one-time", card.order);
       claim(memberId, card, 1);
     },
     unhide: (deed: Deed) => unhideDeed(tables, hiddenRows, memberId, deed),

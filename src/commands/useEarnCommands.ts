@@ -3,7 +3,7 @@ import { useRows, useTable, type Claim, type Deed } from "../data/data";
 import { useEarnRecords } from "./useEarnRecords";
 import {
   claim,
-  recordClaim,
+  skip,
   justify,
   review,
   type StepSign,
@@ -26,7 +26,7 @@ export function useEarnCommands() {
   return {
     claim: (memberId: string, deed: Deed, delta: StepSign, at?: string) =>
       claim(tables, records, memberId, deed, delta, at),
-    skip: (memberId: string, deed: Deed) => recordClaim(tables, memberId, deed, -1),
+    skip: (memberId: string, deed: Deed) => skip(tables, memberId, deed),
     justify: (questionedClaim: Claim, note: string) =>
       justify(tables, questionedClaim, note),
     review: (reviewedClaim: Claim, verdict: Verdict, note?: string) => {
