@@ -13,7 +13,7 @@ import {
 } from "@levkobe/c7one-dev/progression";
 import type { Claim, Deed, LedgerEntry } from "../data/data";
 import { missedDaysAllowed } from "../rules/rules";
-import { lifetimeEntries } from "./balance";
+import { copperValueOfEntry, lifetimeEntries } from "./balance";
 import { categoryChain } from "./categoryChain";
 import { deedEvents, type EarnCatalog } from "./deedEvents";
 import { isRepeatable } from "./deedKind";
@@ -84,7 +84,7 @@ export class MemberStats {
     const earnedByDay = totalByDayKey(
       earnings,
       (entry) => new Date(entry.at),
-      (entry) => entry.amount,
+      copperValueOfEntry,
     );
     const last = window.end < this.now ? addDays(window.end, -1) : this.now;
     return daysFrom(range.earliest, last).map((day) => ({
@@ -107,7 +107,7 @@ export class MemberStats {
       category:
         this.catalog.categories.find((category) => category.id === categoryId)
           ?.name ?? "",
-      earned: sum(entries.map((entry) => entry.amount)),
+      earned: sum(entries.map(copperValueOfEntry)),
     }));
   }
 

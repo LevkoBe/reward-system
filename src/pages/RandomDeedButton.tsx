@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { Dices } from "lucide-react";
-import { Body, Button, Icon, Modal } from "@levkobe/c7one-dev";
+import { Body, Box, Button, Icon, Modal } from "@levkobe/c7one-dev";
 import { useEarnCommands, useRollBonus } from "../commands/commands";
 import type { Deed } from "../data/data";
 import { isPublic, type DeedCard } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
-import { useCurrency } from "./useCurrency";
+import { DeedPriceBadge } from "./DeedPriceBadge";
+import { useCoins } from "./useCoins";
 
 function isRollable(card: DeedCard): boolean {
   return card.standing === "open" && isPublic(card);
@@ -13,7 +14,7 @@ function isRollable(card: DeedCard): boolean {
 
 export function RandomDeedButton({ memberId, cards }: { memberId: string; cards: readonly DeedCard[] }) {
   const { t } = useI18n();
-  const { amount } = useCurrency();
+  const coins = useCoins();
   const { roll } = useEarnCommands();
   const rollBonus = useRollBonus();
   const [rolledDeed, setRolledDeed] = useState<Deed>();
@@ -38,7 +39,13 @@ export function RandomDeedButton({ memberId, cards }: { memberId: string; cards:
           </Button>
         }
       >
-        {rollBonus > 0 && <Body>{t("earn.rollBonus", { amount: amount(rollBonus) })}</Body>}
+        {rolledDeed && (
+          <Box flow="row" className="c7-align gap-2">
+            <Body>{t("earn.rollPays")}</Body>
+            <DeedPriceBadge coin={rolledDeed.coin} status="public" />
+          </Box>
+        )}
+        {rollBonus.count > 0 && <Body>{t("earn.rollBonus", { amount: coins.price(rollBonus) })}</Body>}
       </Modal>
     </>
   );

@@ -1,6 +1,7 @@
 import { addDays } from "@levkobe/c7one-dev";
 import type { Acceptance, LedgerEntry, Offer, Review } from "../data/data";
 import type { OfferAnswer } from "../rules/rules";
+import { ledgerAmountOf } from "./balance";
 import type { OwedEntry } from "./owedEntry";
 import { dateOfDayKey } from "./dateOfDayKey";
 import { RequestLog } from "./RequestLog";
@@ -27,13 +28,13 @@ function transferEntriesOf(offer: Offer): OwedEntry[] {
     {
       ...shared,
       memberId: offer.fromId,
-      amount: -offer.amount,
+      ...ledgerAmountOf({ count: -offer.amount, coin: offer.coin }),
       counterpartId: offer.toId,
     },
     {
       ...shared,
       memberId: offer.toId,
-      amount: offer.amount,
+      ...ledgerAmountOf({ count: offer.amount, coin: offer.coin }),
       counterpartId: offer.fromId,
     },
   ];

@@ -8,7 +8,7 @@ export const playerDeedFields = [
   "dueOn",
   ["goal", "limit"],
 ] as const;
-export const mentorDeedFields = [...playerDeedFields, "bills"] as const;
+export const mentorDeedFields = [...playerDeedFields, "coin"] as const;
 export const playerRewardFields = [
   "name",
   "categoryId",
@@ -16,7 +16,7 @@ export const playerRewardFields = [
   "gateLevel",
   "limit",
 ] as const;
-export const mentorRewardFields = [...playerRewardFields, "cost"] as const;
+export const mentorRewardFields = [...playerRewardFields, ["cost", "coin"]] as const;
 
 export const itemTableBySide = {
   earn: "deeds",

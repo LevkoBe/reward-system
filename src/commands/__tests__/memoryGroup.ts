@@ -4,6 +4,7 @@ import {
   EarnRecords,
   OfferRecords,
   Publications,
+  rewardPriceOf,
   SpendRecords,
 } from "../../derived/derived";
 import type { EarnTables, OfferTables, SpendTables } from "../commands";
@@ -40,7 +41,7 @@ export function deedRow(overrides: Partial<Deed> = {}): Deed {
     categoryId: "category",
     repeat: "day",
     list: "plan",
-    bills: 3,
+    coin: "silver",
     stage: "public",
     revision: 0,
     archived: false,
@@ -55,6 +56,7 @@ export function rewardRow(overrides: Partial<Reward> = {}): Reward {
     name: "Reward",
     categoryId: "category",
     cost: 10,
+    coin: "bronze",
     stage: "public",
     revision: 0,
     archived: false,
@@ -82,7 +84,10 @@ export function memoryGroup(rewards: readonly Reward[] = []) {
     publications: memoryTable(publications),
     rolls: memoryTable(rolls),
   } as unknown as EarnTables & SpendTables & OfferTables;
-  const costOf = (rewardId: string) => rewards.find((reward) => reward.id === rewardId)?.cost ?? 0;
+  const priceOf = (rewardId: string) => {
+    const reward = rewards.find((candidate) => candidate.id === rewardId);
+    return reward ? rewardPriceOf(reward) : { count: 0, coin: "bronze" as const };
+  };
   return {
     tables,
     rewards,
@@ -101,6 +106,6 @@ export function memoryGroup(rewards: readonly Reward[] = []) {
         rolls,
       ),
     offerRecords: () => new OfferRecords(offers, acceptances, ledger, reviews),
-    spendRecords: () => new SpendRecords(orders, ledger, reviews, costOf),
+    spendRecords: () => new SpendRecords(orders, ledger, reviews, priceOf),
   };
 }

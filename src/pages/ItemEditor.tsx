@@ -144,7 +144,7 @@ function DeedForm({ subject, member, onSaved }: ItemFormProps) {
   const deeds = useRows("deeds");
   const fields = isMentor(member) ? mentorDeedFields : playerDeedFields;
   if (subject.purpose === "create") {
-    const defaults = { repeat: "never", list: "plan", bills: 0, order: nextOrder(deeds), archived: false, ...ownershipFor(member), ...subject.defaults } as const;
+    const defaults = { repeat: "never", list: "plan", coin: "bronze", order: nextOrder(deeds), archived: false, ...ownershipFor(member), ...subject.defaults } as const;
     return <NewRecordForm table="deeds" fields={fields} defaults={defaults} onSaved={onSaved} {...formParts} />;
   }
   const { item } = subject;
@@ -157,7 +157,7 @@ function RewardForm({ subject, member, onSaved }: ItemFormProps) {
   const rewards = useRows("rewards");
   const fields = isMentor(member) ? mentorRewardFields : playerRewardFields;
   if (subject.purpose === "create") {
-    const defaults = { cost: 0, order: nextOrder(rewards), archived: false, ...ownershipFor(member), ...subject.defaults };
+    const defaults = { cost: 0, coin: "bronze", order: nextOrder(rewards), archived: false, ...ownershipFor(member), ...subject.defaults } as const;
     return <NewRecordForm table="rewards" fields={fields} defaults={defaults} onSaved={onSaved} {...formParts} />;
   }
   const { item } = subject;

@@ -10,11 +10,11 @@ import {
 } from "../rules/rules";
 import { useI18n } from "../i18n/i18n";
 import { MemberAvatar } from "../session/session";
-import { useCurrency } from "./useCurrency";
+import { useCoins } from "./useCoins";
 
 export function LeaderboardPage() {
   const { t } = useI18n();
-  const { amount } = useCurrency();
+  const coins = useCoins();
   const members = useRows("members");
   const profiles = useRows("profiles");
   const ledger = useRows("ledger");
@@ -58,7 +58,7 @@ export function LeaderboardPage() {
               key: "earned",
               header: t("member.lifetimeEarned"),
               align: "right",
-              render: (earned) => amount(Number(earned)),
+              render: (earned) => coins.worth(Number(earned)),
             },
           ]}
         />

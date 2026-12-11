@@ -13,6 +13,7 @@ import {
   catalogEntries,
   isUnderCategory,
   isUnlocked,
+  rewardPriceOf,
   type CatalogLeaf,
 } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
@@ -20,7 +21,7 @@ import { anyValue } from "./anyValue";
 import { titledTreeNodes } from "./titledTreeNodes";
 import { useNodeShade } from "../look/look";
 import { SoldOutMarker } from "./SoldOutMarker";
-import { useCurrency } from "./useCurrency";
+import { useCoins } from "./useCoins";
 
 
 export function RewardTree({
@@ -33,7 +34,7 @@ export function RewardTree({
   onOpen: (reward: Reward) => void;
 }) {
   const { t } = useI18n();
-  const { currency } = useCurrency();
+  const coins = useCoins();
   const categories = useRows("categories");
   const rewards = useItemsInView("rewards", memberId);
   const achievements = useRows("achievements");
@@ -65,7 +66,7 @@ export function RewardTree({
             value: reward.id,
             label: reward.name,
             title: isPurchasable(reward)
-              ? t("spend.cost", { amount: reward.cost, currency })
+              ? t("spend.cost", { amount: coins.price(rewardPriceOf(reward)) })
               : t("item.notForSale"),
           }
         : {
@@ -76,7 +77,7 @@ export function RewardTree({
           };
     const offered = rewards.filter((reward) => !reward.archived);
     return catalogEntries(categories, "spend", offered, leafOf);
-  }, [categories, rewards, achievements, levelOfAchievement, currency, t]);
+  }, [categories, rewards, achievements, levelOfAchievement, coins, t]);
 
   const nodeShade = useNodeShade(rewardById);
 

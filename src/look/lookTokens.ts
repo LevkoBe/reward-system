@@ -4,6 +4,11 @@ export const lookTokens = [
   token("category-tint", "number", "8", { range: { min: 0, max: 40, step: 1 } }),
   token("value-shade", "number", "30", { range: { min: 0, max: 80, step: 1 } }),
   token("value-range", "number", "999", { range: { min: 50, max: 5000, step: 50 } }),
+  token("coin-copper", "color", "#c4673a"),
+  token("coin-bronze", "color", "#a8773f"),
+  token("coin-silver", "color", "#a9b3bd"),
+  token("coin-gold", "color", "#e2b23a"),
+  token("coin-unique", "color", "#4fd18b"),
 ];
 
 export class LookCollection extends FullSetCollection<"--category-tint" | "--value-shade"> {

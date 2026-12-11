@@ -13,9 +13,12 @@ import {
   type PlaceOrderResult,
 } from "../commands/commands";
 import { useRows, type Order, type Reward } from "../data/data";
+import { rewardPriceOf, type Purse } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import { CategoryShadedItem } from "../look/look";
-import { useCurrency } from "./useCurrency";
+import { copperValueOfPrice } from "../rules/rules";
+import { PurseBadges } from "./CoinBadge";
+import { useCoins } from "./useCoins";
 
 interface CartLine {
   reward: Reward;
@@ -36,7 +39,7 @@ function cartLinesOf(
 
 type PlaceNotice =
   | { kind: "placed" }
-  | { kind: "shortfall"; shortfall: number }
+  | { kind: "shortfall"; shortfall: Purse }
   | { kind: "soldOut"; names: string };
 
 function noticeOf(result: PlaceOrderResult): PlaceNotice {
@@ -57,16 +60,13 @@ interface ToastText {
 
 function useNoticeText(): (notice: PlaceNotice) => ToastText {
   const { t } = useI18n();
-  const { currency } = useCurrency();
+  const coins = useCoins();
   return (notice) => {
     if (notice.kind === "shortfall")
       return {
         variant: "error",
-        title: t("spend.shortfallTitle", { currency }),
-        description: t("spend.shortfall", {
-          amount: notice.shortfall,
-          currency,
-        }),
+        title: t("spend.shortfallTitle", { currency: coins.currency }),
+        description: t("spend.shortfall", { amount: coins.purse(notice.shortfall) }),
       };
     if (notice.kind === "soldOut")
       return {
@@ -84,7 +84,7 @@ function useNoticeText(): (notice: PlaceNotice) => ToastText {
 
 export function CartTab({ memberId }: { memberId: string }) {
   const { t } = useI18n();
-  const { amount, currency } = useCurrency();
+  const coins = useCoins();
   const rewards = useRows("rewards");
   const records = useSpendRecords();
   const { placeOrder } = useSpendCommands();
@@ -107,7 +107,13 @@ export function CartTab({ memberId }: { memberId: string }) {
               className="c7-align justify-between gap-4"
             >
               <Item
-                trailing={`${amount(records.cartTotal(memberId))} / ${amount(records.available(memberId))}`}
+                trailing={
+                  <Box flow="row" className="inline-flex c7-align gap-2">
+                    <PurseBadges purse={records.cartTotal(memberId)} />
+                    /
+                    <PurseBadges purse={records.available(memberId)} />
+                  </Box>
+                }
               >
                 {t("spend.total")}
               </Item>
@@ -123,11 +129,8 @@ export function CartTab({ memberId }: { memberId: string }) {
           renderItem={(line) => (
             <CategoryShadedItem
               categoryId={line.reward.categoryId}
-              value={-line.reward.cost * line.count}
-              description={t("spend.cost", {
-                amount: line.reward.cost,
-                currency,
-              })}
+              value={-copperValueOfPrice(rewardPriceOf(line.reward)) * line.count}
+              description={t("spend.cost", { amount: coins.price(rewardPriceOf(line.reward)) })}
               trailing={t("spend.units", { count: line.count })}
             >
               {line.reward.name}

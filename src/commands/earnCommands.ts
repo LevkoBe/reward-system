@@ -1,6 +1,6 @@
 import type { Claim, Deed } from "../data/data";
-import { isPublic, rollBonusKey, rollBonusOf, targetIdOf, type EarnRecords } from "../derived/derived";
-import type { ClaimCause } from "../rules/rules";
+import { deedPriceOf, isPublic, ledgerAmountOf, rollBonusKey, rollBonusOf, targetIdOf, type EarnRecords } from "../derived/derived";
+import type { ClaimCause, Price } from "../rules/rules";
 import { now, type WriterOf } from "./writers";
 
 export interface EarnTables {
@@ -13,10 +13,12 @@ export interface EarnTables {
 export type StepSign = 1 | -1;
 export type Verdict = "approved" | "questioned" | "rejected";
 
+export const noRollBonus: Price = { count: 0, coin: "bronze" };
+
 export interface ReviewDetails {
   note?: string;
   at?: string;
-  rollBonus?: number;
+  rollBonus?: Price;
 }
 
 function stepCauseOf(records: EarnRecords, memberId: string, deed: Deed, delta: StepSign): ClaimCause {
@@ -74,7 +76,7 @@ export function review(
   reviewedClaim: Claim,
   deed: Deed,
   verdict: Verdict,
-  { note, at = now(), rollBonus = 0 }: ReviewDetails = {},
+  { note, at = now(), rollBonus = noRollBonus }: ReviewDetails = {},
 ): void {
   if (verdict !== "approved") {
     tables.reviews.insert({ requestId: reviewedClaim.id, verdict, note, at });
@@ -84,17 +86,17 @@ export function review(
   tables.ledger.insert({
     memberId: reviewedClaim.memberId,
     type: "earn",
-    amount: deed.bills * reviewedClaim.sign,
+    ...ledgerAmountOf({ ...deedPriceOf(deed), count: reviewedClaim.sign }),
     requestId: reviewedClaim.id,
     note: deed.name,
     at,
   });
   const bonus = rollBonusOf(reviewedClaim, rollBonus);
-  if (bonus <= 0) return;
+  if (bonus.count <= 0) return;
   tables.ledger.insert({
     memberId: reviewedClaim.memberId,
     type: "bonus",
-    amount: bonus,
+    ...ledgerAmountOf(bonus),
     requestId: rollBonusKey(reviewedClaim.id),
     note: deed.name,
     at,

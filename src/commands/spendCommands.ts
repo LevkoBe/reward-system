@@ -2,7 +2,10 @@ import type { Order, Reward } from "../data/data";
 import {
   isPublic,
   isUnlocked,
+  ledgerAmountOf,
+  rewardPriceOf,
   targetIdOf,
+  type Purse,
   type SpendRecords,
 } from "../derived/derived";
 import type { StepSign } from "./earnCommands";
@@ -20,7 +23,7 @@ export type LevelOfAchievement = (achievementId: string) => number;
 
 export type PlaceOrderResult =
   | { placed: true }
-  | { placed: false; shortfall: number }
+  | { placed: false; shortfall: Purse }
   | { placed: false; soldOut: Reward[] };
 
 export function isPurchasable(reward: Reward): boolean {
@@ -69,8 +72,8 @@ export function placeOrder(
 ): PlaceOrderResult {
   const soldOut = soldOutInCart(records, memberId, rewards);
   if (soldOut.length > 0) return { placed: false, soldOut };
-  const shortfall = records.cartTotal(memberId) - records.available(memberId);
-  if (shortfall > 0) return { placed: false, shortfall };
+  const shortfall = records.available(memberId).shortfallOf(records.cartTotal(memberId));
+  if (!shortfall.isEmpty()) return { placed: false, shortfall };
   for (const unit of records.cartUnits(memberId))
     tables.orders.update(unit.id, { placed: true });
   return { placed: true };
@@ -104,7 +107,7 @@ export function deliver(
   tables.ledger.insert({
     memberId: order.memberId,
     type: "spend",
-    amount: -reward.cost,
+    ...ledgerAmountOf({ ...rewardPriceOf(reward), count: -reward.cost }),
     requestId: order.id,
     note: reward.name,
     at,

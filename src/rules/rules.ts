@@ -1,4 +1,8 @@
 import type { PeriodOptions } from "@levkobe/c7one-dev/progression";
+import type { Price } from "./coins";
+
+export { coinKinds, copperValueOf, copperValueOfPrice, exchangeYield, nearestCoinOf } from "./coins";
+export type { CoinKind, Price } from "./coins";
 
 export const roles = ["admin", "player", "npc"] as const;
 export type Role = (typeof roles)[number];
@@ -52,6 +56,7 @@ export const entryTypes = [
   "bonus",
   "transfer",
   "adjustment",
+  "exchange",
 ] as const;
 export const verdicts = ["questioned", "rejected", "approved"] as const;
 
@@ -86,6 +91,6 @@ export const streakBonusThresholds = [
   3, 5, 8, 13, 21, 34, 55, 89, 144, 233, 377,
 ];
 
-export function streakBonus(deed: { bills: number }, level: number): number {
-  return deed.bills * level;
+export function streakBonus(deed: { coin: Price["coin"] }, level: number): Price {
+  return { count: level, coin: deed.coin };
 }

@@ -2,6 +2,8 @@ import { defineSchema, field, table, type Row } from "@levkobe/c7one-dev/data";
 import { dueOnFor } from "../derived/duePeriods";
 import {
   claimCauses,
+  coinKinds,
+  nearestCoinOf,
   deedLists,
   entryTypes,
   levelScales,
@@ -77,7 +79,16 @@ function migratedDeed(storedRow: StoredRow, storedVersion: number): StoredRow {
   const ordered = storedVersion < 2 ? withOrder(storedRow) : storedRow;
   const publicRow = storedVersion < 4 ? asPublic(asPlannedDeed(ordered)) : ordered;
   const listed = storedVersion < 5 ? withListAndRepeat(publicRow) : publicRow;
-  return storedVersion < 6 ? withBacklogQuadrant(listed) : listed;
+  const quadranted = storedVersion < 6 ? withBacklogQuadrant(listed) : listed;
+  return storedVersion < 7 ? withCoinFromBills(quadranted) : quadranted;
+}
+
+function withCoinFromBills({ bills, ...storedRow }: StoredRow): StoredRow {
+  return { ...storedRow, coin: nearestCoinOf(Number(bills ?? 0)) };
+}
+
+function withAmountsInBronze(coinField: string) {
+  return (storedRow: StoredRow): StoredRow => ({ [coinField]: "bronze", ...storedRow });
 }
 
 function asStepClaim(storedRow: StoredRow): StoredRow {
@@ -86,11 +97,18 @@ function asStepClaim(storedRow: StoredRow): StoredRow {
 
 function migratedReward(storedRow: StoredRow, storedVersion: number): StoredRow {
   const ordered = storedVersion < 2 ? withOrder(storedRow) : storedRow;
-  return storedVersion < 4 ? asPublic(withLimitForOneOff(ordered)) : ordered;
+  const publicRow = storedVersion < 4 ? asPublic(withLimitForOneOff(ordered)) : ordered;
+  return storedVersion < 5 ? withAmountsInBronze("coin")(publicRow) : publicRow;
 }
 
 function migratedAchievement(storedRow: StoredRow, storedVersion: number): StoredRow {
-  return storedVersion < 3 ? asPublic(storedRow) : storedRow;
+  const publicRow = storedVersion < 3 ? asPublic(storedRow) : storedRow;
+  return storedVersion < 4 ? withAmountsInBronze("coin")(publicRow) : publicRow;
+}
+
+function migratedOffer(storedRow: StoredRow, storedVersion: number): StoredRow {
+  const withoutAcceptance = storedVersion < 2 ? withoutAcceptedAt(storedRow) : storedRow;
+  return storedVersion < 3 ? withAmountsInBronze("coin")(withoutAcceptance) : withoutAcceptance;
 }
 
 const ownership = {
@@ -120,6 +138,7 @@ export const schema = defineSchema({
     levelScale: field.choice(levelScales),
     adminPin: field.text().optional(),
     rollBonus: field.number().optional(),
+    rollBonusCoin: field.choice(coinKinds).optional(),
   }),
   members: table(
     {
@@ -160,7 +179,7 @@ export const schema = defineSchema({
     {
       name: field.text(),
       categoryId: field.ref("categories").where(isOnSide("earn")).optional(),
-      bills: field.number(),
+      coin: field.choice(coinKinds),
       repeat: field.choice(repeats),
       dueOn: field.date().optional(),
       goal: field.number().optional(),
@@ -170,7 +189,7 @@ export const schema = defineSchema({
       order: field.number(),
       archived: field.boolean(),
     },
-    { labelField: "name", ownedBy: "ownerId", version: 6, migrate: migratedDeed },
+    { labelField: "name", ownedBy: "ownerId", version: 7, migrate: migratedDeed },
   ),
   hiddenDeeds: table(
     {
@@ -184,6 +203,7 @@ export const schema = defineSchema({
       name: field.text(),
       categoryId: field.ref("categories").where(isOnSide("spend")),
       cost: field.number(),
+      coin: field.choice(coinKinds),
       gateAchievementId: field.ref("achievements").optional(),
       gateLevel: field.number().optional(),
       limit: field.number().optional(),
@@ -191,7 +211,7 @@ export const schema = defineSchema({
       order: field.number(),
       archived: field.boolean(),
     },
-    { labelField: "name", ownedBy: "ownerId", version: 4, migrate: migratedReward },
+    { labelField: "name", ownedBy: "ownerId", version: 5, migrate: migratedReward },
   ),
   achievements: table(
     {
@@ -199,9 +219,10 @@ export const schema = defineSchema({
       icon: field.icon(),
       rule: field.json<AchievementRule>(),
       bonusPerLevel: field.number(),
+      coin: field.choice(coinKinds),
       ...ownership,
     },
-    { labelField: "name", ownedBy: "ownerId", version: 3, migrate: migratedAchievement },
+    { labelField: "name", ownedBy: "ownerId", version: 4, migrate: migratedAchievement },
   ),
   publications: table(
     {
@@ -247,6 +268,7 @@ export const schema = defineSchema({
       memberId: field.ref("members"),
       name: field.text(),
       proposedPrice: field.number().optional(),
+      coin: field.choice(coinKinds).optional(),
       note: field.text().optional(),
     },
     { ownedBy: "memberId" },
@@ -256,12 +278,13 @@ export const schema = defineSchema({
       fromId: field.ref("members"),
       toId: field.ref("members"),
       amount: field.number(),
+      coin: field.choice(coinKinds),
       kind: field.choice(offerKinds),
       dueAt: field.date().optional(),
       replyToId: field.ref("offers").optional(),
       note: field.text().optional(),
     },
-    { ownedBy: "fromId", version: 2, migrate: withoutAcceptedAt },
+    { ownedBy: "fromId", version: 3, migrate: migratedOffer },
   ),
   acceptances: table(
     {
@@ -287,6 +310,7 @@ export const schema = defineSchema({
       memberId: field.ref("members"),
       type: field.choice(entryTypes),
       amount: field.number(),
+      coin: field.choice(coinKinds),
       requestId: field.text().optional(),
       achievementId: field.ref("achievements").optional(),
       level: field.number().optional(),
@@ -294,6 +318,6 @@ export const schema = defineSchema({
       note: field.text().optional(),
       at: field.datetime(),
     },
-    { appendOnly: true },
+    { appendOnly: true, version: 2, migrate: withAmountsInBronze("coin") },
   ),
 });

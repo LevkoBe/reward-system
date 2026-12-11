@@ -14,7 +14,7 @@ function claimOn(id: string, at: Date): Claim {
 }
 
 function entry(type: LedgerEntry["type"], amount: number, at: Date, requestId?: string): LedgerEntry {
-  return { id: `${type}-${amount}`, memberId: "ann", type, amount, at: at.toISOString(), requestId } as LedgerEntry;
+  return { id: `${type}-${amount}`, memberId: "ann", type, amount, coin: "copper", at: at.toISOString(), requestId } as LedgerEntry;
 }
 
 const claims = [claimOn("first", firstDay), claimOn("third", thirdDay)];

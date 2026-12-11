@@ -31,7 +31,7 @@ function catalogGroup(deeds: Deed[]) {
 }
 
 function ownDeed(overrides: Partial<Deed> = {}): Deed {
-  return deedRow({ bills: 0, stage: "private", ownerId: ann, ...overrides });
+  return deedRow({ coin: "bronze", stage: "private", ownerId: ann, ...overrides });
 }
 
 describe("what each player sees: public items plus their own", () => {
@@ -60,19 +60,19 @@ describe("publishing and the mentor's decision", () => {
     const group = catalogGroup([mine]);
     publish(group.deedTable, mine);
     expect(group.statusOf(group.deeds[0])).toBe("awaiting");
-    approvePublication(group.publicationTables, "deeds", group.deeds[0], 7, nextTime());
-    expect(group.view(bob).map((deed) => [deed.name, deed.bills, deed.stage])).toEqual([["Wash the car", 7, "public"]]);
+    approvePublication(group.publicationTables, "deeds", group.deeds[0], { count: 1, coin: "gold" }, nextTime());
+    expect(group.view(bob).map((deed) => [deed.name, deed.coin, deed.stage])).toEqual([["Wash the car", "gold", "public"]]);
     expect(group.view(ann)).toHaveLength(1);
   });
 
   it("approving a draft updates the public item in place and hides the draft", () => {
-    const shared = deedRow({ name: "Dishes", bills: 3 });
+    const shared = deedRow({ name: "Dishes", coin: "silver" });
     const group = catalogGroup([shared]);
     saveDraft(group.deedTable, shared, { name: "Dishes and pans" }, ann);
     const draft = group.deeds[1];
     publish(group.deedTable, draft);
-    approvePublication(group.publicationTables, "deeds", group.deeds[1], 5, nextTime());
-    expect(group.view(bob)).toEqual([{ ...shared, name: "Dishes and pans", bills: 5 }]);
+    approvePublication(group.publicationTables, "deeds", group.deeds[1], { count: 1, coin: "gold" }, nextTime());
+    expect(group.view(bob)).toEqual([{ ...shared, name: "Dishes and pans", coin: "gold" }]);
     expect(group.view(ann).map((deed) => deed.id)).toEqual([shared.id]);
   });
 
@@ -103,11 +103,11 @@ describe("claims made before an item is public", () => {
     const group = catalogGroup([mine]);
     claim(group.tables, group.records(), ann, mine, 1, nextTime());
     publish(group.deedTable, mine);
-    approvePublication(group.publicationTables, "deeds", group.deeds[0], 7, nextTime());
+    approvePublication(group.publicationTables, "deeds", group.deeds[0], { count: 1, coin: "gold" }, nextTime());
     const publicDeed = group.deeds[1];
     const [pendingClaim] = group.records().openClaims(ann);
     expect(pendingClaim.deedId).toBe(publicDeed.id);
     review(group.tables, pendingClaim, publicDeed, "approved", { at: nextTime() });
-    expect(balance(ann, group.ledger)).toBe(7);
+    expect(balance(ann, group.ledger).prices()).toEqual([{ count: 1, coin: "gold" }]);
   });
 });

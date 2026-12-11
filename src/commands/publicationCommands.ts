@@ -1,5 +1,5 @@
 import { privateOwnership, publicOwnership, type OwnedItem } from "../derived/derived";
-import type { OwnedItemTable } from "../rules/rules";
+import type { CoinKind, OwnedItemTable, Price } from "../rules/rules";
 import { now, type WriterOf } from "./writers";
 
 export type ItemRow = OwnedItem & Record<string, unknown>;
@@ -15,11 +15,24 @@ export interface PublicationTables {
   publications: Pick<WriterOf<"publications">, "insert">;
 }
 
-export const moneyFieldByTable = {
-  deeds: "bills",
+export const countFieldByTable = {
+  deeds: undefined,
   rewards: "cost",
   achievements: "bonusPerLevel",
-} as const satisfies Record<OwnedItemTable, string>;
+} as const satisfies Record<OwnedItemTable, string | undefined>;
+
+export function itemPriceOf(itemTable: OwnedItemTable, item: ItemRow): Price {
+  const countField = countFieldByTable[itemTable];
+  return {
+    count: countField === undefined ? 1 : Number(item[countField] ?? 0),
+    coin: (item.coin as CoinKind | undefined) ?? "bronze",
+  };
+}
+
+function priceFieldsOf(itemTable: OwnedItemTable, { count, coin }: Price): ItemChanges {
+  const countField = countFieldByTable[itemTable];
+  return countField === undefined ? { coin } : { [countField]: count, coin };
+}
 
 function contentOf({
   id: _id,
@@ -75,13 +88,10 @@ export function approvePublication(
   tables: PublicationTables,
   itemTable: OwnedItemTable,
   item: ItemRow,
-  price: number,
+  price: Price,
   at = now(),
 ): void {
-  const publicContent = {
-    ...contentOf(item),
-    [moneyFieldByTable[itemTable]]: price,
-  };
+  const publicContent = { ...contentOf(item), ...priceFieldsOf(itemTable, price) };
   const publicId = publicIdAfterApproval(tables.items, item, publicContent);
   tables.publications.insert({
     itemTable,

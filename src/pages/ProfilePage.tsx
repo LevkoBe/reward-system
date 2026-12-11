@@ -6,6 +6,7 @@ import { MemberAvatar, useCurrentMember } from "../session/session";
 import { useI18n } from "../i18n/i18n";
 import { NewAchievementButton } from "./AchievementDialog";
 import { AchievementShowcase } from "./AchievementShowcase";
+import { CompletionJar } from "./CompletionJar";
 import { OverdueLoans } from "./OverdueLoans";
 import { ProfileStatsStrip } from "./ProfileStatsStrip";
 
@@ -49,6 +50,9 @@ export function ProfilePage() {
           <ProfileStatsStrip memberId={member.id} />
         </Box>
         {profile && <AvatarEditor profile={profile} />}
+      </Surface>
+      <Surface elevated width="fill<40rem" title={t("profile.jar")}>
+        <CompletionJar memberId={member.id} />
       </Surface>
       <Surface
         elevated

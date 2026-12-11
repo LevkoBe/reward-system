@@ -13,6 +13,7 @@ import { deedEvents } from "./deedEvents";
 import { isPublic } from "./Publications";
 import type { EarnRecords } from "./EarnRecords";
 import type { OfferRecords } from "./OfferRecords";
+import { ledgerAmountOf } from "./balance";
 import type { OwedEntry } from "./owedEntry";
 import { isRepeatable } from "./deedKind";
 import {
@@ -71,7 +72,7 @@ function owedAchievementBonuses(
       .map((level) => ({
         memberId,
         type: "bonus" as const,
-        amount: achievement.bonusPerLevel,
+        ...ledgerAmountOf({ count: achievement.bonusPerLevel, coin: achievement.coin }),
         achievementId: achievement.id,
         level,
         note: achievement.name,
@@ -108,7 +109,7 @@ function owedStreakBonuses(
       .map((level) => ({
         memberId,
         type: "bonus" as const,
-        amount: streakBonus(deed, level),
+        ...ledgerAmountOf(streakBonus(deed, level)),
         requestId: streakBonusKey(deed.id, level),
         level,
         note: deed.name,

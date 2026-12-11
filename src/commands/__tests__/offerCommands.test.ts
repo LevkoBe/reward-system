@@ -7,7 +7,7 @@ import { memoryGroup, nextTime } from "./memoryGroup";
 type Group = ReturnType<typeof memoryGroup>;
 
 function offer(group: Group, newOffer: Partial<NewRowIn<"offers">>): Offer {
-  return group.tables.offers.insert({ fromId: "ann", toId: "bob", amount: 5, kind: "gift", ...newOffer });
+  return group.tables.offers.insert({ fromId: "ann", toId: "bob", amount: 5, coin: "bronze", kind: "gift", ...newOffer });
 }
 
 function settleTransfers(group: Group): void {
@@ -54,11 +54,11 @@ describe("offers", () => {
 
   it("leave lifetime earned unchanged", () => {
     const group = memoryGroup();
-    group.tables.ledger.insert({ memberId: "ann", type: "earn", amount: 10, at: nextTime() });
+    group.tables.ledger.insert({ memberId: "ann", type: "earn", amount: 10, coin: "bronze", at: nextTime() });
     answerOffer(group.tables, offer(group, { amount: 6 }), "accepted");
     settleTransfers(group);
-    expect(lifetimeEarned("ann", group.ledger)).toBe(10);
-    expect(lifetimeEarned("bob", group.ledger)).toBe(0);
+    expect(lifetimeEarned("ann", group.ledger).count("bronze")).toBe(10);
+    expect(lifetimeEarned("bob", group.ledger).isEmpty()).toBe(true);
   });
 });
 

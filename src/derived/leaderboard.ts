@@ -4,7 +4,7 @@ import {
   type TimeWindow,
 } from "@levkobe/c7one-dev/progression";
 import type { LedgerEntry, Member } from "../data/data";
-import { lifetimeEntries } from "./balance";
+import { copperValueOfEntry, lifetimeEntries } from "./balance";
 
 export interface Standing {
   member: Member;
@@ -19,7 +19,7 @@ function earnedWithin(
 ): number {
   const events = lifetimeEntries(memberId, ledger).map((entry) => ({
     at: entry.at,
-    amount: entry.amount,
+    amount: copperValueOfEntry(entry),
     key: entry.type,
   }));
   return sumInPeriod(events, window);

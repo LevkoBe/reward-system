@@ -41,7 +41,7 @@ export function createBacklogDeed(
 ): Deed {
   return tables.deeds.insert({
     name,
-    bills: 0,
+    coin: "bronze",
     repeat: "never",
     list: quadrant,
     ...privateOwnership(memberId),

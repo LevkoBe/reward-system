@@ -4,13 +4,14 @@ import { useSpendRecords } from "../commands/commands";
 import { useRows } from "../data/data";
 import { useI18n } from "../i18n/i18n";
 import { CategoryShadedItem } from "../look/look";
-import { useCurrency } from "./useCurrency";
+import { rewardPriceOf } from "../derived/derived";
+import { copperValueOfPrice } from "../rules/rules";
+import { CoinBadge } from "./CoinBadge";
 
 const deliveredState = new Set(["delivered"] as const);
 
 export function RecentTab({ memberId }: { memberId: string }) {
   const { t, locale } = useI18n();
-  const { amount } = useCurrency();
   const rewards = useRows("rewards");
   const rewardById = useMemo(
     () => new Map(rewards.map((reward) => [reward.id, reward])),
@@ -37,11 +38,11 @@ export function RecentTab({ memberId }: { memberId: string }) {
           return (
             <CategoryShadedItem
               categoryId={reward?.categoryId}
-              value={-(reward?.cost ?? 0)}
+              value={reward ? -copperValueOfPrice(rewardPriceOf(reward)) : 0}
               description={t("spend.deliveredOn", {
                 date: new Date(deliveredAt(order.id)).toLocaleString(locale),
               })}
-              trailing={reward && amount(reward.cost)}
+              trailing={reward && <CoinBadge price={rewardPriceOf(reward)} />}
             >
               {reward?.name}
             </CategoryShadedItem>

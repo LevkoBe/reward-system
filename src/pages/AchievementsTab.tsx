@@ -10,7 +10,7 @@ import { isGrantedByAdmin } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import { GrantDialog } from "./GrantDialog";
 
-const achievementColumns = ["name", "icon", "bonusPerLevel"] as const;
+const achievementColumns = ["name", "icon", "bonusPerLevel", "coin"] as const;
 
 function isAutomatic(achievement: Achievement): boolean {
   return !isGrantedByAdmin(achievement);

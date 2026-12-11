@@ -14,7 +14,7 @@ import { useRows, useTable, type Member } from "../data/data";
 import { isMentor, ownershipFor } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import { useCategoryColors } from "../look/look";
-import type { AchievementRule } from "../rules/rules";
+import { coinKinds, type AchievementRule, type CoinKind } from "../rules/rules";
 import { categoryItemsOfSide } from "./categoryItems";
 
 type RuleType = AchievementRule["type"];
@@ -159,7 +159,16 @@ function useBonusItems(isMentor: boolean) {
     validate: true,
     props: { min: 0 },
   } as const;
-  return isMentor ? [bonusItem] : [];
+  const coinItem = {
+    name: "coin",
+    type: "select",
+    label: t("field.achievements.coin"),
+    props: {
+      items: coinKinds.map((coin) => ({ value: coin, label: t(`choice.coin.${coin}`) })),
+      defaultValue: "bronze",
+    },
+  } as const;
+  return isMentor ? [[bonusItem, coinItem] as const] : [];
 }
 
 function NewAchievementForm({
@@ -208,6 +217,7 @@ function NewAchievementForm({
           icon: String(values.icon),
           rule: ruleOf(type, levelsOf(String(values.levels)), values),
           bonusPerLevel: Number(values.bonusPerLevel ?? 0),
+          coin: (values.coin as CoinKind | undefined) ?? "bronze",
           ...ownershipFor(creator),
         });
         onCreated();

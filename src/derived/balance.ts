@@ -1,12 +1,28 @@
 import type { LedgerEntry } from "../data/data";
+import { copperValueOfPrice, type Price } from "../rules/rules";
+import { Purse } from "./Purse";
 
 const lifetimeTypes: ReadonlySet<LedgerEntry["type"]> = new Set([
   "earn",
   "bonus",
 ]);
 
-function sumAmounts(entries: readonly LedgerEntry[]): number {
-  return entries.reduce((total, entry) => total + entry.amount, 0);
+type LedgerAmount = Pick<LedgerEntry, "amount" | "coin">;
+
+export function ledgerAmountOf({ count, coin }: Price): LedgerAmount {
+  return { amount: count, coin };
+}
+
+function priceOfEntry({ amount, coin }: LedgerAmount): Price {
+  return { count: amount, coin };
+}
+
+export function copperValueOfEntry(entry: LedgerAmount): number {
+  return copperValueOfPrice(priceOfEntry(entry));
+}
+
+export function purseOfEntries(entries: readonly LedgerAmount[]): Purse {
+  return Purse.of(entries.map(priceOfEntry));
 }
 
 export function lifetimeEntries(
@@ -21,13 +37,13 @@ export function lifetimeEntries(
 export function balance(
   memberId: string,
   ledger: readonly LedgerEntry[],
-): number {
-  return sumAmounts(ledger.filter((entry) => entry.memberId === memberId));
+): Purse {
+  return purseOfEntries(ledger.filter((entry) => entry.memberId === memberId));
 }
 
 export function lifetimeEarned(
   memberId: string,
   ledger: readonly LedgerEntry[],
-): number {
-  return sumAmounts(lifetimeEntries(memberId, ledger));
+): Purse {
+  return purseOfEntries(lifetimeEntries(memberId, ledger));
 }

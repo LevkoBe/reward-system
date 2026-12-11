@@ -12,14 +12,16 @@ import { useCatalogDrop } from "../commands/commands";
 import { NewRecordForm, useRows } from "../data/data";
 import {
   catalogEntries,
+  deedPriceOf,
   isPublic,
   nextOrder,
   publicOwnership,
+  rewardPriceOf,
   type CatalogLeaf,
   type CatalogNode,
 } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
-import type { Side } from "../rules/rules";
+import { copperValueOfPrice, type Side } from "../rules/rules";
 import {
   categoryFields,
   itemTableBySide,
@@ -54,11 +56,11 @@ function useSideRows(side: Side): {
     if (side === "earn")
       return {
         rows: deeds,
-        amountById: new Map(deeds.map((deed) => [deed.id, deed.bills])),
+        amountById: new Map(deeds.map((deed) => [deed.id, copperValueOfPrice(deedPriceOf(deed))])),
       };
     return {
       rows: rewards,
-      amountById: new Map(rewards.map((reward) => [reward.id, reward.cost])),
+      amountById: new Map(rewards.map((reward) => [reward.id, copperValueOfPrice(rewardPriceOf(reward))])),
     };
   }, [side, deedRows, rewardRows]);
 }

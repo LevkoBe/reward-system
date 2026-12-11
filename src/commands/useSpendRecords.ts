@@ -1,6 +1,9 @@
 import { useMemo } from "react";
 import { useRows } from "../data/data";
-import { SpendRecords } from "../derived/derived";
+import { rewardPriceOf, SpendRecords } from "../derived/derived";
+import type { Price } from "../rules/rules";
+
+const noPrice: Price = { count: 0, coin: "bronze" };
 
 export function useSpendRecords(): SpendRecords {
   const orders = useRows("orders");
@@ -8,12 +11,12 @@ export function useSpendRecords(): SpendRecords {
   const reviews = useRows("reviews");
   const rewards = useRows("rewards");
   return useMemo(() => {
-    const costById = new Map(rewards.map((reward) => [reward.id, reward.cost]));
+    const priceById = new Map(rewards.map((reward) => [reward.id, rewardPriceOf(reward)]));
     return new SpendRecords(
       orders,
       ledger,
       reviews,
-      (rewardId) => costById.get(rewardId) ?? 0,
+      (rewardId) => priceById.get(rewardId) ?? noPrice,
     );
   }, [orders, ledger, reviews, rewards]);
 }

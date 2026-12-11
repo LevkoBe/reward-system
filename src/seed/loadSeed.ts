@@ -68,13 +68,14 @@ function insertAchievements(
   achievements: SeedTables["achievements"],
   categoryIdByKey: IdByKey<CategoryKey>,
 ): IdByKey<AchievementKey> {
-  const entries = seedAchievements.map(({ key, icon, rule, bonusPerLevel }) => [
+  const entries = seedAchievements.map(({ key, icon, rule, bonusPerLevel, coin }) => [
     key,
     achievements.insert({
       name: names.achievements[key],
       icon,
       rule: ruleWithIds(rule, categoryIdByKey),
       bonusPerLevel,
+      coin,
       ...publicOwnership,
     }).id,
   ]);
@@ -95,7 +96,7 @@ function insertDeeds(
     deeds.insert({
       name: names.deeds[deed.key as DeedKey],
       categoryId: categoryIdByKey[deed.category],
-      bills: deed.bills,
+      coin: deed.coin,
       repeat: deed.repeat ?? "never",
       list: deed.list ?? "plan",
       ...dueOf(deed, today),
@@ -118,6 +119,7 @@ function insertRewards(
       name: names.rewards[reward.key],
       categoryId: categoryIdByKey[reward.category],
       cost: reward.cost,
+      coin: reward.coin,
       gateAchievementId: gate && achievementIdByKey[gate.achievement],
       gateLevel: gate?.level,
       ...publicOwnership,

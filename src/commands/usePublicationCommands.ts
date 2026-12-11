@@ -1,5 +1,5 @@
 import { useTable } from "../data/data";
-import type { OwnedItemTable } from "../rules/rules";
+import type { OwnedItemTable, Price } from "../rules/rules";
 import { useCurrentMember } from "../session/session";
 import {
   approvePublication,
@@ -28,7 +28,7 @@ export function usePublicationCommands(itemTable: OwnedItemTable) {
       memberId && saveDraft(items, item, changes, memberId),
     publish: (item: ItemRow) => publish(items, item),
     unpublish: (item: ItemRow) => unpublish(items, item),
-    approve: (item: ItemRow, price: number) =>
+    approve: (item: ItemRow, price: Price) =>
       approvePublication(tables, itemTable, item, price),
     decline: (item: ItemRow) => declinePublication(tables, itemTable, item),
   };

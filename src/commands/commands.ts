@@ -3,6 +3,9 @@ export { useEarnRecords } from "./useEarnRecords";
 export { useRollBonus } from "./useRollBonus";
 export { useSpendCommands } from "./useSpendCommands";
 export { useSpendRecords } from "./useSpendRecords";
+export { useWalletCommands } from "./useWalletCommands";
+export { canExchange, exchange } from "./walletCommands";
+export type { CoinExchange, WalletTables } from "./walletCommands";
 export { claim, justify, review, roll, skip } from "./earnCommands";
 export type { EarnTables, StepSign, Verdict } from "./earnCommands";
 export {
@@ -33,7 +36,8 @@ export {
   saveDraft,
   approvePublication,
   declinePublication,
-  moneyFieldByTable,
+  countFieldByTable,
+  itemPriceOf,
 } from "./publicationCommands";
 export type { PublicationTables, ItemRow } from "./publicationCommands";
 export { usePublicationCommands } from "./usePublicationCommands";

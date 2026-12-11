@@ -28,7 +28,7 @@ function approveDays(group: Group, deed: Deed, pattern: string): Date {
 }
 
 function achievementRow(id: string, rule: AchievementRule, bonusPerLevel = 5): Achievement {
-  return { id, name: id, icon: "star", rule, bonusPerLevel, stage: "public", revision: 0 } as Achievement;
+  return { id, name: id, icon: "star", rule, bonusPerLevel, coin: "bronze", stage: "public", revision: 0 } as Achievement;
 }
 
 function progressOf(group: Group, deeds: Deed[], achievements: Achievement[], now: Date) {
@@ -53,7 +53,7 @@ const bonusesOf = (group: Group) => group.ledger.filter((entry) => entry.type ==
 describe("settle", () => {
   it("writes nothing the second time it runs", () => {
     const group = memoryGroup();
-    const exercise = deedRow({ categoryId: chores.id, bills: 2 });
+    const exercise = deedRow({ categoryId: chores.id, coin: "bronze" });
     const keeper = achievementRow("keeper", { type: "streak", levels: [3, 7] });
     const now = approveDays(group, exercise, "xxxxx");
 
@@ -65,14 +65,14 @@ describe("settle", () => {
 
   it("pays two streak bonuses when a streak crosses 3 and then 5 days", () => {
     const group = memoryGroup();
-    const exercise = deedRow({ categoryId: chores.id, bills: 2 });
+    const exercise = deedRow({ categoryId: chores.id, coin: "bronze" });
     settleNow(group, [exercise], [], approveDays(group, exercise, "xx"));
     expect(bonusesOf(group)).toEqual([]);
 
     settleNow(group, [exercise], [], approveDays(group, exercise, "--xxx"));
-    expect(bonusesOf(group).map((entry) => [entry.level, entry.amount])).toEqual([
-      [1, 2],
-      [2, 4],
+    expect(bonusesOf(group).map((entry) => [entry.level, entry.amount, entry.coin])).toEqual([
+      [1, 1, "bronze"],
+      [2, 2, "bronze"],
     ]);
   });
 
@@ -149,14 +149,14 @@ describe("gates", () => {
 describe("deed metrics by period", () => {
   it("in week mode count only this week's approvals", () => {
     const group = memoryGroup();
-    const exercise = deedRow({ categoryId: chores.id, bills: 3, goal: 2, repeat: "week" });
+    const exercise = deedRow({ categoryId: chores.id, coin: "silver", goal: 2, repeat: "week" });
     const sunday = new Date(2026, 2, 8, 12);
     approveOn(group, exercise, sunday);
     const thursday = new Date(2026, 2, 12, 12);
     approveOn(group, exercise, thursday);
     const metrics = group.records().deedMetrics(exercise, ann.id, "week", thursday);
-    expect(metrics).toMatchObject({ value: 3, goal: 6, completions: 2 });
-    expect(group.records().deedMetrics(exercise, ann.id, "all", thursday)).toMatchObject({ value: 6, goal: undefined });
+    expect(metrics).toMatchObject({ value: 9, goal: 18, completions: 2 });
+    expect(group.records().deedMetrics(exercise, ann.id, "all", thursday)).toMatchObject({ value: 18, goal: undefined });
   });
 });
 

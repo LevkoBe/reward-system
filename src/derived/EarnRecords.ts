@@ -1,9 +1,11 @@
 import { periodWindow, sumInPeriod } from "@levkobe/c7one-dev/progression";
 import type { Claim, Deed, LedgerEntry, Review, Roll } from "../data/data";
-import { periodOptions, type EarnMode } from "../rules/rules";
+import { copperValueOf, periodOptions, type CoinKind, type EarnMode, type Price } from "../rules/rules";
+import { copperValueOfEntry } from "./balance";
 import { isWithinLimit } from "./limits";
 import { targetIdOf } from "./Publications";
 import { RequestLog } from "./RequestLog";
+import { Purse } from "./Purse";
 import { latestByAt, sum } from "./rowMath";
 
 export type RequestState = "pending" | "questioned" | "rejected" | "approved";
@@ -12,7 +14,6 @@ export interface DeedMetrics {
   value: number;
   pending: number;
   goal?: number;
-  price: number;
   completions: number;
 }
 
@@ -23,7 +24,7 @@ function goalPeriodOf(deed: Deed): string {
 function goalIn(deed: Deed, mode: EarnMode): number | undefined {
   if (deed.goal === undefined || goalPeriodOf(deed) !== mode)
     return undefined;
-  return deed.goal * deed.bills;
+  return deed.goal * copperValueOf(deed.coin);
 }
 
 function isStep(claim: Claim): boolean {
@@ -34,8 +35,8 @@ export function rollBonusKey(claimId: string): string {
   return `roll:${claimId}`;
 }
 
-export function rollBonusOf(claim: Claim, rollBonus: number): number {
-  return claim.cause === "roll" ? rollBonus : 0;
+export function rollBonusOf(claim: Claim, rollBonus: Price): Price {
+  return claim.cause === "roll" ? rollBonus : { ...rollBonus, count: 0 };
 }
 
 export class EarnRecords {
@@ -139,7 +140,7 @@ export class EarnRecords {
     const approvalEvents = approved.flatMap((claim) =>
       this.payoutsOf(claim).map((entry) => ({
         at: claim.at,
-        amount: entry.amount,
+        amount: copperValueOfEntry(entry),
         key: deed.id,
       })),
     );
@@ -148,21 +149,21 @@ export class EarnRecords {
         approvalEvents,
         periodWindow(mode, now, periodOptions),
       ),
-      pending: sum(open.map((claim) => claim.sign * deed.bills)),
+      pending: sum(open.map((claim) => claim.sign)) * copperValueOf(deed.coin),
       goal: goalIn(deed, mode),
-      price: deed.bills,
       completions: sum(approved.filter(isStep).map((claim) => claim.sign)),
     };
   }
 
-  pendingAmount(
+  pendingPurse(
     memberId: string,
-    billsOfDeed: (deedId: string) => number,
-  ): number {
-    return sum(
-      this.openClaims(memberId).map(
-        (claim) => claim.sign * billsOfDeed(claim.deedId),
-      ),
+    coinOfDeed: (deedId: string) => CoinKind | undefined,
+  ): Purse {
+    return Purse.of(
+      this.openClaims(memberId).flatMap((claim) => {
+        const coin = coinOfDeed(claim.deedId);
+        return coin ? [{ count: claim.sign, coin }] : [];
+      }),
     );
   }
 

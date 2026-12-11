@@ -7,7 +7,7 @@ import {
   type TreeMetrics,
   type TreeViewSlots,
 } from "@levkobe/c7one-dev/graph";
-import { useEarnCommands, useMemberAchievements } from "../commands/commands";
+import { useEarnCommands, useMemberAchievements, usePublications } from "../commands/commands";
 import { useRows, type Deed } from "../data/data";
 import { catalogEntries, isUnderAnyPickedCategory, kindOf, targetIdOf } from "../derived/derived";
 import type { DeedKind, EarnMode } from "../rules/rules";
@@ -50,6 +50,7 @@ export function DeedTree({
   const doneIds = useMemo(() => new Set(visible.done.map((deed) => deed.id)), [visible]);
   const achievements = useMemberAchievements(memberId);
   const { claim } = useEarnCommands();
+  const publications = usePublications();
 
   const rolledDeedId = records.liveRoll(memberId)?.deedId;
 
@@ -60,6 +61,8 @@ export function DeedTree({
         value: deed.id,
         label: deed.name,
         title: tn("earn.completions", completions),
+        coin: deed.coin,
+        status: publications.statusOf(deed),
         level: levelOfCompletions(completions),
         isSoldOut: !records.hasRoomFor(deed),
         isFinished: doneIds.has(deed.id),
@@ -84,6 +87,7 @@ export function DeedTree({
     achievements,
     levelOfCompletions,
     records,
+    publications,
     rolledDeedId,
     tn,
   ]);

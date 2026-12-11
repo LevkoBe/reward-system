@@ -77,10 +77,10 @@ describe("catalogEntries and metrics", () => {
     expect(entries.map((entry) => entry.label)).toEqual(["home", loose.name]);
   });
 
-  it("leaf metrics are in Belevons, so branches summing them give Belevons", () => {
+  it("leaf metrics are copper values, so branches summing them add coins of different kinds", () => {
     const group = memoryGroup();
-    const dishes = deedRow({ bills: 2, goal: 5, repeat: "never" });
-    const homework = deedRow({ bills: 7 });
+    const dishes = deedRow({ coin: "silver", goal: 5, repeat: "never" });
+    const homework = deedRow({ coin: "gold" });
     approve(group, ann, dishes);
     approve(group, ann, dishes);
     approve(group, ann, homework);
@@ -88,22 +88,22 @@ describe("catalogEntries and metrics", () => {
     const records = group.records();
     const dishMetrics = records.deedMetrics(dishes, ann);
     const homeworkMetrics = records.deedMetrics(homework, ann);
-    expect(dishMetrics).toEqual({ value: 4, pending: 0, goal: 10, price: 2, completions: 2 });
-    expect(homeworkMetrics).toEqual({ value: 7, pending: 7, goal: undefined, price: 7, completions: 1 });
-    expect(dishMetrics.value + homeworkMetrics.value).toBe(lifetimeEarned(ann, group.ledger));
+    expect(dishMetrics).toEqual({ value: 18, pending: 0, goal: 45, completions: 2 });
+    expect(homeworkMetrics).toEqual({ value: 27, pending: 27, goal: undefined, completions: 1 });
+    expect(dishMetrics.value + homeworkMetrics.value).toBe(lifetimeEarned(ann, group.ledger).copperValue());
   });
 });
 
 describe("deedMetrics dated by completion", () => {
   it("counts an approval in the period the Deed was completed in", () => {
     const group = memoryGroup();
-    const dishes = deedRow({ bills: 4 });
+    const dishes = deedRow({ coin: "gold" });
     const lastWeek = new Date(2026, 2, 2, 12);
     const thisWeek = new Date(2026, 2, 11, 12);
     claim(group.tables, group.records(), ann, dishes, 1, lastWeek.toISOString());
     review(group.tables, group.claims[0], dishes, "approved", { at: thisWeek.toISOString() });
     const records = group.records();
     expect(records.deedMetrics(dishes, ann, "week", thisWeek).value).toBe(0);
-    expect(records.deedMetrics(dishes, ann, "week", lastWeek).value).toBe(4);
+    expect(records.deedMetrics(dishes, ann, "week", lastWeek).value).toBe(27);
   });
 });

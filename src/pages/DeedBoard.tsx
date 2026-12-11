@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Check, Clock, Coins, Dices, Eye, Minus, Plus, Repeat, X } from "lucide-react";
+import { Check, Clock, Dices, Eye, Minus, Plus, Repeat, X } from "lucide-react";
 import { Badge, Box, cn, Icon, IconButton, UndoableExit, Unit, type Entries, type IconSource } from "@levkobe/c7one-dev";
 import { Board } from "@levkobe/c7one-dev/dnd";
 import { useEarnCommands, usePlanCommands, usePublications } from "../commands/commands";
@@ -17,8 +17,7 @@ import {
 } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import { periods } from "../rules/rules";
-import { StatusTag } from "./StatusTag";
-import { useCurrency } from "./useCurrency";
+import { DeedPriceBadge } from "./DeedPriceBadge";
 import { useMemberEarnings } from "./useMemberEarnings";
 
 export function useDeedCards(memberId: string, categoryIds: readonly string[]): DeedCard[] {
@@ -93,17 +92,6 @@ export function useDoneColumns(): Entries {
   );
 }
 
-function PriceOrStatus({ bills, status }: { bills: number; status: ItemStatus }) {
-  const { amount } = useCurrency();
-  if (status !== "public") return <StatusTag status={status} />;
-  return (
-    <Badge variant="neutral" title={amount(bills)}>
-      {bills}
-      <Icon icon={Coins} className="size-3" />
-    </Badge>
-  );
-}
-
 function LabelledIcon({ icon, label, className }: { icon: IconSource; label: string; className: string }) {
   return (
     <Unit as="span" role="img" aria-label={label} title={label} className={cn("inline-flex", className)}>
@@ -172,7 +160,7 @@ function CardBody({ face }: { face: CardFace }) {
         {face.card.name}
       </Unit>
       <Box flow="row" width="fill" className="inline-flex flex-wrap items-center gap-2 text-xs">
-        <PriceOrStatus bills={face.card.bills} status={face.status} />
+        <DeedPriceBadge coin={face.card.coin} status={face.status} />
         <KindMarkers deed={face.card} today={face.today} />
         {face.isRolled && <RolledMarker />}
         <CardStatsRow stats={face.stats} />

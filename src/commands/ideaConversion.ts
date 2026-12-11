@@ -24,6 +24,7 @@ export function convertIdeas(
       name: idea.name,
       categoryId,
       cost: idea.proposedPrice ?? 0,
+      coin: idea.coin ?? "bronze",
       ...privateOwnership(idea.memberId),
       order: firstOrder + index,
       archived: false,

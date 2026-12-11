@@ -17,13 +17,13 @@ import {
   Collection,
   DropdownMenu,
   Icon,
-  Input,
   Modal,
   Surface,
   Unit,
 } from "@levkobe/c7one-dev";
 import {
-  moneyFieldByTable,
+  countFieldByTable,
+  itemPriceOf,
   useEarnCommands,
   useEarnRecords,
   usePublicationCommands,
@@ -33,13 +33,15 @@ import {
   useSpendRecords,
 } from "../commands/commands";
 import { useRows } from "../data/data";
-import { mentorInbox, rollBonusOf, type InboxEntry } from "../derived/derived";
+import { deedPriceOf, mentorInbox, rewardPriceOf, rollBonusOf, type InboxEntry } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import { AchievementsTab } from "./AchievementsTab";
 import { CatalogTab } from "./CatalogTab";
 import { MembersTab } from "./MembersTab";
 import { SettingsTab } from "./SettingsTab";
-import { useCurrency } from "./useCurrency";
+import { CoinBadge } from "./CoinBadge";
+import { PriceInput } from "./PriceInput";
+import { useCoins } from "./useCoins";
 import { useMemberNameById } from "./useMemberNameById";
 
 type PublicationEntry = Extract<InboxEntry, { kind: "publication" }>;
@@ -58,17 +60,15 @@ const panelByTool: Record<ToolPanel, ComponentType> = {
 
 const iconByTool = { achievements: Award, catalog: FolderTree, members: Users, settings: Settings };
 
-function moneyOf(entry: PublicationEntry): number {
-  const field = moneyFieldByTable[entry.table];
-  const source = entry.replaced ?? entry.item;
-  return Number((source as Record<string, unknown>)[field] ?? 0);
+function suggestedPriceOf(entry: PublicationEntry) {
+  return itemPriceOf(entry.table, entry.replaced ?? entry.item);
 }
 
 function PublicationRow({ entry }: { entry: PublicationEntry }) {
   const { t } = useI18n();
   const nameById = useMemberNameById();
   const { approve, decline } = usePublicationCommands(entry.table);
-  const [price, setPrice] = useState(String(moneyOf(entry)));
+  const [price, setPrice] = useState(() => suggestedPriceOf(entry));
   const owner = entry.item.ownerId ? nameById.get(entry.item.ownerId) ?? "" : "";
   const edits = entry.replaced ? ` · ${t("inbox.edits", { name: entry.replaced.name })}` : "";
   return (
@@ -78,15 +78,12 @@ function PublicationRow({ entry }: { entry: PublicationEntry }) {
       description={`${t(`inbox.kind.${entry.table}`)} · ${owner}${edits}`}
       footer={
         <Box flow="row" width="fill" className="inline-flex items-center gap-2">
-          <Input
-            type="number"
-            min={0}
-            aria-label={t("inbox.price")}
-            value={price}
-            onChange={(event) => setPrice(event.target.value)}
-            width="24"
+          <PriceInput
+            price={price}
+            hasCount={countFieldByTable[entry.table] !== undefined}
+            onPriceChange={setPrice}
           />
-          <Button tone="success" onClick={() => approve(entry.item, Number(price))}>
+          <Button tone="success" onClick={() => approve(entry.item, price)}>
             <Icon icon={Check} />
             {t("inbox.approve")}
           </Button>
@@ -102,7 +99,7 @@ function PublicationRow({ entry }: { entry: PublicationEntry }) {
 
 function ClaimRow({ entry }: { entry: ClaimEntry }) {
   const { t, locale } = useI18n();
-  const { amount } = useCurrency();
+  const coins = useCoins();
   const nameById = useMemberNameById();
   const { review } = useEarnCommands();
   const rollBonus = useRollBonus();
@@ -118,11 +115,11 @@ function ClaimRow({ entry }: { entry: ClaimEntry }) {
       footer={
         <Box flow="row" width="fill" className="inline-flex items-center gap-2">
           <Unit as="span" className="text-sm font-medium">
-            {amount(deed.bills * claim.sign)}
+            <CoinBadge price={{ ...deedPriceOf(deed), count: claim.sign }} />
           </Unit>
-          {bonus > 0 && (
+          {bonus.count > 0 && (
             <Badge variant="accent" title={t("earn.rolled")}>
-              {t("inbox.rollBonus", { amount: amount(bonus) })}
+              {t("inbox.rollBonus", { amount: coins.price(bonus) })}
             </Badge>
           )}
           <Button tone="success" onClick={() => review(claim, "approved")}>
@@ -141,7 +138,6 @@ function ClaimRow({ entry }: { entry: ClaimEntry }) {
 
 function OrderRow({ entry }: { entry: OrderEntry }) {
   const { t, locale } = useI18n();
-  const { amount } = useCurrency();
   const nameById = useMemberNameById();
   const { reviewOrder, deliver } = useSpendCommands();
   const { order, reward, isApproved } = entry;
@@ -153,7 +149,7 @@ function OrderRow({ entry }: { entry: OrderEntry }) {
       footer={
         <Box flow="row" width="fill" className="inline-flex items-center gap-2">
           <Unit as="span" className="text-sm font-medium">
-            {amount(reward.cost)}
+            <CoinBadge price={rewardPriceOf(reward)} />
           </Unit>
           {isApproved ? (
             <Button tone="accent" onClick={() => deliver(order)}>

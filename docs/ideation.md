@@ -19,6 +19,8 @@
 
 - [ ] buttons "Save" and "Save & Load" get blurry when hovered and scaled up
 - [ ] "Pick a random deed" dialog has header and footer and no content -- looks weird
+- [ ] allow to export/import deeds/rewards
+  - [ ] allow choosing during import/export whether either all or own
 
 # When I have no other changes to make
 

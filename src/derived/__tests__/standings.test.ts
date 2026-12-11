@@ -20,7 +20,7 @@ function memberRow(id: string, role: Member["role"] = "player"): Member {
 }
 
 function entry(memberId: string, type: LedgerEntry["type"], amount: number, at = nextTime()): LedgerEntry {
-  return { id: `${memberId}-${at}-${type}`, memberId, type, amount, at } as LedgerEntry;
+  return { id: `${memberId}-${at}-${type}`, memberId, type, amount, coin: "copper", at } as LedgerEntry;
 }
 
 function categoryRow(id: string, parentId?: string): Category {
@@ -33,7 +33,7 @@ const bob = memberRow("bob");
 describe("leaderboard", () => {
   it("ranks players by lifetime earned, so spending never costs a place", () => {
     const ledger = [entry("ann", "earn", 30), entry("ann", "spend", -25), entry("bob", "earn", 20)];
-    expect(balance("ann", ledger)).toBeLessThan(balance("bob", ledger));
+    expect(balance("ann", ledger).copperValue()).toBeLessThan(balance("bob", ledger).copperValue());
     expect(leaderboard([bob, ann], ledger).map((standing) => [standing.member.id, standing.rank])).toEqual([
       ["ann", 1],
       ["bob", 2],
@@ -42,7 +42,7 @@ describe("leaderboard", () => {
 
   it("counts bonuses but never transfers toward lifetime earned", () => {
     const ledger = [entry("ann", "earn", 5), entry("ann", "bonus", 3), entry("ann", "transfer", 100)];
-    expect(lifetimeEarned("ann", ledger)).toBe(8);
+    expect(lifetimeEarned("ann", ledger).count("copper")).toBe(8);
     expect(leaderboard([ann], ledger)[0].earned).toBe(8);
   });
 
@@ -82,15 +82,15 @@ describe("leaderboard periods", () => {
 describe("archiving a Deed", () => {
   it("hides it from Earn but keeps its ledger entries and the balance they make", () => {
     const group = memoryGroup();
-    const deed = deedRow({ bills: 4 });
+    const deed = deedRow({ coin: "gold" });
     claim(group.tables, group.records(), "ann", deed, 1, nextTime());
     review(group.tables, group.claims[0], deed, "approved", { at: nextTime() });
     const archived = { ...deed, archived: true };
 
     expect(visibleDeeds([archived], "ann", group.records()).open).toEqual([]);
     expect(group.ledger).toHaveLength(1);
-    expect(group.ledger[0]).toMatchObject({ memberId: "ann", type: "earn", amount: 4 });
-    expect(balance("ann", group.ledger)).toBe(4);
+    expect(group.ledger[0]).toMatchObject({ memberId: "ann", type: "earn", amount: 1, coin: "gold" });
+    expect(balance("ann", group.ledger).count("gold")).toBe(1);
   });
 });
 

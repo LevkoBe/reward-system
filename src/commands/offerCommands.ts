@@ -14,6 +14,7 @@ function replyTo(offer: Offer): NewRowIn<"offers"> {
     fromId: offer.toId,
     toId: offer.fromId,
     amount: offer.amount,
+    coin: offer.coin,
     kind: offer.kind,
     replyToId: offer.id,
   };

@@ -1,5 +1,5 @@
 import type { Achievement } from "../data/data";
-import type { OwedEntry } from "../derived/derived";
+import { ledgerAmountOf, type OwedEntry } from "../derived/derived";
 import { now, type WriterOf } from "./writers";
 
 export interface LedgerTables {
@@ -25,7 +25,7 @@ export function grant(
   tables.ledger.insert({
     memberId,
     type: "bonus",
-    amount: achievement.bonusPerLevel,
+    ...ledgerAmountOf({ count: achievement.bonusPerLevel, coin: achievement.coin }),
     achievementId: achievement.id,
     level: grantedLevel + 1,
     note: achievement.name,
