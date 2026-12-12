@@ -13,9 +13,11 @@ import { catalogEntries, isEditableBy, isUnderAnyPickedCategory, kindOf, targetI
 import type { DeedKind, EarnMode } from "../rules/rules";
 import { useI18n } from "../i18n/i18n";
 import { achievementBadgeOf } from "./achievementBadge";
+import type { CategoryEditorSubject } from "./CategoryEditorDialog";
+import { useCatalogTreeActions } from "./catalogTreeActions";
+import { DeedTreeAmount } from "./DeedTreeAmount";
 import { deedRimMarkers, type DeedLeaf } from "./deedRimMarkers";
 import { TitledCircle, TitledRow } from "./titledTreeNodes";
-import { TreeCoinAmount } from "./TreeCoinAmount";
 import { useNodeShade } from "../look/look";
 import { useMemberEarnings } from "./useMemberEarnings";
 
@@ -25,13 +27,14 @@ interface DeedTreeProps {
   kinds: readonly DeedKind[];
   categoryIds: readonly string[];
   layout: TreeLayout;
-  onOpen?: (deed: Deed) => void;
+  onOpen: (deed: Deed) => void;
+  onCategoryEdit: (subject: CategoryEditorSubject) => void;
 }
 
 const deedTreeNodes: Partial<TreeViewSlots<DeedLeaf>> = {
   circle: TitledCircle,
   row: TitledRow,
-  amount: TreeCoinAmount,
+  amount: DeedTreeAmount,
 };
 
 function progressToGoal({ value, goal }: TreeMetrics): number {
@@ -45,6 +48,7 @@ export function DeedTree({
   categoryIds,
   layout,
   onOpen,
+  onCategoryEdit,
 }: DeedTreeProps) {
   const { t, tn } = useI18n();
   const categories = useRows("categories");
@@ -109,6 +113,14 @@ export function DeedTree({
   );
 
   const nodeShade = useNodeShade(deedById);
+  const treeActions = useCatalogTreeActions<Deed>({
+    rowById: deedById,
+    step: (deed, delta) => claim(memberId, deed, delta),
+    open: onOpen,
+    canEdit: (deed) => isEditableBy(deed, memberId),
+    labels: { stepUp: t("plan.claimOnce"), stepDown: t("plan.unclaimOnce"), edit: t("item.edit.deeds") },
+    onCategoryEdit,
+  });
 
   if (items.length === 0)
     return <EmptyMessage message={t("earn.nothingToClaim")} />;
@@ -118,20 +130,12 @@ export function DeedTree({
       filter={isShown}
       layout={layout}
       leafAction="step"
+      canSwitchLeafAction
       metrics={(leaf) => metricsOf(deedById.get(leaf.value)!)}
       rimMarkers={deedRimMarkers}
       nodeBackground={nodeShade}
       progress={progressToGoal}
-      onStep={(leaf, delta) => {
-        const deed = deedById.get(leaf.value);
-        if (deed) claim(memberId, deed, delta);
-      }}
-      nodeMenu={(item) => {
-        const deed = "items" in item ? undefined : deedById.get(item.value);
-        return deed && onOpen && isEditableBy(deed, memberId)
-          ? [{ label: t("item.edit.deeds"), onSelect: () => onOpen(deed) }]
-          : [];
-      }}
+      {...treeActions}
       storageKey={`reward-system:tree:${layout}:${memberId}`}
       slots={deedTreeNodes}
     />

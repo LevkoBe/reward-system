@@ -13,6 +13,7 @@ export type RequestState = "pending" | "questioned" | "rejected" | "approved";
 export interface DeedMetrics {
   value: number;
   pending: number;
+  pendingCount: number;
   goal?: number;
   completions: number;
 }
@@ -149,12 +150,14 @@ export class EarnRecords {
         key: deed.id,
       })),
     );
+    const pendingCount = sum(open.map((claim) => claim.sign));
     return {
       value: sumInPeriod(
         approvalEvents,
         periodWindow(mode, now, periodOptions),
       ),
-      pending: sum(open.map((claim) => claim.sign)) * copperValueOf(deed.coin),
+      pending: pendingCount * copperValueOf(deed.coin),
+      pendingCount,
       goal: goalIn(deed, mode),
       completions: sum(approved.filter(isStep).map((claim) => claim.sign)),
     };

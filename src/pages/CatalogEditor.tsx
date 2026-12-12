@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Archive } from "lucide-react";
-import { Box, Modal, Surface, type Entries } from "@levkobe/c7one-dev";
+import { Box, Surface } from "@levkobe/c7one-dev";
 import { DragArea, Draggable, DropZone } from "@levkobe/c7one-dev/dnd";
 import {
   TreeNodeRow,
@@ -23,13 +23,14 @@ import {
 import { useI18n } from "../i18n/i18n";
 import { copperValueOfPrice, type Side } from "../rules/rules";
 import {
-  categoryFields,
   itemTableBySide,
   deedFields,
   rewardFields,
-  type CatalogTable,
+  type CatalogItemTable,
 } from "./catalogFields";
 import { CatalogRowDialog } from "./CatalogRowDialog";
+import { categoryIdOf, useCategoryEntries } from "./catalogTreeActions";
+import { NewCategoryForm, useCategoryEditor } from "./CategoryEditorDialog";
 import { TreeCoinAmount } from "./TreeCoinAmount";
 
 interface CatalogRow {
@@ -41,7 +42,7 @@ interface CatalogRow {
 }
 
 interface SelectedRow {
-  table: CatalogTable;
+  table: CatalogItemTable;
   id: string;
 }
 
@@ -101,48 +102,13 @@ function DraggableCatalogRow(props: TreeNodeProps<CatalogLeaf>) {
 
 const draggableRows = { row: DraggableCatalogRow, amount: TreeCoinAmount };
 
-function categoryIdOf(item: TreeItem<CatalogLeaf>): string | undefined {
-  return "items" in item && "value" in item && typeof item.value === "string"
-    ? item.value
-    : undefined;
-}
-
-interface NewSubcategoryDialogProps {
-  side: Side;
-  parentId: string | undefined;
-  onClose: () => void;
-}
-
-function NewSubcategoryDialog({
-  side,
-  parentId,
-  onClose,
-}: NewSubcategoryDialogProps) {
-  const { t } = useI18n();
-  const categories = useRows("categories");
-  return (
-    <Modal
-      open={parentId !== undefined}
-      onOpenChange={(open) => !open && onClose()}
-      title={t("catalog.addSubcategory")}
-    >
-      <NewRecordForm
-        table="categories"
-        fields={categoryFields}
-        defaults={{ side, parentId, order: nextOrder(categories) }}
-        onSaved={onClose}
-      />
-    </Modal>
-  );
-}
-
 export function CatalogEditor({ side }: { side: Side }) {
   const { t } = useI18n();
   const categories = useRows("categories");
   const { rows, amountById } = useSideRows(side);
   const [selectedRow, setSelectedRow] = useState<SelectedRow>();
-  const [newSubcategoryParentId, setNewSubcategoryParentId] =
-    useState<string>();
+  const { editCategory, categoryEditorDialog } = useCategoryEditor(side);
+  const categoryEntries = useCategoryEntries(editCategory);
   const itemTable = itemTableBySide[side];
   const dropOnCatalogRow = useCatalogDrop(itemTable);
 
@@ -162,18 +128,12 @@ export function CatalogEditor({ side }: { side: Side }) {
     const categoryId = categoryIdOf(item);
     if (!("items" in item))
       setSelectedRow({ table: itemTable, id: item.value });
-    else if (categoryId) setSelectedRow({ table: "categories", id: categoryId });
+    else if (categoryId) editCategory({ purpose: "edit", id: categoryId });
   };
 
-  const categoryMenu = (item: TreeItem<CatalogLeaf>): Entries => {
+  const categoryMenu = (item: TreeItem<CatalogLeaf>) => {
     const categoryId = categoryIdOf(item);
-    if (!categoryId) return [];
-    return [
-      {
-        label: t("catalog.addSubcategory"),
-        onSelect: () => setNewSubcategoryParentId(categoryId),
-      },
-    ];
+    return categoryId ? categoryEntries(categoryId) : [];
   };
 
   return (
@@ -209,22 +169,14 @@ export function CatalogEditor({ side }: { side: Side }) {
           width="fill<28rem"
           title={t("catalog.new.categories")}
         >
-          <NewRecordForm
-            table="categories"
-            fields={categoryFields}
-            defaults={{ side, order: nextOrder(categories) }}
-          />
+          <NewCategoryForm side={side} />
         </Surface>
       </Box>
       <CatalogRowDialog
         selectedRow={selectedRow}
         onClose={() => setSelectedRow(undefined)}
       />
-      <NewSubcategoryDialog
-        side={side}
-        parentId={newSubcategoryParentId}
-        onClose={() => setNewSubcategoryParentId(undefined)}
-      />
+      {categoryEditorDialog}
     </Box>
   );
 }

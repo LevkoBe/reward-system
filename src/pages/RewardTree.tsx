@@ -20,21 +20,21 @@ import {
 } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import { anyValue } from "./anyValue";
+import type { CategoryEditorSubject } from "./CategoryEditorDialog";
+import { useCatalogTreeActions } from "./catalogTreeActions";
 import { titledTreeNodes } from "./titledTreeNodes";
 import { useNodeShade } from "../look/look";
 import { SoldOutMarker } from "./SoldOutMarker";
 import { useCoins } from "./useCoins";
 
-
-export function RewardTree({
-  memberId,
-  categoryId,
-  onOpen,
-}: {
+interface RewardTreeProps {
   memberId: string;
   categoryId: string;
   onOpen: (reward: Reward) => void;
-}) {
+  onCategoryEdit: (subject: CategoryEditorSubject) => void;
+}
+
+export function RewardTree({ memberId, categoryId, onOpen, onCategoryEdit }: RewardTreeProps) {
   const { t } = useI18n();
   const coins = useCoins();
   const categories = useRows("categories");
@@ -89,6 +89,14 @@ export function RewardTree({
   }, [categories, rewards, achievements, levelOfAchievement, coins, t, records, memberId]);
 
   const nodeShade = useNodeShade(rewardById);
+  const treeActions = useCatalogTreeActions<Reward>({
+    rowById: rewardById,
+    step: (reward, delta) => addToCart(memberId, reward, delta, levelOfAchievement),
+    open: onOpen,
+    canEdit: (reward) => isEditableBy(reward, memberId),
+    labels: { stepUp: t("spend.addOne"), stepDown: t("spend.removeOne"), edit: t("item.edit.rewards") },
+    onCategoryEdit,
+  });
 
   const isShown = useCallback(
     (item: TreeItem<CatalogLeaf>) => {
@@ -108,6 +116,7 @@ export function RewardTree({
       filter={isShown}
       layout="vertical"
       leafAction="step"
+      canSwitchLeafAction
       metrics={(leaf) =>
         records.rewardMetrics(rewardById.get(leaf.value)!, memberId)
       }
@@ -118,16 +127,7 @@ export function RewardTree({
           ? [<SoldOutMarker key="soldOut" />]
           : [];
       }}
-      onStep={(leaf, delta) => {
-        const reward = rewardById.get(leaf.value);
-        if (reward) addToCart(memberId, reward, delta, levelOfAchievement);
-      }}
-      nodeMenu={(item) => {
-        const reward = "items" in item ? undefined : rewardById.get(item.value);
-        return reward && isEditableBy(reward, memberId)
-          ? [{ label: t("item.edit.rewards"), onSelect: () => onOpen(reward) }]
-          : [];
-      }}
+      {...treeActions}
       storageKey="reward-system:tree:rewards"
       slots={titledTreeNodes}
     />

@@ -1,6 +1,5 @@
 import { useState, type ComponentProps } from "react";
-import { Plus } from "lucide-react";
-import { Box, Button, Icon, MultiSelect, Select, SlideTabs } from "@levkobe/c7one-dev";
+import { Box, MultiSelect, Select, SlideTabs } from "@levkobe/c7one-dev";
 import { DragArea } from "@levkobe/c7one-dev/dnd";
 import type { Deed } from "../data/data";
 import { isEditableBy } from "../derived/derived";
@@ -8,7 +7,9 @@ import { useI18n } from "../i18n/i18n";
 import { deedKinds, earnModes, type BacklogQuadrant, type DeedKind, type EarnMode } from "../rules/rules";
 import { useCurrentMember } from "../session/session";
 import { BalanceStrip } from "./BalanceStrip";
+import { useCategoryEditor } from "./CategoryEditorDialog";
 import { CategoryMultiSelect } from "./CategorySelect";
+import { CreateButton } from "./CreateButton";
 import { DeedTree } from "./DeedTree";
 import { FilterBar } from "./FilterBar";
 import { ItemEditorDialog, type ItemEditorSubject } from "./ItemEditor";
@@ -55,16 +56,6 @@ function KindMultiSelect({
   );
 }
 
-function NewDeedButton({ onClick }: { onClick: () => void }) {
-  const { t } = useI18n();
-  return (
-    <Button variant="secondary" size="sm" onClick={onClick}>
-      <Icon icon={Plus} />
-      {t("create.deeds")}
-    </Button>
-  );
-}
-
 function EarnFilters({ isTreeShown, mode, onModeChange, categoryIds, onCategoriesChange, kinds, onKindsChange }: {
   isTreeShown: boolean;
   mode: EarnMode;
@@ -99,6 +90,7 @@ function MemberEarnPage({ memberId }: { memberId: string }) {
   const [kinds, setKinds] = useState<DeedKind[]>([]);
   const [tab, setTab] = useState("backlog");
   const [editorSubject, setEditorSubject] = useState<ItemEditorSubject>();
+  const { editCategory, newCategoryButton, categoryEditorDialog } = useCategoryEditor("earn");
   const openDeed = (deed: Deed) => isEditableBy(deed, memberId) && setEditorSubject({ purpose: "edit", item: deed });
   const cards = useDeedCards(memberId, categoryIds);
   const boardProps = { memberId, cards, onOpen: openDeed };
@@ -114,7 +106,8 @@ function MemberEarnPage({ memberId }: { memberId: string }) {
         actions={
           <>
             <RandomDeedButton memberId={memberId} cards={cards} />
-            <NewDeedButton onClick={() => setEditorSubject({ purpose: "create" })} />
+            {newCategoryButton}
+            <CreateButton label={t("create.deeds")} onClick={() => setEditorSubject({ purpose: "create" })} />
           </>
         }
       >
@@ -152,11 +145,6 @@ function MemberEarnPage({ memberId }: { memberId: string }) {
               content: <DeedBoardTab {...boardProps} columns={planColumns} />,
             },
             {
-              value: "done",
-              label: t("earn.done"),
-              content: <DeedBoardTab {...boardProps} columns={doneColumns} />,
-            },
-            {
               value: treeTab,
               label: t("earn.tree"),
               content: (
@@ -167,13 +155,20 @@ function MemberEarnPage({ memberId }: { memberId: string }) {
                   kinds={kinds}
                   layout="vertical"
                   onOpen={openDeed}
+                  onCategoryEdit={editCategory}
                 />
               ),
+            },
+            {
+              value: "done",
+              label: t("earn.done"),
+              content: <DeedBoardTab {...boardProps} columns={doneColumns} />,
             },
           ]}
         />
       </DragArea>
       <ItemEditorDialog table="deeds" subject={editorSubject} onClose={() => setEditorSubject(undefined)} />
+      {categoryEditorDialog}
     </Box>
   );
 }

@@ -1,11 +1,8 @@
 import { useState } from "react";
-import { Plus } from "lucide-react";
 import { DynamicIcon, type IconName } from "lucide-react/dynamic";
 import {
   Box,
-  Button,
   Form,
-  Icon,
   Modal,
   Select,
   type FormValue,
@@ -16,6 +13,7 @@ import { useI18n } from "../i18n/i18n";
 import { useCategoryColors } from "../look/look";
 import { coinKinds, type AchievementRule, type CoinKind } from "../rules/rules";
 import { categoryItemsOfSide } from "./categoryItems";
+import { CreateButton } from "./CreateButton";
 
 type RuleType = AchievementRule["type"];
 type RuleField = "scope" | "categoryId" | "of" | "days";
@@ -233,10 +231,7 @@ export function NewAchievementButton({ creator }: { creator: Member }) {
   const [type, setType] = useState<RuleType>("count");
   return (
     <>
-      <Button variant="secondary" size="sm" onClick={() => setIsOpen(true)}>
-        <Icon icon={Plus} />
-        {t("create.achievements")}
-      </Button>
+      <CreateButton label={t("create.achievements")} onClick={() => setIsOpen(true)} />
       <Modal open={isOpen} onOpenChange={setIsOpen} title={t("create.achievements")}>
         <Box flow="column" width="fill" className="gap-4">
           <Select

@@ -199,6 +199,8 @@ export const uk: Translation<typeof en, "uk"> = {
   "spend.locked": "{name} · потрібно {achievement} {level}",
   "spend.cost": "{amount} за одиницю",
   "spend.units": "× {count}",
+  "spend.addOne": "Додати один у кошик",
+  "spend.removeOne": "Прибрати один із кошика",
   "spend.total": "Разом",
   "spend.placeOrder": "Оформити замовлення",
   "spend.cartEmpty": "Кошик порожній. Додайте нагороди з Каталогу.",

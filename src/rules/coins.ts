@@ -20,6 +20,10 @@ export function copperValueOfPrice({ count, coin }: Price): number {
   return count * copperValueOf(coin);
 }
 
+export function coinCountOf(copperValue: number, coin: CoinKind): number {
+  return copperValue / copperValueOf(coin);
+}
+
 export function exchangeYield(from: CoinKind, to: CoinKind, giveCount: number): number {
   if (from === to) return 0;
   const fairCount = Math.floor((giveCount * copperValueOf(from)) / copperValueOf(to));

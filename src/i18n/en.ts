@@ -180,6 +180,8 @@ export const en = {
   "spend.locked": "{name} · needs {achievement} {level}",
   "spend.cost": "{amount} each",
   "spend.units": "× {count}",
+  "spend.addOne": "Add one to cart",
+  "spend.removeOne": "Take one from cart",
   "spend.total": "Total",
   "spend.placeOrder": "Place order",
   "spend.cartEmpty": "The cart is empty. Add rewards from the Catalog.",

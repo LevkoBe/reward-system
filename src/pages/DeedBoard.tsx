@@ -18,6 +18,7 @@ import {
 import { useI18n } from "../i18n/i18n";
 import { periods } from "../rules/rules";
 import { DeedPriceBadge } from "./DeedPriceBadge";
+import { signedCount } from "./signedCount";
 import { useMemberEarnings } from "./useMemberEarnings";
 
 export function useDeedCards(memberId: string, categoryIds: readonly string[]): DeedCard[] {
@@ -136,7 +137,7 @@ function CardStatsRow({ stats }: { stats: CardStats }) {
       </Unit>
       {stats.pending !== 0 && (
         <Unit as="span" title={t("earn.pending")} className="text-accent">
-          {stats.pending > 0 ? `+${stats.pending}` : `−${Math.abs(stats.pending)}`}
+          {signedCount(stats.pending)}
         </Unit>
       )}
       {stats.level > 0 && (
@@ -260,8 +261,8 @@ export function DeedBoard({ memberId, cards, columns, onOpen, onCreate }: DeedBo
   const today = useMemo(() => new Date(), []);
 
   const faceOf = (card: DeedCard): CardFace => {
-    const { completions, pending } = metricsOf(card);
-    const stats = { completions, pending, level: levelOfCompletions(completions) };
+    const { completions, pendingCount } = metricsOf(card);
+    const stats = { completions, pending: pendingCount, level: levelOfCompletions(completions) };
     const isRolled = targetIdOf(card) === rolledDeedId;
     return { card, status: publications.statusOf(card), today, stats, isRolled };
   };
