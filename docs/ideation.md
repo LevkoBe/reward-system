@@ -7,9 +7,11 @@
 - [ ] "Pick a random deed" dialog has header and footer and no content -- looks weird
 - [ ] allow to export/import deeds/rewards
   - [ ] allow choosing during import/export whether either all or own
+  - [ ] alt.: export all group's progress
 - [ ] exchange dialog should show amount to be received
 - [ ] replace icon with "C:\Users\1levk\Downloads\motivation-favicon-v2.zip"
 - [ ] remove circles from the warriors
+- [ ] fix issue of tree nodes showing numbers instead of coins (`+9` instead of `+1[silver]`)
 
 # When I have no other changes to make
 

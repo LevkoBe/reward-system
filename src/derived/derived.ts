@@ -63,8 +63,6 @@ export {
   replayKingdom,
   replayKingdomAsOf,
   msUntilNextTick,
-  upcomingSoldierChangeOf,
-  dayIndexOf,
   terrainOf,
   allSquares,
 } from "./kingdom/kingdom";

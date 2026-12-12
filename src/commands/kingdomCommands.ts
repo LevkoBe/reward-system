@@ -1,5 +1,6 @@
 import { randomItem } from "@levkobe/c7one-dev";
 import type { KingdomMap } from "../derived/derived";
+import type { ForcedEventKind } from "../rules/rules";
 import { now, type WriterOf } from "./writers";
 
 export interface KingdomTables {
@@ -27,6 +28,10 @@ export function addTargets(
 ): boolean {
   const targets = new Set([...map.targetsOf(memberId), ...newTargets]);
   return planCampaign(tables, map, memberId, [...targets], at);
+}
+
+export function forceEvent(tables: KingdomTables, memberId: string, kind: ForcedEventKind, at = now()): void {
+  tables.campaigns.insert({ memberId, kind, squares: [], at });
 }
 
 export function settleHome(

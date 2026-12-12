@@ -5,6 +5,7 @@ export { coinKinds, coinRankOf, copperValueOf, copperValueOfPrice, exchangeYield
 export type { CoinKind, Price } from "./coins";
 export {
   campaignKinds,
+  forcedEventKinds,
   mapColumns,
   mapRows,
   tickMs,
@@ -13,7 +14,7 @@ export {
   defendingMultiplier,
   soldiersPerFusion,
 } from "./kingdom";
-export type { TerrainKind, CampaignKind } from "./kingdom";
+export type { TerrainKind, CampaignKind, ForcedEventKind } from "./kingdom";
 
 export const roles = ["admin", "player", "npc"] as const;
 export type Role = (typeof roles)[number];

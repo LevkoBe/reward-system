@@ -4,6 +4,7 @@ import { useI18n } from "../i18n/i18n";
 
 interface KingdomToolbarProps {
   needsHome: boolean;
+  hasLostHome: boolean;
   hasDraft: boolean;
   onRandomHome: () => void;
   onMarch: () => void;
@@ -13,12 +14,12 @@ interface KingdomToolbarProps {
 
 const toolbarClassName = "c7-align flex-wrap gap-3 px-6 py-2";
 
-export function KingdomToolbar({ needsHome, hasDraft, onRandomHome, onMarch, onHold, onClearDraft }: KingdomToolbarProps) {
+export function KingdomToolbar({ needsHome, hasLostHome, hasDraft, onRandomHome, onMarch, onHold, onClearDraft }: KingdomToolbarProps) {
   const { t } = useI18n();
   if (needsHome)
     return (
       <Box flow="row" width="fill" className={toolbarClassName}>
-        <Body>{t("kingdom.chooseHome")}</Body>
+        <Body>{t(hasLostHome ? "kingdom.homeLost" : "kingdom.chooseHome")}</Body>
         <Button variant="secondary" size="sm" onClick={onRandomHome}>
           <Icon icon={Dices} />
           {t("kingdom.randomHome")}

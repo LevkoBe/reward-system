@@ -1,6 +1,8 @@
 export type TerrainKind = "meadow" | "grass" | "sand" | "forest";
 
-export const campaignKinds = ["settle", "plan"] as const;
+export const forcedEventKinds = ["move", "dawn"] as const;
+export type ForcedEventKind = (typeof forcedEventKinds)[number];
+export const campaignKinds = ["settle", "plan", ...forcedEventKinds] as const;
 export type CampaignKind = (typeof campaignKinds)[number];
 
 export const mapColumns = 32;

@@ -1,7 +1,7 @@
 import type { Campaign, LedgerEntry } from "../../data/data";
 import { dayMs, tickMs, type CampaignKind } from "../../rules/rules";
 import { KingdomMap } from "./KingdomMap";
-import { dayIndexOf, soldierChangeByMemberByDay, type ChangeByMemberByDay, type SoldierChange } from "./soldierChanges";
+import { SoldierChangeQueue, startOfDayMs } from "./soldierChanges";
 
 export interface KingdomInputs {
   campaigns: readonly Campaign[];
@@ -10,11 +10,54 @@ export interface KingdomInputs {
 
 const hoursPerDay = dayMs / tickMs;
 
-const applyByCampaignKind: Record<CampaignKind, (map: KingdomMap, memberId: string, squares: readonly number[]) => void> = {
-  settle: (map, memberId, [wantedHome]) => {
+function nextDawnHour(hour: number): number {
+  return (Math.floor(hour / hoursPerDay) + 1) * hoursPerDay;
+}
+
+class KingdomReplay {
+  readonly map = new KingdomMap();
+  private readonly soldierChanges: SoldierChangeQueue;
+
+  constructor(ledger: readonly LedgerEntry[], startMs: number) {
+    this.soldierChanges = new SoldierChangeQueue(ledger, startOfDayMs(startMs));
+  }
+
+  advance(fromMs: number, toMs: number): void {
+    let hour = Math.floor(fromMs / tickMs) + 1;
+    while (hour * tickMs <= toMs) {
+      if (hour % hoursPerDay === 0) this.dawn(hour * tickMs);
+      hour = this.moveAll(hour * tickMs) ? hour + 1 : nextDawnHour(hour);
+    }
+  }
+
+  dawn(dawnMs: number): void {
+    const changeByMember = this.soldierChanges.takeBefore(dawnMs);
+    for (const memberId of this.map.memberIds()) {
+      const change = changeByMember.get(memberId);
+      if (!change) continue;
+      this.map.reinforce(memberId, change.gained);
+      for (const coin of change.lost) this.map.kill(memberId, coin);
+    }
+  }
+
+  finished(): KingdomMap {
+    this.map.setUpcomingChanges(this.soldierChanges.takeBefore(Infinity));
+    return this.map;
+  }
+
+  moveAll(moveMs: number): boolean {
+    const marchResults = this.map.memberIds().map((memberId) => this.map.march(memberId, moveMs));
+    return marchResults.includes(true);
+  }
+}
+
+const applyByCampaignKind: Record<CampaignKind, (replay: KingdomReplay, campaign: Campaign, timeMs: number) => void> = {
+  settle: ({ map }, { memberId, squares: [wantedHome] }) => {
     if (wantedHome !== undefined) map.settleHome(memberId, wantedHome);
   },
-  plan: (map, memberId, targets) => map.setTargets(memberId, targets),
+  plan: ({ map }, { memberId, squares }) => map.setTargets(memberId, squares),
+  move: (replay, _campaign, timeMs) => replay.moveAll(timeMs),
+  dawn: (replay, _campaign, timeMs) => replay.dawn(timeMs),
 };
 
 function campaignsInOrder(campaigns: readonly Campaign[], nowMs: number) {
@@ -24,60 +67,18 @@ function campaignsInOrder(campaigns: readonly Campaign[], nowMs: number) {
     .map(({ campaign, writtenMs }) => ({ campaign, timeMs: Math.min(writtenMs, nowMs) }));
 }
 
-function applyChange(map: KingdomMap, memberId: string, change: SoldierChange): void {
-  map.reinforce(memberId, change.gained);
-  for (const coin of change.lost) map.kill(memberId, coin);
-}
-
-function applyDay(map: KingdomMap, changeByMember: Map<string, SoldierChange> | undefined): void {
-  if (!changeByMember) return;
-  for (const memberId of map.memberIds()) {
-    const change = changeByMember.get(memberId);
-    if (change) applyChange(map, memberId, change);
-  }
-}
-
-function changeBeforeDay(changeByMemberByDay: ChangeByMemberByDay, memberId: string, day: number): SoldierChange {
-  const changesBefore = [...changeByMemberByDay]
-    .filter(([changeDay]) => changeDay < day)
-    .flatMap(([, changeByMember]) => changeByMember.get(memberId) ?? []);
-  return { gained: changesBefore.flatMap((change) => change.gained), lost: changesBefore.flatMap((change) => change.lost) };
-}
-
-function applyCampaign(map: KingdomMap, changeByMemberByDay: ChangeByMemberByDay, campaign: Campaign, timeMs: number): void {
-  const { memberId } = campaign;
-  const hadHome = map.homeOf(memberId) !== undefined;
-  applyByCampaignKind[campaign.kind](map, memberId, campaign.squares);
-  const isFirstHome = !hadHome && map.homeOf(memberId) !== undefined;
-  if (isFirstHome) applyChange(map, memberId, changeBeforeDay(changeByMemberByDay, memberId, dayIndexOf(timeMs)));
-}
-
-function nextDawnHour(hour: number): number {
-  return (Math.floor(hour / hoursPerDay) + 1) * hoursPerDay;
-}
-
-function advance(map: KingdomMap, changeByMemberByDay: ChangeByMemberByDay, fromMs: number, toMs: number): void {
-  let hour = Math.floor(fromMs / tickMs) + 1;
-  while (hour * tickMs <= toMs) {
-    if (hour % hoursPerDay === 0) applyDay(map, changeByMemberByDay.get(hour / hoursPerDay - 1));
-    const marchResults = map.memberIds().map((memberId) => map.march(memberId, hour));
-    hour = marchResults.includes(true) ? hour + 1 : nextDawnHour(hour);
-  }
-}
-
 export function replayKingdom({ campaigns, ledger }: KingdomInputs, now: Date): KingdomMap {
-  const map = new KingdomMap();
   const nowMs = now.getTime();
   const ordered = campaignsInOrder(campaigns, nowMs);
-  const changeByMemberByDay = soldierChangeByMemberByDay(ledger);
   let clockMs = ordered[0]?.timeMs ?? nowMs;
+  const replay = new KingdomReplay(ledger, clockMs);
   for (const { campaign, timeMs } of ordered) {
-    advance(map, changeByMemberByDay, clockMs, timeMs);
+    replay.advance(clockMs, timeMs);
     clockMs = timeMs;
-    applyCampaign(map, changeByMemberByDay, campaign, timeMs);
+    applyByCampaignKind[campaign.kind](replay, campaign, timeMs);
   }
-  advance(map, changeByMemberByDay, clockMs, nowMs);
-  return map;
+  replay.advance(clockMs, nowMs);
+  return replay.finished();
 }
 
 export function replayKingdomAsOf({ campaigns, ledger }: KingdomInputs, time: Date): KingdomMap {

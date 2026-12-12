@@ -34,9 +34,10 @@ function MemberKingdomPage({ memberId }: { memberId: string }) {
 
   return (
     <Box flow="column" width="fill" height="fill">
-      <KingdomStatus map={map} memberId={memberId} />
+      <KingdomStatus map={map} memberId={memberId} onForceEvent={commands.forceEvent} />
       <KingdomToolbar
         needsHome={needsHome}
+        hasLostHome={needsHome && map.homeOf(memberId) !== undefined}
         hasDraft={draftTargets.length > 0}
         onRandomHome={() => commands.settleHome()}
         onMarch={march}

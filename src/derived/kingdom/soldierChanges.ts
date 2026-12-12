@@ -8,25 +8,47 @@ export interface SoldierChange {
   lost: CoinKind[];
 }
 
-export type ChangeByMemberByDay = Map<number, Map<string, SoldierChange>>;
+export type SoldierChangeByMember = Map<string, SoldierChange>;
 
-export function dayIndexOf(timeMs: number): number {
-  return Math.floor(timeMs / dayMs);
+interface TimedEntry {
+  entry: LedgerEntry;
+  timeMs: number;
 }
 
-export function soldierChangeByMemberByDay(ledger: readonly LedgerEntry[]): ChangeByMemberByDay {
-  const changeByMemberByDay: ChangeByMemberByDay = new Map();
-  for (const entry of ledger) {
-    if (!isLifetimeEntry(entry) || entry.amount === 0) continue;
-    const changeByMember = valueOrInserted(changeByMemberByDay, dayIndexOf(Date.parse(entry.at)), () => new Map());
-    const change = valueOrInserted(changeByMember, entry.memberId, () => ({ gained: [], lost: [] }));
-    const coins = new Array<CoinKind>(Math.abs(entry.amount)).fill(entry.coin);
-    (entry.amount > 0 ? change.gained : change.lost).push(...coins);
+export function startOfDayMs(timeMs: number): number {
+  return Math.floor(timeMs / dayMs) * dayMs;
+}
+
+export function emptySoldierChange(): SoldierChange {
+  return { gained: [], lost: [] };
+}
+
+function addEntryTo(changeByMember: SoldierChangeByMember, { memberId, amount, coin }: LedgerEntry): void {
+  const change = valueOrInserted(changeByMember, memberId, emptySoldierChange);
+  const coins = new Array<CoinKind>(Math.abs(amount)).fill(coin);
+  (amount > 0 ? change.gained : change.lost).push(...coins);
+}
+
+export class SoldierChangeQueue {
+  private readonly timedEntries: TimedEntry[];
+  private nextIndex = 0;
+
+  constructor(ledger: readonly LedgerEntry[], sinceMs: number) {
+    this.timedEntries = ledger
+      .filter((entry) => isLifetimeEntry(entry) && entry.amount !== 0)
+      .map((entry) => ({ entry, timeMs: Date.parse(entry.at) }))
+      .filter(({ timeMs }) => timeMs >= sinceMs)
+      .sort((a, b) => a.timeMs - b.timeMs);
   }
-  return changeByMemberByDay;
-}
 
-export function upcomingSoldierChangeOf(ledger: readonly LedgerEntry[], memberId: string, today: number): SoldierChange {
-  const todaysEntries = ledger.filter((entry) => entry.memberId === memberId && dayIndexOf(Date.parse(entry.at)) === today);
-  return soldierChangeByMemberByDay(todaysEntries).get(today)?.get(memberId) ?? { gained: [], lost: [] };
+  takeBefore(timeMs: number): SoldierChangeByMember {
+    const changeByMember: SoldierChangeByMember = new Map();
+    while (this.hasEntryBefore(timeMs)) addEntryTo(changeByMember, this.timedEntries[this.nextIndex++].entry);
+    return changeByMember;
+  }
+
+  private hasEntryBefore(timeMs: number): boolean {
+    const next = this.timedEntries[this.nextIndex];
+    return next !== undefined && next.timeMs < timeMs;
+  }
 }

@@ -11,13 +11,13 @@ export function attackerWinChance(attacker: DuelSide, defender: DuelSide, isDefe
   return attacker.value / (attacker.value + defense);
 }
 
-export interface DuelMoment {
-  hourIndex: number;
+interface DuelMoment {
+  moveMs: number;
   from: number;
   to: number;
 }
 
-export function isWonByAttacker(attacker: DuelSide, defender: DuelSide, isDefending: boolean, { hourIndex, from, to }: DuelMoment): boolean {
-  const roll = hashedUnit([hourIndex, from, to, textHash(attacker.memberId), textHash(defender.memberId)]);
+export function isWonByAttacker(attacker: DuelSide, defender: DuelSide, isDefending: boolean, { moveMs, from, to }: DuelMoment): boolean {
+  const roll = hashedUnit([moveMs, from, to, textHash(attacker.memberId), textHash(defender.memberId)]);
   return roll < attackerWinChance(attacker, defender, isDefending);
 }

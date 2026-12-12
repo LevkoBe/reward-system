@@ -1,17 +1,14 @@
 import { useTable } from "../data/data";
 import type { KingdomMap } from "../derived/derived";
-import { kingdomNow } from "./kingdomClock";
-import { addTargets, planCampaign, settleHome, type KingdomTables } from "./kingdomCommands";
-
-function kingdomTimestamp(): string {
-  return kingdomNow().toISOString();
-}
+import type { ForcedEventKind } from "../rules/rules";
+import { addTargets, forceEvent, planCampaign, settleHome, type KingdomTables } from "./kingdomCommands";
 
 export function useKingdomCommands(memberId: string, map: KingdomMap) {
   const tables: KingdomTables = { campaigns: useTable("campaigns") };
   return {
-    march: (newTargets: readonly number[]) => addTargets(tables, map, memberId, newTargets, kingdomTimestamp()),
-    hold: () => planCampaign(tables, map, memberId, [], kingdomTimestamp()),
-    settleHome: (square?: number) => settleHome(tables, map, memberId, square, kingdomTimestamp()),
+    march: (newTargets: readonly number[]) => addTargets(tables, map, memberId, newTargets),
+    hold: () => planCampaign(tables, map, memberId, []),
+    settleHome: (square?: number) => settleHome(tables, map, memberId, square),
+    forceEvent: (kind: ForcedEventKind) => forceEvent(tables, memberId, kind),
   };
 }

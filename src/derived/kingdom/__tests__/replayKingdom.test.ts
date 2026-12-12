@@ -33,12 +33,25 @@ function plan(memberId: string, targets: readonly MapPoint[], hours: number): Ca
   return campaign(memberId, "plan", targets, hours);
 }
 
+function forced(memberId: string, kind: "move" | "dawn", hours: number): Campaign {
+  return campaign(memberId, kind, [], hours);
+}
+
 function earned(memberId: string, coin: CoinKind, amount: number, hours: number): LedgerEntry {
   return { id: nextRowId(), memberId, type: "earn", coin, amount, at: atHour(hours) } as LedgerEntry;
 }
 
 function replayAfter(hours: number, inputs: Partial<KingdomInputs>): KingdomMap {
   return replayKingdom({ campaigns: [], ledger: [], ...inputs }, new Date(atHour(hours)));
+}
+
+function rowsWrittenBy(hours: number, { campaigns, ledger }: KingdomInputs): KingdomInputs {
+  const isWritten = (row: { at: string }) => row.at <= atHour(hours);
+  return { campaigns: campaigns.filter(isWritten), ledger: ledger.filter(isWritten) };
+}
+
+function replayWrittenBy(hours: number, inputs: KingdomInputs): KingdomMap {
+  return replayAfter(hours, rowsWrittenBy(hours, inputs));
 }
 
 function sortedCoins(map: KingdomMap, memberId: string): CoinKind[] {
@@ -82,14 +95,51 @@ describe("kingdom reinforcements", () => {
     expect(sortedCoins(replayAfter(2 * hoursUntilFirstDawn, inputs), ann)).toEqual(["copper", "silver", "silver"]);
   });
 
-  it("bring everything earned before the first home into the army as it settles, and leave the settling day's coins for dawn", () => {
+  it("lose coins earned before the member had a home", () => {
     const settleHour = hoursUntilFirstDawn + 2;
     const inputs = {
       campaigns: [settle(ann, annHome, settleHour)],
-      ledger: [earned(ann, "silver", 2, 1), earned(ann, "copper", -1, 2), earned(ann, "copper", 1, 3), earned(ann, "gold", 1, settleHour - 1)],
+      ledger: [earned(ann, "silver", 2, 1), earned(ann, "gold", 1, settleHour + 1)],
     };
-    expect(sortedCoins(replayAfter(settleHour + 1, inputs), ann)).toEqual(["silver", "silver"]);
-    expect(sortedCoins(replayAfter(2 * hoursUntilFirstDawn, inputs), ann)).toEqual(["gold", "silver", "silver"]);
+    expect(replayAfter(settleHour + 1, inputs).soldierCoinsOf(ann)).toEqual([]);
+    expect(sortedCoins(replayAfter(2 * hoursUntilFirstDawn, inputs), ann)).toEqual(["gold"]);
+  });
+
+  it("spawn only from home, so nobody joins while an enemy stands on it", () => {
+    const map = new KingdomMap();
+    map.settleHome(ann, squareAt(annHome));
+    map.reinforce(ann, ["copper"]);
+    map.setTargets(ann, [squareAt({ x: 5, y: 9 })]);
+    map.march(ann, 1);
+    map.march(ann, 2);
+    map.settleHome(bob, squareAt(bobHome));
+    map.reinforce(bob, ["copper"]);
+    map.setTargets(bob, [squareAt(annHome)]);
+    map.march(bob, 1);
+    map.march(bob, 2);
+    map.reinforce(ann, ["silver"]);
+    expect(map.isHomeTaken(ann)).toBe(true);
+    expect(map.soldierCoinsOf(ann)).toEqual(["copper"]);
+    expect(map.needsHome(ann)).toBe(false);
+  });
+
+  it("make a member with no army and an enemy on their home start again", () => {
+    const inputs = {
+      campaigns: [settle(ann, annHome), settle(bob, bobHome), plan(bob, [annHome], hoursUntilFirstDawn)],
+      ledger: [earned(bob, "copper", 1, 1), earned(ann, "silver", 2, hoursUntilFirstDawn + 1)],
+    };
+    const map = replayAfter(2 * hoursUntilFirstDawn + 1, inputs);
+    expect(map.soldierOn(squareAt(annHome))?.memberId).toBe(bob);
+    expect(map.soldierCoinsOf(ann)).toEqual([]);
+    expect(map.needsHome(ann)).toBe(true);
+  });
+
+  it("grow new soldiers outward from home, through the member's own soldiers", () => {
+    const map = new KingdomMap();
+    map.settleHome(ann, squareAt(annHome));
+    map.reinforce(ann, ["copper", "copper", "copper", "copper", "copper"]);
+    const distancesFromHome = map.squaresOf(ann).map((square) => manhattanDistance(square, squareAt(annHome))).sort();
+    expect(distancesFromHome).toEqual([0, 1, 1, 1, 1]);
   });
 
   it("lose a soldier of the deed's kind for a negative deed, or the next stronger one when none is left", () => {
@@ -112,7 +162,7 @@ describe("kingdom reinforcements", () => {
     map.settleHome(ann, squareAt({ x: 0, y: 0 }));
     map.reinforce(ann, ["copper", "copper", "copper"]);
     map.settleHome(bob, squareAt({ x: 1, y: 1 }));
-    map.reinforce(bob, new Array<CoinKind>(6).fill("copper"));
+    map.reinforce(bob, new Array<CoinKind>(8).fill("copper"));
     map.reinforce(ann, ["copper"]);
     expect(sortedCoins(map, ann)).toEqual(["bronze", "copper"]);
     expect(totalValueOf(map, ann)).toBe(4);
@@ -182,14 +232,6 @@ describe("kingdom marches", () => {
     expect(Math.max(...columns)).toBeGreaterThanOrEqual(8);
   });
 
-  it("spawn reinforcements around home, from where they march", () => {
-    const inputs = {
-      campaigns: [settle(ann, annHome), plan(ann, [{ x: 20, y: 5 }], 0)],
-      ledger: [earned(ann, "copper", 3, 1)],
-    };
-    expect(frontColumnOf(replayAfter(hoursUntilFirstDawn, inputs), ann)).toBe(annHome.x + 1);
-  });
-
   it("keep each soldier's identity as it marches", () => {
     const inputs = {
       campaigns: [settle(ann, annHome), plan(ann, [{ x: 20, y: 5 }], hoursUntilFirstDawn)],
@@ -237,8 +279,9 @@ describe("kingdom marches", () => {
       campaigns: [settle(ann, annHome), plan(ann, [{ x: 20, y: 5 }], hoursUntilFirstDawn + 9)],
       ledger: [earned(ann, "copper", 3, 1)],
     };
-    expect(frontColumnOf(replayAfter(hoursUntilFirstDawn + 9, inputs), ann)).toBe(5);
-    expect(frontColumnOf(replayAfter(hoursUntilFirstDawn + 10, inputs), ann)).toBe(6);
+    const idleColumn = frontColumnOf(replayAfter(hoursUntilFirstDawn + 1, inputs), ann);
+    expect(frontColumnOf(replayAfter(hoursUntilFirstDawn + 9, inputs), ann)).toBe(idleColumn);
+    expect(frontColumnOf(replayAfter(hoursUntilFirstDawn + 10, inputs), ann)).toBe(idleColumn + 1);
   });
 
   it("give the same map whatever order the rows arrive in", () => {
@@ -258,14 +301,63 @@ describe("kingdom marches", () => {
   });
 });
 
+describe("kingdom test events", () => {
+  it("turn every coin earned since the last dawn into soldiers at a forced dawn, and not again at the next real dawn", () => {
+    const inputs = {
+      campaigns: [settle(ann, annHome), forced(ann, "dawn", 2)],
+      ledger: [earned(ann, "silver", 2, 1)],
+    };
+    expect(replayWrittenBy(1.5, inputs).soldierCoinsOf(ann)).toEqual([]);
+    expect(sortedCoins(replayWrittenBy(2, inputs), ann)).toEqual(["silver", "silver"]);
+    expect(sortedCoins(replayWrittenBy(hoursUntilFirstDawn, inputs), ann)).toEqual(["silver", "silver"]);
+  });
+
+  it("keep coins earned after a forced dawn for the next dawn", () => {
+    const inputs = {
+      campaigns: [settle(ann, annHome), forced(ann, "dawn", 2)],
+      ledger: [earned(ann, "copper", 1, 3)],
+    };
+    expect(replayWrittenBy(3, inputs).soldierCoinsOf(ann)).toEqual([]);
+    expect(replayWrittenBy(hoursUntilFirstDawn, inputs).soldierCoinsOf(ann)).toEqual(["copper"]);
+  });
+
+  it("list as upcoming the coins earned since the latest dawn, real or forced", () => {
+    const inputs = {
+      campaigns: [settle(ann, annHome), forced(ann, "dawn", 2)],
+      ledger: [earned(ann, "silver", 2, 1), earned(ann, "copper", 1, 3)],
+    };
+    const upcomingAfter = (hours: number) => replayWrittenBy(hours, inputs).upcomingChangeOf(ann).gained;
+    expect(upcomingAfter(1.5)).toEqual(["silver", "silver"]);
+    expect(upcomingAfter(2.5)).toEqual([]);
+    expect(upcomingAfter(3.5)).toEqual(["copper"]);
+    expect(upcomingAfter(hoursUntilFirstDawn)).toEqual([]);
+  });
+
+  it("step the army once per forced move, even twice within one hour", () => {
+    const plannedHour = hoursUntilFirstDawn;
+    const inputs = {
+      campaigns: [
+        settle(ann, annHome),
+        plan(ann, [{ x: 0, y: 5 }], plannedHour),
+        forced(ann, "move", plannedHour + 0.1),
+        forced(ann, "move", plannedHour + 0.2),
+      ],
+      ledger: [earned(ann, "copper", 1, 1)],
+    };
+    const columnBefore = frontColumnOf(replayWrittenBy(plannedHour, inputs), ann);
+    expect(columnsOf(replayWrittenBy(plannedHour + 0.1, inputs), ann)).toEqual([columnBefore - 1]);
+    expect(columnsOf(replayWrittenBy(plannedHour + 0.3, inputs), ann)).toEqual([columnBefore - 2]);
+  });
+});
+
 describe("kingdom duels", () => {
   const copper = { memberId: ann, value: copperValueOf("copper") };
   const silver = { memberId: bob, value: copperValueOf("silver") };
 
   function attackerWinShare(isDefending: boolean): number {
-    const hourIndexes = Array.from({ length: 4000 }, (_, index) => index);
-    const wins = hourIndexes.filter((hourIndex) => isWonByAttacker(copper, silver, isDefending, { hourIndex, from: 99, to: 100 }));
-    return wins.length / hourIndexes.length;
+    const moveTimes = Array.from({ length: 4000 }, (_, index) => startMs + index * tickMs);
+    const wins = moveTimes.filter((moveMs) => isWonByAttacker(copper, silver, isDefending, { moveMs, from: 99, to: 100 }));
+    return wins.length / moveTimes.length;
   }
 
   it("let copper beat silver about one time in ten, and about half as often against a defender", () => {
@@ -274,8 +366,8 @@ describe("kingdom duels", () => {
     expect(attackerWinShare(true)).toBeCloseTo(1 / 19, 1);
   });
 
-  it("always give the same winner for the same hour, square and players", () => {
-    const outcomes = [1, 2].map(() => isWonByAttacker(copper, silver, false, { hourIndex: 4242, from: 76, to: 77 }));
+  it("always give the same winner for the same move, square and players", () => {
+    const outcomes = [1, 2].map(() => isWonByAttacker(copper, silver, false, { moveMs: startMs, from: 76, to: 77 }));
     expect(outcomes[0]).toBe(outcomes[1]);
   });
 
