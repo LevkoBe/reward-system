@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { coinCountOf, copperValueOfPrice, exchangeYield, nearestCoinOf } from "../rules";
+import { exchangeYield, nearestCoinOf } from "../rules";
 
 describe("exchanging coins", () => {
   it("pays the fair count minus one coin", () => {
@@ -18,11 +18,5 @@ describe("exchanging coins", () => {
 describe("the coin nearest to an old Belevon amount", () => {
   it("steps one kind up per tripling, and stays within the ladder", () => {
     expect([0, 0.3, 1, 3, 9, 27, 1000].map(nearestCoinOf)).toEqual(["bronze", "copper", "bronze", "silver", "gold", "unique", "unique"]);
-  });
-});
-
-describe("counting coins in a copper value", () => {
-  it.each(["copper", "silver", "gold"] as const)("counts a copper value back in %s, never in a bigger coin", (coin) => {
-    expect(coinCountOf(copperValueOfPrice({ count: 4, coin }), coin)).toBe(4);
   });
 });

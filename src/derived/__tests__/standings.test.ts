@@ -99,7 +99,7 @@ describe("catalog editing", () => {
   const leafOf = (row: { id: string; name: string }): CatalogLeaf => ({ value: row.id, label: row.name });
 
   it("shows empty categories when asked, each branch carrying its category id", () => {
-    const entries = catalogEntries(categories, "earn", [], leafOf, "show") as CatalogBranch[];
+    const entries = catalogEntries(categories, "earn", [], leafOf, "Uncategorized", "show") as CatalogBranch[];
     expect(entries.map((branch) => branch.value)).toEqual(["home", "garden"]);
     expect((entries[0].items as readonly { value: string }[]).map((branch) => branch.value)).toEqual(["kitchen"]);
   });

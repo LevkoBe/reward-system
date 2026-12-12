@@ -1,7 +1,6 @@
 import type { Category } from "../data/data";
 import { categoryChain } from "../derived/derived";
 import { goldenAngleColor } from "./goldenAngleColor";
-import { shadedBackground } from "./shadedBackground";
 
 function automaticColorByTopCategory(categories: readonly Category[]): Map<string, string> {
   const topLevelCategories = categories
@@ -32,12 +31,7 @@ export class CategoryColors {
     );
   }
 
-  colorOf(categoryId: string): string | undefined {
-    return this.colorById.get(categoryId);
-  }
-
-  shadeOf(categoryId: string | undefined, value: number): string | undefined {
-    const color = categoryId === undefined ? undefined : this.colorOf(categoryId);
-    return color === undefined ? undefined : shadedBackground(color, value);
+  colorOf(categoryId: string | undefined): string | undefined {
+    return categoryId === undefined ? undefined : this.colorById.get(categoryId);
   }
 }

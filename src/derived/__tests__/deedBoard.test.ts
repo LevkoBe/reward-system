@@ -43,11 +43,6 @@ describe("standingOf", () => {
     expect(standingsAt(nextMonday, [daily, weekly], claims)).toEqual(["open", "open"]);
   });
 
-  it("keeps a repeatable Deed open until its goal for the period is reached", () => {
-    const twiceDaily = deedRow({ repeat: "day", goal: 2 });
-    expect(standingsAt(wednesday, [twiceDaily], [[twiceDaily, 1, wednesday]])).toEqual(["open"]);
-  });
-
   it("marks a repeatable Deed skipped after a skip this period, and open again the next", () => {
     const daily = deedRow({ repeat: "day" });
     expect(standingsAt(wednesday, [daily], [[daily, "skip", wednesday]])).toEqual(["skipped"]);

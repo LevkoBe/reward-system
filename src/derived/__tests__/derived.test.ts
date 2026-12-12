@@ -2,7 +2,15 @@ import { describe, expect, it } from "vitest";
 import type { Category, Deed } from "../../data/data";
 import { claim, review } from "../../commands/commands";
 import { deedRow, memoryGroup, nextTime } from "../../commands/__tests__/memoryGroup";
-import { catalogEntries, lifetimeEarned, visibleDeeds, type CatalogBranch, type CatalogLeaf } from "../derived";
+import {
+  catalogEntries,
+  categoryIdOf,
+  pickedCategoryFilter,
+  uncategorizedId,
+  visibleDeeds,
+  type CatalogBranch,
+  type CatalogLeaf,
+} from "../derived";
 
 const ann = "ann";
 const bob = "bob";
@@ -53,7 +61,13 @@ describe("visibleDeeds", () => {
 });
 
 describe("catalogEntries and metrics", () => {
-  const categories = [categoryRow("home"), categoryRow("kitchen", "home"), categoryRow("shop", undefined, "spend")];
+  const categories = [
+    categoryRow("home"),
+    categoryRow("kitchen", "home"),
+    categoryRow("shop", undefined, "spend"),
+    categoryRow("orphan", "deleted"),
+  ];
+  const uncategorizedLabel = "Uncategorized";
 
   function leafOf(deed: Deed): CatalogLeaf {
     return { value: deed.id, label: deed.name };
@@ -61,36 +75,44 @@ describe("catalogEntries and metrics", () => {
 
   it("nests earn categories by parent, with Deeds as leaves, and drops empty branches", () => {
     const dishes = deedRow({ categoryId: "kitchen" });
-    const entries = catalogEntries(categories, "earn", [dishes], leafOf);
+    const entries = catalogEntries(categories, "earn", [dishes], leafOf, uncategorizedLabel);
     expect(entries).toHaveLength(1);
     expect(entries[0].label).toBe("home");
     const [kitchen] = (entries[0] as CatalogBranch).items as { label: string; items: CatalogLeaf[] }[];
     expect(kitchen.label).toBe("kitchen");
     expect(kitchen.items).toEqual([leafOf(dishes)]);
-    expect(catalogEntries(categories, "earn", [], leafOf)).toEqual([]);
+    expect(catalogEntries(categories, "earn", [], leafOf, uncategorizedLabel)).toEqual([]);
   });
 
-  it("puts a Deed without a category of its side at the root, after the categories", () => {
+  it("gathers Deeds with no category, another side's category or an orphaned one in a last Uncategorized branch", () => {
     const dishes = deedRow({ categoryId: "kitchen" });
     const loose = deedRow({ categoryId: undefined });
-    const entries = catalogEntries(categories, "earn", [loose, dishes], leafOf);
-    expect(entries.map((entry) => entry.label)).toEqual(["home", loose.name]);
+    const onSpendSide = deedRow({ categoryId: "shop" });
+    const orphaned = deedRow({ categoryId: "orphan" });
+    const entries = catalogEntries(categories, "earn", [loose, dishes, onSpendSide, orphaned], leafOf, uncategorizedLabel);
+    expect(entries.map((entry) => entry.label)).toEqual(["home", uncategorizedLabel]);
+    expect(entries.map(categoryIdOf)).toEqual(["home", undefined]);
+    expect(entries[1].items).toEqual([loose, onSpendSide, orphaned].map(leafOf));
   });
 
-  it("leaf metrics are copper values, so branches summing them add coins of different kinds", () => {
+  it("picks only uncategorized Deeds with the Uncategorized filter, and only categorized ones with a category", () => {
+    const pick = (categoryId: string | undefined, pickedId: string) =>
+      pickedCategoryFilter([pickedId], categories, "earn")(categoryId);
+    expect([undefined, "orphan", "shop", "kitchen"].map((id) => pick(id, uncategorizedId))).toEqual([true, true, true, false]);
+    expect([undefined, "orphan", "kitchen"].map((id) => pick(id, "home"))).toEqual([false, false, true]);
+  });
+
+  it("counts approved steps and open claims, whatever the Deed's coin", () => {
     const group = memoryGroup();
-    const dishes = deedRow({ coin: "silver", goal: 5, repeat: "never" });
+    const dishes = deedRow({ coin: "silver", repeat: "never" });
     const homework = deedRow({ coin: "gold" });
     approve(group, ann, dishes);
     approve(group, ann, dishes);
     approve(group, ann, homework);
     claim(group.tables, group.records(), ann, homework, 1, nextTime());
     const records = group.records();
-    const dishMetrics = records.deedMetrics(dishes, ann);
-    const homeworkMetrics = records.deedMetrics(homework, ann);
-    expect(dishMetrics).toEqual({ value: 18, pending: 0, pendingCount: 0, goal: 45, completions: 2 });
-    expect(homeworkMetrics).toEqual({ value: 27, pending: 27, pendingCount: 1, goal: undefined, completions: 1 });
-    expect(dishMetrics.value + homeworkMetrics.value).toBe(lifetimeEarned(ann, group.ledger).copperValue());
+    expect(records.deedMetrics(dishes, ann)).toEqual({ value: 2, pending: 0, completions: 2 });
+    expect(records.deedMetrics(homework, ann)).toEqual({ value: 1, pending: 1, completions: 1 });
   });
 });
 
@@ -104,6 +126,6 @@ describe("deedMetrics dated by completion", () => {
     review(group.tables, group.claims[0], dishes, "approved", { at: thisWeek.toISOString() });
     const records = group.records();
     expect(records.deedMetrics(dishes, ann, "week", thisWeek).value).toBe(0);
-    expect(records.deedMetrics(dishes, ann, "week", lastWeek).value).toBe(27);
+    expect(records.deedMetrics(dishes, ann, "week", lastWeek).value).toBe(1);
   });
 });

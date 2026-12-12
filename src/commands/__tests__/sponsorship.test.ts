@@ -4,7 +4,6 @@ import {
   balance,
   earnRecordsOf,
   inboxOf,
-  isSponsorshipUsedUp,
   owedSponsorPayments,
   Publications,
   spendRecordsOf,
@@ -16,7 +15,6 @@ import { deedRow, memoryTable, nextTime, rewardRow } from "./memoryGroup";
 const mentor = { id: "mentor", name: "Mentor", role: "admin" } as Member;
 const ann = { id: "ann", name: "Ann", role: "player" } as Member;
 const bob = { id: "bob", name: "Bob", role: "player" } as Member;
-const carol = { id: "carol", name: "Carol", role: "player" } as Member;
 
 function sponsoredGroup() {
   const deeds: Deed[] = [deedRow({ id: "run", name: "Run", coin: "silver", ownerId: ann.id, stage: "sponsored", repeat: "never" })];
@@ -119,15 +117,6 @@ describe("a deed its author sponsors", () => {
     expect(group.inbox(ann)).toEqual([]);
     expect(kindsIn(group.inbox(mentor))).toEqual(["claim"]);
   });
-
-  it("disappears for others once its limit is used up, but stays for its sponsor and whoever claimed it", () => {
-    const group = sponsoredGroup();
-    group.deeds[0] = { ...group.deeds[0], limit: 1 };
-    group.claimRun(bob);
-    expect(group.standingFor(carol)).toBe("hidden");
-    expect(group.standingFor(bob)).not.toBe("hidden");
-    expect(group.standingFor(ann)).not.toBe("hidden");
-  });
 });
 
 describe("a reward its author sponsors", () => {
@@ -136,7 +125,7 @@ describe("a reward its author sponsors", () => {
     group.ledger.push({ id: "pocket", memberId: bob.id, type: "adjustment", amount: 5, coin: "bronze", at: nextTime() } as LedgerEntry);
     const reward = group.rewards[0];
     addToCart(group.tables, group.spend(), bob.id, reward, 1, () => 0, nextTime());
-    placeOrder(group.tables, group.spend(), bob.id, group.rewards);
+    placeOrder(group.tables, group.spend(), bob.id);
     return group;
   }
 
@@ -156,21 +145,5 @@ describe("a reward its author sponsors", () => {
     const group = sponsoredGroup();
     addToCart(group.tables, group.spend(), ann.id, group.rewards[0], 1, () => 0, nextTime());
     expect(group.spend().cartUnits(ann.id)).toEqual([]);
-  });
-
-  it("disappears for others once its limit is taken, but not for the buyer", () => {
-    const group = sponsoredGroup();
-    group.rewards[0] = { ...group.rewards[0], limit: 1 };
-    group.ledger.push({ id: "pocket", memberId: bob.id, type: "adjustment", amount: 5, coin: "bronze", at: nextTime() } as LedgerEntry);
-    addToCart(group.tables, group.spend(), bob.id, group.rewards[0], 1, () => 0, nextTime());
-    placeOrder(group.tables, group.spend(), bob.id, group.rewards);
-    const isUsedUpFor = (member: Member) =>
-      isSponsorshipUsedUp(group.rewards[0], member.id, {
-        hasRoom: () => group.spend().hasRoomFor(group.rewards[0], member.id),
-        hasRequested: () => group.spend().hasOrdered(group.rewards[0], member.id),
-      });
-    expect(isUsedUpFor(carol)).toBe(true);
-    expect(isUsedUpFor(bob)).toBe(false);
-    expect(isUsedUpFor(ann)).toBe(false);
   });
 });

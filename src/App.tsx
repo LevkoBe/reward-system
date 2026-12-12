@@ -3,7 +3,7 @@ import { AppShell, Pages, Unit } from "@levkobe/c7one-dev";
 import { useIdeaConversion, useSettle } from "./commands/commands";
 import type { Member } from "./data/data";
 import { useI18n } from "./i18n/i18n";
-import { Loading, pageByValue, pageValuesByRole } from "./pages/pages";
+import { defaultPageByRole, Loading, pageByValue, pageValuesByRole } from "./pages/pages";
 import {
   GroupHeaderActions,
   GroupSession,
@@ -28,6 +28,7 @@ function MemberPages({ member }: { member: Member }) {
     <Pages
       key={member.id}
       items={pageItems}
+      defaultValue={defaultPageByRole[member.role]}
       onUnknownRoute={ignoreUnknownRoute}
     />
   );
@@ -55,7 +56,6 @@ function GroupApp() {
       headerActions={<GroupHeaderActions />}
       showThemeSwitcher
       showSettings
-      settingsTokens={["--value-range"]}
     >
       <MemberGate loading={<Loading />}>
         <CurrentMemberPages />

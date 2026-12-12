@@ -4,7 +4,7 @@ import { ledgerAmountOf } from "./balance";
 import type { EarnRecords } from "./EarnRecords";
 import { deedPriceOf, rewardPriceOf } from "./itemPrices";
 import type { OwedEntry } from "./owedEntry";
-import { isSponsored, sponsorIdOf, type OwnedItem } from "./Publications";
+import { sponsorIdOf, type OwnedItem } from "./Publications";
 import { rowById } from "./rowMath";
 import type { SpendRecords } from "./SpendRecords";
 
@@ -41,15 +41,6 @@ export function withTrustedSponsorReviews(
 ): Review[] {
   const trusted = sponsorReviews.filter((review) => sponsorIdOfRequestId.get(review.requestId) === review.memberId);
   return [...reviews, ...trusted.map(asReview)];
-}
-
-export interface SponsorshipUse {
-  hasRoom: () => boolean;
-  hasRequested: () => boolean;
-}
-
-export function isSponsorshipUsedUp(item: OwnedItem, viewerId: string, use: SponsorshipUse): boolean {
-  return isSponsored(item) && item.ownerId !== viewerId && !use.hasRequested() && !use.hasRoom();
 }
 
 interface SponsoredPayment {

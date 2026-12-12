@@ -63,7 +63,7 @@ describe("the cart", () => {
     fillCart(group, ann, ball, 1);
     fillCart(group, bob, ball, 3);
     expect(group.spendRecords().cartTotal(ann).count("bronze")).toBe(10);
-    expect(placeOrder(group.tables, group.spendRecords(), ann, group.rewards)).toEqual({ placed: true });
+    expect(placeOrder(group.tables, group.spendRecords(), ann)).toEqual({ placed: true });
     expect(group.spendRecords().cartTotal(bob).count("bronze")).toBe(30);
     expect(group.spendRecords().available(bob).count("bronze")).toBe(30);
   });
@@ -74,7 +74,7 @@ describe("placing and fulfilling an order", () => {
     const ball = rewardRow({ cost: 20 });
     const group = groupWithBalance([ball], { [ann]: 30 });
     fillCart(group, ann, ball, 2);
-    expect(placeOrder(group.tables, group.spendRecords(), ann, group.rewards)).toEqual({
+    expect(placeOrder(group.tables, group.spendRecords(), ann)).toEqual({
       placed: false,
       shortfall: Purse.of([{ count: 10, coin: "bronze" }]),
     });
@@ -86,7 +86,7 @@ describe("placing and fulfilling an order", () => {
     const ball = rewardRow({ cost: 8 });
     const group = groupWithBalance([ball], { [ann]: 30 });
     fillCart(group, ann, ball, 2);
-    placeOrder(group.tables, group.spendRecords(), ann, group.rewards);
+    placeOrder(group.tables, group.spendRecords(), ann);
     expect(group.spendRecords().reserved(ann).count("bronze")).toBe(16);
     expect(group.spendRecords().available(ann).count("bronze")).toBe(14);
 
@@ -104,14 +104,14 @@ describe("placing and fulfilling an order", () => {
     expect(records.reserved(ann).count("bronze")).toBe(0);
     expect(records.available(ann).count("bronze")).toBe(22);
     expect(group.ledger[group.ledger.length - 1]).toMatchObject({ type: "spend", amount: -8, coin: "bronze", requestId: second.id });
-    expect(records.rewardMetrics(ball, ann)).toEqual({ value: 24, pending: 0, price: 24 });
+    expect(records.rewardMetrics(ball, ann)).toEqual({ value: 1, pending: 0 });
   });
 
   it("a withdrawn unit releases its reservation, and only an unreviewed unit can be withdrawn", () => {
     const ball = rewardRow({ cost: 5 });
     const group = groupWithBalance([ball], { [ann]: 20 });
     fillCart(group, ann, ball, 2);
-    placeOrder(group.tables, group.spendRecords(), ann, group.rewards);
+    placeOrder(group.tables, group.spendRecords(), ann);
     const [first, second] = group.orders;
     reviewOrder(group.tables, second, "approved", nextTime());
 
@@ -140,27 +140,6 @@ describe("rewards that aren't public", () => {
   });
 });
 
-describe("a reward's limit", () => {
-  it("lets only the first buyers take a unit, counting placed orders of everyone", () => {
-    const ticket = rewardRow({ cost: 1, limit: 2 });
-    const group = groupWithBalance([ticket], { [ann]: 20, [bob]: 20 });
-    fillCart(group, ann, ticket, 3);
-    expect(group.spendRecords().cartUnits(ann)).toHaveLength(2);
-    placeOrder(group.tables, group.spendRecords(), ann, group.rewards);
-    fillCart(group, bob, ticket, 1);
-    expect(group.spendRecords().cartUnits(bob)).toHaveLength(0);
-  });
-
-  it("refuses an order whose cart went over the limit because others ordered first", () => {
-    const ticket = rewardRow({ cost: 1, limit: 1 });
-    const group = groupWithBalance([ticket], { [ann]: 20, [bob]: 20 });
-    fillCart(group, ann, ticket, 1);
-    fillCart(group, bob, ticket, 1);
-    expect(placeOrder(group.tables, group.spendRecords(), ann, group.rewards)).toEqual({ placed: true });
-    expect(placeOrder(group.tables, group.spendRecords(), bob, group.rewards)).toEqual({ placed: false, soldOut: [ticket] });
-  });
-});
-
 describe("paying in coins of the reward's kind", () => {
   it("refuses a gold reward while the wallet holds only silver, and accepts it after exchanging silver for gold", () => {
     const sword = rewardRow({ cost: 1, coin: "gold" });
@@ -168,14 +147,14 @@ describe("paying in coins of the reward's kind", () => {
     group.tables.ledger.insert({ memberId: ann, type: "earn", amount: 6, coin: "silver", at: nextTime() });
     fillCart(group, ann, sword, 1);
 
-    expect(placeOrder(group.tables, group.spendRecords(), ann, group.rewards)).toEqual({
+    expect(placeOrder(group.tables, group.spendRecords(), ann)).toEqual({
       placed: false,
       shortfall: Purse.of([{ count: 1, coin: "gold" }]),
     });
 
     exchangeAndSettle(group, ann, { from: "silver", to: "gold", giveCount: 6 });
     expect(balance(ann, group.ledger).prices()).toEqual([{ count: 1, coin: "gold" }]);
-    expect(placeOrder(group.tables, group.spendRecords(), ann, group.rewards)).toEqual({ placed: true });
+    expect(placeOrder(group.tables, group.spendRecords(), ann)).toEqual({ placed: true });
 
     reviewOrder(group.tables, group.orders[0], "approved", nextTime());
     deliver(group.tables, group.spendRecords(), group.orders[0], sword, nextTime());
@@ -187,7 +166,7 @@ describe("paying in coins of the reward's kind", () => {
     const group = memoryGroup([sword]);
     group.tables.ledger.insert({ memberId: ann, type: "earn", amount: 3, coin: "silver", at: nextTime() });
     fillCart(group, ann, sword, 1);
-    placeOrder(group.tables, group.spendRecords(), ann, group.rewards);
+    placeOrder(group.tables, group.spendRecords(), ann);
     const ledgerBefore = [...group.ledger];
 
     exchangeAndSettle(group, ann, { from: "silver", to: "gold", giveCount: 1 });

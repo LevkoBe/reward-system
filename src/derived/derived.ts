@@ -11,7 +11,7 @@ export { jarCoinsOf } from "./jarCoins";
 export { visibleDeeds } from "./visibleDeeds";
 export type { VisibleDeeds } from "./visibleDeeds";
 export { isUnlocked } from "./isUnlocked";
-export { catalogEntries } from "./catalogEntries";
+export { catalogEntries, categoryIdOf } from "./catalogEntries";
 export type { CatalogLeaf, CatalogBranch } from "./catalogEntries";
 export { leaderboard } from "./leaderboard";
 export type { Standing } from "./leaderboard";
@@ -19,7 +19,8 @@ export { deedEvents } from "./deedEvents";
 export {
   categoriesOfSideInTreeOrder,
   categoryChain,
-  isUnderAnyPickedCategory,
+  pickedCategoryFilter,
+  uncategorizedId,
   isUnderCategory,
 } from "./categoryChain";
 export {
@@ -76,5 +77,5 @@ export {
   allSquares,
 } from "./kingdom/kingdom";
 export type { KingdomInputs, KingdomMap, Soldier, Territory } from "./kingdom/kingdom";
-export { owedSponsorPayments, isSponsorshipUsedUp } from "./sponsorship";
+export { owedSponsorPayments } from "./sponsorship";
 export { earnRecordsOf, spendRecordsOf } from "./recordsOf";

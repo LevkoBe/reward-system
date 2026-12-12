@@ -1,5 +1,5 @@
 import type { WriterOf } from "../commands/writers";
-import type { Category, Member, NewRowIn } from "../data/data";
+import { withoutFields, type Category, type Member, type NewRowIn } from "../data/data";
 import { categoriesOfSideInTreeOrder, isMentor, isPublic, nextOrder, ownershipFor } from "../derived/derived";
 import type { Side } from "../rules/rules";
 import type { CatalogFile, CatalogRows, FileCategory, FileItem, ImportScope } from "./catalogFileContent";
@@ -93,7 +93,7 @@ export function importCatalog(
   });
   deeds.forEach((item, index) => {
     tables.deeds.insert({
-      ...item.content,
+      ...withoutFields("goal", "limit")(item.content),
       categoryId: resolver.idOf("earn", item.categoryPath),
       ...ownership,
       order: nextOrder(rows.deeds) + index,
@@ -102,7 +102,7 @@ export function importCatalog(
   rewards.forEach(({ item, categoryId }, index) => {
     const gateAchievementId = publicAchievements.find((achievement) => achievement.name === item.gateAchievementName)?.id;
     tables.rewards.insert({
-      ...item.content,
+      ...withoutFields("goal", "limit")(item.content),
       categoryId,
       gateAchievementId,
       gateLevel: gateAchievementId === undefined ? undefined : item.content.gateLevel,

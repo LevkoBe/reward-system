@@ -1,8 +1,6 @@
 import { periodWindow, sumInPeriod } from "@levkobe/c7one-dev/progression";
 import type { Claim, Deed, LedgerEntry, Review, Roll } from "../data/data";
-import { copperValueOf, periodOptions, type CoinKind, type EarnMode, type Price } from "../rules/rules";
-import { copperValueOfEntry } from "./balance";
-import { isWithinLimit } from "./limits";
+import { periodOptions, type CoinKind, type EarnMode, type Price } from "../rules/rules";
 import { targetIdOf } from "./Publications";
 import { RequestLog } from "./RequestLog";
 import { Purse } from "./Purse";
@@ -13,19 +11,7 @@ export type RequestState = "pending" | "questioned" | "rejected" | "approved";
 export interface DeedMetrics {
   value: number;
   pending: number;
-  pendingCount: number;
-  goal?: number;
   completions: number;
-}
-
-function goalPeriodOf(deed: Deed): string {
-  return deed.repeat === "never" ? "all" : deed.repeat;
-}
-
-function goalIn(deed: Deed, mode: EarnMode): number | undefined {
-  if (deed.goal === undefined || goalPeriodOf(deed) !== mode)
-    return undefined;
-  return deed.goal * copperValueOf(deed.coin);
 }
 
 function isStep(claim: Claim): boolean {
@@ -106,16 +92,6 @@ export class EarnRecords {
     return this.standingClaimsOf(memberId, deedId, since).some((claim) => claim.cause === "skip");
   }
 
-  hasRoomFor(deed: Deed): boolean {
-    const claimed = this.claims.filter(
-      (claim) =>
-        isStep(claim) &&
-        claim.deedId === targetIdOf(deed) &&
-        this.requestState(claim.id) !== "rejected",
-    );
-    return isWithinLimit(deed, sum(claimed.map((claim) => claim.sign)));
-  }
-
   newestRoll(memberId: string): Roll | undefined {
     return latestByAt(this.rolls.filter((roll) => roll.memberId === memberId));
   }
@@ -139,27 +115,15 @@ export class EarnRecords {
     now: Date = new Date(),
   ): DeedMetrics {
     const claims = this.claimsOf(memberId, targetIdOf(deed));
-    const approved = claims.filter(
-      (claim) => this.requestState(claim.id) === "approved",
+    const approvedSteps = claims.filter(
+      (claim) => isStep(claim) && this.requestState(claim.id) === "approved",
     );
     const open = claims.filter((claim) => this.isOpen(claim));
-    const approvalEvents = approved.flatMap((claim) =>
-      this.payoutsOf(claim).map((entry) => ({
-        at: claim.at,
-        amount: copperValueOfEntry(entry),
-        key: deed.id,
-      })),
-    );
-    const pendingCount = sum(open.map((claim) => claim.sign));
+    const stepEvents = approvedSteps.map((claim) => ({ at: claim.at, amount: claim.sign, key: deed.id }));
     return {
-      value: sumInPeriod(
-        approvalEvents,
-        periodWindow(mode, now, periodOptions),
-      ),
-      pending: pendingCount * copperValueOf(deed.coin),
-      pendingCount,
-      goal: goalIn(deed, mode),
-      completions: sum(approved.filter(isStep).map((claim) => claim.sign)),
+      value: sumInPeriod(stepEvents, periodWindow(mode, now, periodOptions)),
+      pending: sum(open.map((claim) => claim.sign)),
+      completions: sum(approvedSteps.map((claim) => claim.sign)),
     };
   }
 

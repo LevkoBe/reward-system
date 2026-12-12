@@ -1,13 +1,11 @@
 import type { LedgerEntry, Order, Reward, Review } from "../data/data";
-import { copperValueOfPrice, type Price } from "../rules/rules";
-import { balance, copperValueOfEntry } from "./balance";
+import type { Price } from "../rules/rules";
+import { balance } from "./balance";
 import { ExchangeRecords } from "./ExchangeRecords";
-import { rewardPriceOf } from "./itemPrices";
 import { Purse } from "./Purse";
-import { isWithinLimit } from "./limits";
 import { targetIdOf } from "./Publications";
 import { RequestLog } from "./RequestLog";
-import { latestByAt, sum } from "./rowMath";
+import { latestByAt } from "./rowMath";
 
 export type OrderState =
   | "cart"
@@ -19,7 +17,6 @@ export type OrderState =
 export interface RewardMetrics {
   value: number;
   pending: number;
-  price: number;
 }
 
 const reservingStates: ReadonlySet<OrderState> = new Set([
@@ -89,23 +86,6 @@ export class SpendRecords {
     return balance(memberId, this.ledger).minus(this.reserved(memberId));
   }
 
-  hasRoomFor(reward: Reward, memberId: string): boolean {
-    return isWithinLimit(reward, this.takenCount(reward, memberId));
-  }
-
-  isOverLimit(reward: Reward, memberId: string): boolean {
-    return reward.limit !== undefined && this.takenCount(reward, memberId) > reward.limit;
-  }
-
-  hasOrdered(reward: Reward, memberId: string): boolean {
-    return this.orders.some(
-      (order) =>
-        order.memberId === memberId &&
-        order.rewardId === targetIdOf(reward) &&
-        this.orderState(order) !== "rejected",
-    );
-  }
-
   paymentsOf(order: Order): LedgerEntry[] {
     return this.requests.entriesOf(order.id);
   }
@@ -121,25 +101,10 @@ export class SpendRecords {
     const waiting = units.filter((order) =>
       pendingStates.has(this.orderState(order)),
     );
-    const unitValue = copperValueOfPrice(rewardPriceOf(reward));
     return {
-      value: -sum(
-        delivered
-          .flatMap((order) => this.paymentsOf(order))
-          .map(copperValueOfEntry),
-      ),
-      pending: waiting.length * unitValue,
-      price: unitValue,
+      value: delivered.length,
+      pending: waiting.length,
     };
-  }
-
-  private takenCount(reward: Reward, memberId: string): number {
-    return this.orders.filter(
-      (order) =>
-        order.rewardId === targetIdOf(reward) &&
-        (order.placed || order.memberId === memberId) &&
-        this.orderState(order) !== "rejected",
-    ).length;
   }
 
   private costOfUnits(units: readonly Order[]): Purse {

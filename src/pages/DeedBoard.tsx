@@ -7,7 +7,7 @@ import { useRows, type Deed } from "../data/data";
 import {
   deedCards,
   isOverdue,
-  isUnderAnyPickedCategory,
+  pickedCategoryFilter,
   isRepeatingInPlan,
   orderAtIndex,
   targetIdOf,
@@ -25,8 +25,8 @@ export function useDeedCards(memberId: string, categoryIds: readonly string[]): 
   const { deedsInView, standingOfDeed } = useMemberEarnings(memberId);
   const categories = useRows("categories");
   return useMemo(() => {
-    const isShown = (deed: Deed) =>
-      !deed.archived && isUnderAnyPickedCategory(deed.categoryId, categoryIds, categories);
+    const isInPickedCategories = pickedCategoryFilter(categoryIds, categories, "earn");
+    const isShown = (deed: Deed) => !deed.archived && isInPickedCategories(deed.categoryId);
     return deedCards(deedsInView.filter(isShown), standingOfDeed, new Date());
   }, [deedsInView, standingOfDeed, categoryIds, categories]);
 }
@@ -261,8 +261,8 @@ export function DeedBoard({ memberId, cards, columns, onOpen, onCreate }: DeedBo
   const today = useMemo(() => new Date(), []);
 
   const faceOf = (card: DeedCard): CardFace => {
-    const { completions, pendingCount } = metricsOf(card);
-    const stats = { completions, pending: pendingCount, level: levelOfCompletions(completions) };
+    const { completions, pending } = metricsOf(card);
+    const stats = { completions, pending, level: levelOfCompletions(completions) };
     const isRolled = targetIdOf(card) === rolledDeedId;
     return { card, status: publications.statusOf(card), today, stats, isRolled };
   };

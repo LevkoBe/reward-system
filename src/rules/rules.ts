@@ -1,7 +1,7 @@
 import type { PeriodOptions } from "@levkobe/c7one-dev/progression";
 import type { Price } from "./coins";
 
-export { coinCountOf, coinKinds, coinRankOf, copperValueOf, copperValueOfPrice, exchangeYield, nearestCoinOf } from "./coins";
+export { coinKinds, coinRankOf, copperValueOf, copperValueOfPrice, exchangeYield, nearestCoinOf } from "./coins";
 export type { CoinKind, Price } from "./coins";
 export {
   campaignKinds,

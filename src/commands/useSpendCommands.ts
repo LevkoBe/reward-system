@@ -34,7 +34,7 @@ export function useSpendCommands() {
     ) =>
       addToCart(tables, records, memberId, reward, delta, levelOfAchievement),
     placeOrder: (memberId: string) =>
-      placeOrder(tables, records, memberId, rewards),
+      placeOrder(tables, records, memberId),
     withdraw: (order: Order) => withdraw(tables, records, order),
     reviewOrder: (order: Order, verdict: OrderVerdict) =>
       reviewOrder(tables, order, verdict),

@@ -19,14 +19,34 @@ export function isUnderCategory(
   return categoryChain(categoryId, categories).includes(ancestorId);
 }
 
-export function isUnderAnyPickedCategory(
-  categoryId: string | undefined,
+export const uncategorizedId = "uncategorized";
+
+export function placedCategoryIds(categories: readonly Category[], side: Side): Set<string> {
+  const categoriesOfSide = categories.filter((category) => category.side === side);
+  const placedIds = new Set<string>();
+  const placeChildrenOf = (parentId: string | undefined) => {
+    for (const category of categoriesOfSide.filter((candidate) => candidate.parentId === parentId)) {
+      if (placedIds.has(category.id)) continue;
+      placedIds.add(category.id);
+      placeChildrenOf(category.id);
+    }
+  };
+  placeChildrenOf(undefined);
+  return placedIds;
+}
+
+export function pickedCategoryFilter(
   pickedIds: readonly string[],
   categories: readonly Category[],
-): boolean {
-  if (pickedIds.length === 0) return true;
-  const chain = categoryChain(categoryId, categories);
-  return pickedIds.some((pickedId) => chain.includes(pickedId));
+  side: Side,
+): (categoryId: string | undefined) => boolean {
+  if (pickedIds.length === 0) return () => true;
+  const placedIds = placedCategoryIds(categories, side);
+  return (categoryId) => {
+    const chain = categoryChain(categoryId, categories);
+    const isPlaced = categoryId !== undefined && placedIds.has(categoryId);
+    return pickedIds.some((pickedId) => (pickedId === uncategorizedId ? !isPlaced : chain.includes(pickedId)));
+  };
 }
 
 export function categoriesOfSideInTreeOrder(categories: readonly Category[], side: Side) {

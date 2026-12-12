@@ -4,21 +4,19 @@ import {
   TreeView,
   type TreeItem,
   type TreeLayout,
-  type TreeMetrics,
   type TreeViewSlots,
 } from "@levkobe/c7one-dev/graph";
 import { useEarnCommands, useMemberAchievements, usePublications } from "../commands/commands";
 import { useRows, type Deed } from "../data/data";
-import { catalogEntries, isEditableBy, isUnderAnyPickedCategory, kindOf, targetIdOf } from "../derived/derived";
+import { catalogEntries, deedPriceOf, isEditableBy, kindOf, pickedCategoryFilter, targetIdOf } from "../derived/derived";
 import type { DeedKind, EarnMode } from "../rules/rules";
 import { useI18n } from "../i18n/i18n";
 import { achievementBadgeOf } from "./achievementBadge";
 import type { CategoryEditorSubject } from "./CategoryEditorDialog";
 import { useCatalogTreeActions } from "./catalogTreeActions";
-import { DeedTreeAmount } from "./DeedTreeAmount";
 import { deedRimMarkers, type DeedLeaf } from "./deedRimMarkers";
 import { TitledCircle, TitledRow } from "./titledTreeNodes";
-import { useNodeShade } from "../look/look";
+import { useNodeTone } from "../look/look";
 import { useMemberEarnings } from "./useMemberEarnings";
 
 interface DeedTreeProps {
@@ -34,12 +32,7 @@ interface DeedTreeProps {
 const deedTreeNodes: Partial<TreeViewSlots<DeedLeaf>> = {
   circle: TitledCircle,
   row: TitledRow,
-  amount: DeedTreeAmount,
 };
-
-function progressToGoal({ value, goal }: TreeMetrics): number {
-  return goal ? value / goal : 0;
-}
 
 export function DeedTree({
   memberId,
@@ -67,10 +60,9 @@ export function DeedTree({
         value: deed.id,
         label: deed.name,
         title: tn("earn.completions", completions),
-        coin: deed.coin,
+        price: deedPriceOf(deed),
         status: publications.statusOf(deed),
         level: levelOfCompletions(completions),
-        isSoldOut: !records.hasRoomFor(deed),
         isFinished: doneIds.has(deed.id),
         isRolled: targetIdOf(deed) === rolledDeedId,
         badges: achievements
@@ -84,7 +76,7 @@ export function DeedTree({
       };
     };
     const shownDeeds = [...visible.open, ...visible.done];
-    return catalogEntries(categories, "earn", shownDeeds, leafOf) as Entries<DeedLeaf>;
+    return catalogEntries(categories, "earn", shownDeeds, leafOf, t("category.uncategorized")) as Entries<DeedLeaf>;
   }, [
     categories,
     visible,
@@ -92,27 +84,28 @@ export function DeedTree({
     metricsOf,
     achievements,
     levelOfCompletions,
-    records,
     publications,
     rolledDeedId,
+    t,
     tn,
   ]);
 
+  const isInPickedCategories = useMemo(
+    () => pickedCategoryFilter(categoryIds, categories, "earn"),
+    [categoryIds, categories],
+  );
   const isShown = useCallback(
     (item: TreeItem<DeedLeaf>) => {
       if ("items" in item) return true;
       const deed = deedById.get(item.value);
       if (!deed) return false;
       const isOfKind = kinds.length === 0 || kinds.includes(kindOf(deed));
-      return (
-        isOfKind &&
-        isUnderAnyPickedCategory(deed.categoryId, categoryIds, categories)
-      );
+      return isOfKind && isInPickedCategories(deed.categoryId);
     },
-    [deedById, kinds, categoryIds, categories],
+    [deedById, kinds, isInPickedCategories],
   );
 
-  const nodeShade = useNodeShade(deedById);
+  const nodeTone = useNodeTone(deedById);
   const treeActions = useCatalogTreeActions<Deed>({
     rowById: deedById,
     step: (deed, delta) => claim(memberId, deed, delta),
@@ -133,8 +126,7 @@ export function DeedTree({
       canSwitchLeafAction
       metrics={(leaf) => metricsOf(deedById.get(leaf.value)!)}
       rimMarkers={deedRimMarkers}
-      nodeBackground={nodeShade}
-      progress={progressToGoal}
+      nodeTone={nodeTone}
       {...treeActions}
       storageKey={`reward-system:tree:${layout}:${memberId}`}
       slots={deedTreeNodes}

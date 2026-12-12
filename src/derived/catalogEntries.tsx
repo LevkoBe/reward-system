@@ -1,17 +1,27 @@
+import { CircleDashed } from "lucide-react";
 import { DynamicIcon, type IconName } from "lucide-react/dynamic";
 import type { Entries, GroupEntry, ItemEntry } from "@levkobe/c7one-dev";
 import type { Category } from "../data/data";
 import type { Side } from "../rules/rules";
 import { byOrder } from "./catalogOrder";
+import { placedCategoryIds } from "./categoryChain";
 
 export type CatalogLeaf = ItemEntry & { value: string; title?: string };
 export type CatalogBranch<Leaf extends CatalogLeaf = CatalogLeaf> =
-  GroupEntry<Leaf> & { value: string };
+  GroupEntry<Leaf> & { kind: "category"; value: string };
 export type EmptyCategories = "hide" | "show";
 
 interface CatalogRow {
   categoryId?: string;
   order: number;
+}
+
+function isCategoryBranch(item: object): item is CatalogBranch {
+  return "kind" in item && item.kind === "category";
+}
+
+export function categoryIdOf(item: object): string | undefined {
+  return isCategoryBranch(item) ? item.value : undefined;
 }
 
 function categoryIcon(category: Category) {
@@ -34,7 +44,8 @@ function branchesUnder<Row extends CatalogRow, Leaf extends CatalogLeaf>(
         leafOf,
       ),
     ];
-    const branch = {
+    const branch: CatalogBranch<Leaf> = {
+      kind: "category",
       value: category.id,
       label: category.name,
       icon: categoryIcon(category),
@@ -52,17 +63,15 @@ export function catalogEntries<
   side: Side,
   rows: readonly Row[],
   leafOf: (row: Row) => Leaf,
+  uncategorizedLabel: string,
   emptyCategories: EmptyCategories = "hide",
-): (CatalogBranch<Leaf> | Leaf)[] {
+): GroupEntry<Leaf>[] {
   const sideCategories = categories.filter(
     (category) => category.side === side,
   );
-  const sideCategoryIds = new Set(sideCategories.map((category) => category.id));
-  const uncategorized = rows.filter(
-    (row) => row.categoryId === undefined || !sideCategoryIds.has(row.categoryId),
-  );
-  return [
-    ...branchesUnder(undefined, sideCategories, rows, leafOf, emptyCategories),
-    ...byOrder(uncategorized).map(leafOf),
-  ];
+  const placedIds = placedCategoryIds(categories, side);
+  const uncategorized = rows.filter((row) => row.categoryId === undefined || !placedIds.has(row.categoryId));
+  const uncategorizedBranch = { label: uncategorizedLabel, icon: CircleDashed, items: byOrder(uncategorized).map(leafOf) };
+  const branches = branchesUnder(undefined, sideCategories, rows, leafOf, emptyCategories);
+  return uncategorized.length > 0 ? [...branches, uncategorizedBranch] : branches;
 }

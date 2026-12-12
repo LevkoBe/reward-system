@@ -3,9 +3,8 @@ import { Box, Collection } from "@levkobe/c7one-dev";
 import { useSpendRecords } from "../commands/commands";
 import { useRows } from "../data/data";
 import { useI18n } from "../i18n/i18n";
-import { CategoryShadedItem } from "../look/look";
+import { CategoryTonedItem } from "../look/look";
 import { rewardPriceOf } from "../derived/derived";
-import { copperValueOfPrice } from "../rules/rules";
 import { CoinBadge } from "./CoinBadge";
 
 const deliveredState = new Set(["delivered"] as const);
@@ -36,16 +35,15 @@ export function RecentTab({ memberId }: { memberId: string }) {
         renderItem={(order) => {
           const reward = rewardById.get(order.rewardId);
           return (
-            <CategoryShadedItem
+            <CategoryTonedItem
               categoryId={reward?.categoryId}
-              value={reward ? -copperValueOfPrice(rewardPriceOf(reward)) : 0}
               description={t("spend.deliveredOn", {
                 date: new Date(deliveredAt(order.id)).toLocaleString(locale),
               })}
               trailing={reward && <CoinBadge price={rewardPriceOf(reward)} />}
             >
               {reward?.name}
-            </CategoryShadedItem>
+            </CategoryTonedItem>
           );
         }}
       />

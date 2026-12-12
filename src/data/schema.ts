@@ -25,25 +25,17 @@ import {
 
 type StoredRow = Record<string, unknown>;
 
+export function withoutFields(...fieldNames: readonly string[]) {
+  return (storedRow: StoredRow): StoredRow =>
+    Object.fromEntries(Object.entries(storedRow).filter(([fieldName]) => !fieldNames.includes(fieldName)));
+}
+
 function withOrder(storedRow: StoredRow): StoredRow {
   return { order: 0, ...storedRow };
 }
 
-function withLimitForOneOff({ oneOff, ...storedRow }: StoredRow): StoredRow {
-  return oneOff === true ? { limit: 1, ...storedRow } : storedRow;
-}
-
-function withoutSponsorship({
-  funding: _funding,
-  pricing: _pricing,
-  creatorId: _creatorId,
-  ...storedRow
-}: StoredRow): StoredRow {
-  return storedRow;
-}
-
 function asPublic(storedRow: StoredRow): StoredRow {
-  return { stage: "public", revision: 0, ...withoutSponsorship(storedRow) };
+  return { stage: "public", revision: 0, ...withoutFields("funding", "pricing", "creatorId")(storedRow) };
 }
 
 function asPlannedDeed({
@@ -82,7 +74,8 @@ function migratedDeed(storedRow: StoredRow, storedVersion: number): StoredRow {
   const publicRow = storedVersion < 4 ? asPublic(asPlannedDeed(ordered)) : ordered;
   const listed = storedVersion < 5 ? withListAndRepeat(publicRow) : publicRow;
   const quadranted = storedVersion < 6 ? withBacklogQuadrant(listed) : listed;
-  return storedVersion < 7 ? withCoinFromBills(quadranted) : quadranted;
+  const coined = storedVersion < 7 ? withCoinFromBills(quadranted) : quadranted;
+  return storedVersion < 8 ? withoutFields("goal", "limit")(coined) : coined;
 }
 
 function withCoinFromBills({ bills, ...storedRow }: StoredRow): StoredRow {
@@ -99,8 +92,9 @@ function asStepClaim(storedRow: StoredRow): StoredRow {
 
 function migratedReward(storedRow: StoredRow, storedVersion: number): StoredRow {
   const ordered = storedVersion < 2 ? withOrder(storedRow) : storedRow;
-  const publicRow = storedVersion < 4 ? asPublic(withLimitForOneOff(ordered)) : ordered;
-  return storedVersion < 5 ? withAmountsInBronze("coin")(publicRow) : publicRow;
+  const publicRow = storedVersion < 4 ? asPublic(withoutFields("oneOff")(ordered)) : ordered;
+  const coined = storedVersion < 5 ? withAmountsInBronze("coin")(publicRow) : publicRow;
+  return storedVersion < 6 ? withoutFields("limit")(coined) : coined;
 }
 
 function migratedAchievement(storedRow: StoredRow, storedVersion: number): StoredRow {
@@ -109,7 +103,7 @@ function migratedAchievement(storedRow: StoredRow, storedVersion: number): Store
 }
 
 function migratedOffer(storedRow: StoredRow, storedVersion: number): StoredRow {
-  const withoutAcceptance = storedVersion < 2 ? withoutAcceptedAt(storedRow) : storedRow;
+  const withoutAcceptance = storedVersion < 2 ? withoutFields("acceptedAt")(storedRow) : storedRow;
   return storedVersion < 3 ? withAmountsInBronze("coin")(withoutAcceptance) : withoutAcceptance;
 }
 
@@ -119,13 +113,6 @@ const ownership = {
   replacesId: field.text().optional(),
   revision: field.number(),
 };
-
-function withoutAcceptedAt({
-  acceptedAt: _acceptedAt,
-  ...storedRow
-}: StoredRow): StoredRow {
-  return storedRow;
-}
 
 function isOnSide(side: Side) {
   return (category: Row) => category.side === side;
@@ -186,14 +173,12 @@ export const schema = defineSchema({
       coin: field.choice(coinKinds),
       repeat: field.choice(repeats),
       dueOn: field.date().optional(),
-      goal: field.number().optional(),
-      limit: field.number().optional(),
       list: field.choice(deedLists),
       ...ownership,
       order: field.number(),
       archived: field.boolean(),
     },
-    { labelField: "name", ownedBy: "ownerId", version: 7, migrate: migratedDeed },
+    { labelField: "name", ownedBy: "ownerId", version: 8, migrate: migratedDeed },
   ),
   hiddenDeeds: table(
     {
@@ -210,12 +195,11 @@ export const schema = defineSchema({
       coin: field.choice(coinKinds),
       gateAchievementId: field.ref("achievements").optional(),
       gateLevel: field.number().optional(),
-      limit: field.number().optional(),
       ...ownership,
       order: field.number(),
       archived: field.boolean(),
     },
-    { labelField: "name", ownedBy: "ownerId", version: 5, migrate: migratedReward },
+    { labelField: "name", ownedBy: "ownerId", version: 6, migrate: migratedReward },
   ),
   achievements: table(
     {

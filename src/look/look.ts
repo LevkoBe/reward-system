@@ -1,7 +1,7 @@
-export { lookTokens, LookCollection } from "./lookTokens";
+export { lookTokens } from "./lookTokens";
 export { CategoryColors } from "./CategoryColors";
-export { CategoryShadedItem } from "./CategoryShadedItem";
+export { CategoryTonedItem } from "./CategoryTonedItem";
 export { useCategoryColors } from "./useCategoryColors";
-export { useNodeShade } from "./useNodeShade";
+export { useNodeTone } from "./useNodeTone";
 export { goldenAngleColor } from "./goldenAngleColor";
 export { kingdomSquareBackground } from "./kingdomSquareBackground";

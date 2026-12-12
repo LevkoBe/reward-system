@@ -24,8 +24,7 @@ export type LevelOfAchievement = (achievementId: string) => number;
 
 export type PlaceOrderResult =
   | { placed: true }
-  | { placed: false; shortfall: Purse }
-  | { placed: false; soldOut: Reward[] };
+  | { placed: false; shortfall: Purse };
 
 export function isPurchasable(reward: Reward, memberId: string): boolean {
   const isOthersSponsored = isSponsored(reward) && reward.ownerId !== memberId;
@@ -44,7 +43,7 @@ export function addToCart(
   if (!isUnlocked(reward, levelOfAchievement)) return;
   const rewardId = targetIdOf(reward);
   if (delta > 0) {
-    if (!isPurchasable(reward, memberId) || !records.hasRoomFor(reward, memberId)) return;
+    if (!isPurchasable(reward, memberId)) return;
     tables.orders.insert({ memberId, rewardId, placed: false, at });
     return;
   }
@@ -52,28 +51,11 @@ export function addToCart(
   if (newest) tables.orders.remove(newest.id);
 }
 
-function soldOutInCart(
-  records: SpendRecords,
-  memberId: string,
-  rewards: readonly Reward[],
-): Reward[] {
-  const cartRewardIds = new Set(
-    records.cartUnits(memberId).map((unit) => unit.rewardId),
-  );
-  return rewards.filter(
-    (reward) =>
-      cartRewardIds.has(reward.id) && records.isOverLimit(reward, memberId),
-  );
-}
-
 export function placeOrder(
   tables: SpendTables,
   records: SpendRecords,
   memberId: string,
-  rewards: readonly Reward[],
 ): PlaceOrderResult {
-  const soldOut = soldOutInCart(records, memberId, rewards);
-  if (soldOut.length > 0) return { placed: false, soldOut };
   const shortfall = records.available(memberId).shortfallOf(records.cartTotal(memberId));
   if (!shortfall.isEmpty()) return { placed: false, shortfall };
   for (const unit of records.cartUnits(memberId))

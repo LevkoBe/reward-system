@@ -36,7 +36,7 @@ export function claim(
 ): void {
   const opposite = records.newestPendingClaim(memberId, targetIdOf(deed), -delta);
   if (opposite) tables.claims.remove(opposite.id);
-  else if (delta < 0 || records.hasRoomFor(deed)) {
+  else {
     const cause = stepCauseOf(records, memberId, deed, delta);
     tables.claims.insert({ memberId, deedId: targetIdOf(deed), sign: delta, cause, at });
   }

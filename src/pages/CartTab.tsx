@@ -15,8 +15,7 @@ import {
 import { useRows, type Order, type Reward } from "../data/data";
 import { rewardPriceOf, type Purse } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
-import { CategoryShadedItem } from "../look/look";
-import { copperValueOfPrice } from "../rules/rules";
+import { CategoryTonedItem } from "../look/look";
 import { PurseBadges } from "./CoinBadge";
 import { useCoins } from "./useCoins";
 
@@ -39,16 +38,10 @@ function cartLinesOf(
 
 type PlaceNotice =
   | { kind: "placed" }
-  | { kind: "shortfall"; shortfall: Purse }
-  | { kind: "soldOut"; names: string };
+  | { kind: "shortfall"; shortfall: Purse };
 
 function noticeOf(result: PlaceOrderResult): PlaceNotice {
   if (result.placed) return { kind: "placed" };
-  if ("soldOut" in result)
-    return {
-      kind: "soldOut",
-      names: result.soldOut.map((reward) => reward.name).join(", "),
-    };
   return { kind: "shortfall", shortfall: result.shortfall };
 }
 
@@ -67,12 +60,6 @@ function useNoticeText(): (notice: PlaceNotice) => ToastText {
         variant: "error",
         title: t("spend.shortfallTitle", { currency: coins.currency }),
         description: t("spend.shortfall", { amount: coins.purse(notice.shortfall) }),
-      };
-    if (notice.kind === "soldOut")
-      return {
-        variant: "error",
-        title: t("spend.soldOutTitle"),
-        description: t("spend.soldOut", { names: notice.names }),
       };
     return {
       variant: "success",
@@ -127,14 +114,13 @@ export function CartTab({ memberId }: { memberId: string }) {
           keyExtractor={(line) => line.reward.id}
           emptyMessage={t("spend.cartEmpty")}
           renderItem={(line) => (
-            <CategoryShadedItem
+            <CategoryTonedItem
               categoryId={line.reward.categoryId}
-              value={-copperValueOfPrice(rewardPriceOf(line.reward)) * line.count}
               description={t("spend.cost", { amount: coins.price(rewardPriceOf(line.reward)) })}
               trailing={t("spend.units", { count: line.count })}
             >
               {line.reward.name}
-            </CategoryShadedItem>
+            </CategoryTonedItem>
           )}
         />
       </Surface>

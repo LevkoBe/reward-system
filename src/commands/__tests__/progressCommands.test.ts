@@ -149,14 +149,14 @@ describe("gates", () => {
 describe("deed metrics by period", () => {
   it("in week mode count only this week's approvals", () => {
     const group = memoryGroup();
-    const exercise = deedRow({ categoryId: chores.id, coin: "silver", goal: 2, repeat: "week" });
+    const exercise = deedRow({ categoryId: chores.id, coin: "silver", repeat: "week" });
     const sunday = new Date(2026, 2, 8, 12);
     approveOn(group, exercise, sunday);
     const thursday = new Date(2026, 2, 12, 12);
     approveOn(group, exercise, thursday);
     const metrics = group.records().deedMetrics(exercise, ann.id, "week", thursday);
-    expect(metrics).toMatchObject({ value: 9, goal: 18, completions: 2 });
-    expect(group.records().deedMetrics(exercise, ann.id, "all", thursday)).toMatchObject({ value: 18, goal: undefined });
+    expect(metrics).toMatchObject({ value: 1, completions: 2 });
+    expect(group.records().deedMetrics(exercise, ann.id, "all", thursday)).toMatchObject({ value: 2 });
   });
 });
 

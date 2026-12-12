@@ -83,4 +83,16 @@ describe("catalog file", () => {
     expect(counts).toEqual({ deeds: 1, rewards: 0 });
     expect(group.rows.deeds.map((deed) => deed.name)).toEqual(["Ann's run"]);
   });
+
+  it("drops the goal and limit an older file still carries", () => {
+    const file = roundTrip(mentor, false);
+    file.deeds.forEach((item) => Object.assign(item.content, { goal: 3, limit: 2 }));
+    file.rewards.forEach((item) => Object.assign(item.content, { limit: 1 }));
+    const group = emptyGroup();
+    importCatalog(group.tables, file, group.rows, mentor, "all");
+    for (const row of [...group.rows.deeds, ...group.rows.rewards]) {
+      expect(row).not.toHaveProperty("goal");
+      expect(row).not.toHaveProperty("limit");
+    }
+  });
 });

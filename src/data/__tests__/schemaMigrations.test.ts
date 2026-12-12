@@ -36,7 +36,7 @@ describe("migrating catalog rows to public items", () => {
 
   it("leaves rows at the current version alone", () => {
     const row = { id: "x", stage: "private", revision: 2, ownerId: "m1", list: "plan", repeat: "never", coin: "gold" };
-    expect(migrated("deeds", row, 7)).toEqual(row);
+    expect(migrated("deeds", row, 8)).toEqual(row);
   });
 
   it("moves a version-5 backlog deed into the default backlog quadrant and leaves a planned one alone", () => {
@@ -46,6 +46,20 @@ describe("migrating catalog rows to public items", () => {
 
   it("marks every stored claim as a step", () => {
     expect(migrated("claims", { id: "c", sign: -1 }, 1)).toMatchObject({ cause: "step", sign: -1 });
+  });
+});
+
+describe("removing goals and limits", () => {
+  it("drops the goal and limit of a stored deed and the limit of a stored reward", () => {
+    const deed = migrated("deeds", { id: "d", list: "plan", repeat: "day", coin: "gold", goal: 3, limit: 5 }, 7);
+    expect(deed).toEqual({ id: "d", list: "plan", repeat: "day", coin: "gold" });
+    const reward = migrated("rewards", { id: "r", cost: 2, coin: "silver", limit: 1 }, 5);
+    expect(reward).toEqual({ id: "r", cost: 2, coin: "silver" });
+  });
+
+  it("drops an old one-off flag without turning it into a limit", () => {
+    expect(migrated("rewards", { id: "r", cost: 2, oneOff: true }, 3)).not.toHaveProperty("limit");
+    expect(migrated("rewards", { id: "r", cost: 2, oneOff: true }, 3)).not.toHaveProperty("oneOff");
   });
 });
 

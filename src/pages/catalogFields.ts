@@ -6,7 +6,6 @@ export const deedFields = [
   "categoryId",
   "repeat",
   "dueOn",
-  ["goal", "limit"],
   "coin",
 ] as const;
 export const rewardFields = [
@@ -14,7 +13,6 @@ export const rewardFields = [
   "categoryId",
   "gateAchievementId",
   "gateLevel",
-  "limit",
   ["cost", "coin"],
 ] as const;
 

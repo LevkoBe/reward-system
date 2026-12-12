@@ -28,12 +28,12 @@ describe("claim — a step cancels the opposite pending unit before adding one",
     expect(group.claims).toHaveLength(0);
   });
 
-  it("three +1 and one −1 leave two units pending, valued in copper", () => {
+  it("three +1 and one −1 leave two units pending", () => {
     const group = memoryGroup();
     const deed = deedRow({ coin: "silver" });
     for (let step = 0; step < 3; step++) claim(group.tables, group.records(), ann, deed, 1, nextTime());
     claim(group.tables, group.records(), ann, deed, -1, nextTime());
-    expect(pendingOf(group, deed)).toBe(18);
+    expect(pendingOf(group, deed)).toBe(2);
   });
 
   it("−1 cancels only this member's units", () => {
@@ -41,8 +41,8 @@ describe("claim — a step cancels the opposite pending unit before adding one",
     const deed = deedRow();
     claim(group.tables, group.records(), bob, deed, 1, nextTime());
     claim(group.tables, group.records(), ann, deed, -1, nextTime());
-    expect(pendingOf(group, deed, bob)).toBe(9);
-    expect(pendingOf(group, deed, ann)).toBe(-9);
+    expect(pendingOf(group, deed, bob)).toBe(1);
+    expect(pendingOf(group, deed, ann)).toBe(-1);
   });
 
   it("−1 with nothing pending records a negative unit, and approving it lowers the balance", () => {
@@ -66,7 +66,7 @@ describe("review", () => {
     const [unit] = group.claims;
     review(group.tables, unit, deed, "questioned", { note: "Really?", at: nextTime() });
     expect(group.records().requestState(unit.id)).toBe("questioned");
-    expect(pendingOf(group, deed)).toBe(27);
+    expect(pendingOf(group, deed)).toBe(1);
 
     justify(group.tables, unit, "I did it twice");
     review(group.tables, group.claims[0], deed, "approved", { at: nextTime() });
@@ -113,21 +113,7 @@ describe("claims on a Deed that isn't public", () => {
     expect(group.claims[0].deedId).toBe(publicDeed.id);
     review(group.tables, group.claims[0], publicDeed, "approved", { at: nextTime() });
     expect(balance(ann, group.ledger).prices()).toEqual([{ count: 1, coin: "gold" }]);
-    expect(group.records().deedMetrics(draft, ann).value).toBe(27);
-  });
-});
-
-describe("a Deed's limit", () => {
-  it("lets only the first claims in, across members, and frees a place when one is rejected", () => {
-    const group = memoryGroup();
-    const deed = deedRow({ limit: 2 });
-    claim(group.tables, group.records(), ann, deed, 1, nextTime());
-    claim(group.tables, group.records(), bob, deed, 1, nextTime());
-    claim(group.tables, group.records(), ann, deed, 1, nextTime());
-    expect(group.claims).toHaveLength(2);
-    review(group.tables, group.claims[1], deed, "rejected", { at: nextTime() });
-    claim(group.tables, group.records(), ann, deed, 1, nextTime());
-    expect(group.claims).toHaveLength(3);
+    expect(group.records().deedMetrics(draft, ann).value).toBe(1);
   });
 });
 
@@ -148,15 +134,6 @@ describe("a skip", () => {
     claim(group.tables, group.records(), ann, deed, 1, nextTime());
     claim(group.tables, group.records(), ann, deed, -1, nextTime());
     expect(group.claims.map((row) => row.cause)).toEqual(["skip"]);
-  });
-
-  it("frees no place under the Deed's limit", () => {
-    const group = memoryGroup();
-    const deed = deedRow({ limit: 1, repeat: "day" });
-    claim(group.tables, group.records(), ann, deed, 1, nextTime());
-    skip(group.tables, ann, deed, nextTime());
-    claim(group.tables, group.records(), bob, deed, 1, nextTime());
-    expect(group.claims.filter((row) => row.cause === "step")).toHaveLength(1);
   });
 
   it("adds no completion once approved, but takes back the Deed's coin", () => {

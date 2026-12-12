@@ -17,6 +17,7 @@ import {
   nextOrder,
   publicOwnership,
   rewardPriceOf,
+  categoryIdOf,
   type CatalogLeaf,
   type CatalogNode,
 } from "../derived/derived";
@@ -29,7 +30,7 @@ import {
   type CatalogItemTable,
 } from "./catalogFields";
 import { CatalogRowDialog } from "./CatalogRowDialog";
-import { categoryIdOf, useCategoryEntries } from "./catalogTreeActions";
+import { useCategoryEntries } from "./catalogTreeActions";
 import { NewCategoryForm, useCategoryEditor } from "./CategoryEditorDialog";
 import { TreeCoinAmount } from "./TreeCoinAmount";
 
@@ -88,8 +89,8 @@ function NewItemForm({ side, order }: { side: Side; order: number }) {
 }
 
 function DraggableCatalogRow(props: TreeNodeProps<CatalogLeaf>) {
-  const id = "value" in props.item ? props.item.value : undefined;
-  if (typeof id !== "string") return <TreeNodeRow {...props} />;
+  const id = "items" in props.item ? categoryIdOf(props.item) : props.item.value;
+  if (!id) return <TreeNodeRow {...props} />;
   const node: CatalogNode = { kind: props.isBranch ? "category" : "item", id };
   return (
     <DropZone id={`drop:${id}`} data={node} width="fill">
@@ -115,7 +116,7 @@ export function CatalogEditor({ side }: { side: Side }) {
   const items = useMemo(() => {
     const active = rows.filter((row) => !row.archived);
     const archived = rows.filter((row) => row.archived);
-    const branches = catalogEntries(categories, side, active, leafOf, "show");
+    const branches = catalogEntries(categories, side, active, leafOf, t("category.uncategorized"), "show");
     const archivedBranch = {
       label: t("catalog.archived"),
       icon: Archive,

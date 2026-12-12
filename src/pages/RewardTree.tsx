@@ -1,10 +1,11 @@
 import { useCallback, useMemo } from "react";
 import { Lock } from "lucide-react";
-import { TreeView, type TreeItem } from "@levkobe/c7one-dev/graph";
+import { TreeView, type TreeItem, type TreeLeaf, type TreeViewSlots } from "@levkobe/c7one-dev/graph";
 import {
   isPurchasable,
   useItemsInView,
   useMemberAchievements,
+  usePublications,
   useSpendCommands,
   useSpendRecords,
 } from "../commands/commands";
@@ -12,20 +13,29 @@ import { useRows, type Reward } from "../data/data";
 import {
   catalogEntries,
   isEditableBy,
-  isSponsorshipUsedUp,
-  isUnderCategory,
   isUnlocked,
+  pickedCategoryFilter,
   rewardPriceOf,
   type CatalogLeaf,
+  type ItemStatus,
 } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import { anyValue } from "./anyValue";
 import type { CategoryEditorSubject } from "./CategoryEditorDialog";
 import { useCatalogTreeActions } from "./catalogTreeActions";
-import { titledTreeNodes } from "./titledTreeNodes";
-import { useNodeShade } from "../look/look";
-import { SoldOutMarker } from "./SoldOutMarker";
+import { TitledCircle, TitledRow } from "./titledTreeNodes";
+import { useNodeTone } from "../look/look";
+import type { Price } from "../rules/rules";
+import { PriceRimMarker } from "./PriceRimMarker";
 import { useCoins } from "./useCoins";
+
+type RewardLeaf = CatalogLeaf & { price: Price; status: ItemStatus };
+
+const rewardTreeNodes: Partial<TreeViewSlots<RewardLeaf>> = { circle: TitledCircle, row: TitledRow };
+
+function rewardRimMarkers(leaf: TreeLeaf<RewardLeaf>) {
+  return [<PriceRimMarker key="price" price={leaf.price} status={leaf.status} />];
+}
 
 interface RewardTreeProps {
   memberId: string;
@@ -41,6 +51,7 @@ export function RewardTree({ memberId, categoryId, onOpen, onCategoryEdit }: Rew
   const rewards = useItemsInView("rewards", memberId);
   const achievements = useRows("achievements");
   const records = useSpendRecords();
+  const publications = usePublications();
   const { addToCart } = useSpendCommands();
   const memberAchievements = useMemberAchievements(memberId);
   const levelOfAchievement = useCallback(
@@ -62,33 +73,21 @@ export function RewardTree({ memberId, categoryId, onOpen, onCategoryEdit }: Rew
           )?.name ?? "",
         level: reward.gateLevel ?? "",
       });
-    const leafOf = (reward: Reward): CatalogLeaf =>
-      isUnlocked(reward, levelOfAchievement)
-        ? {
-            value: reward.id,
-            label: reward.name,
-            title: isPurchasable(reward, memberId)
-              ? t("spend.cost", { amount: coins.price(rewardPriceOf(reward)) })
-              : t("item.notForSale"),
-          }
-        : {
-            value: reward.id,
-            label: lockedLabel(reward),
-            icon: Lock,
-            disabled: true,
-          };
-    const offered = rewards.filter(
-      (reward) =>
-        !reward.archived &&
-        !isSponsorshipUsedUp(reward, memberId, {
-          hasRoom: () => records.hasRoomFor(reward, memberId),
-          hasRequested: () => records.hasOrdered(reward, memberId),
-        }),
-    );
-    return catalogEntries(categories, "spend", offered, leafOf);
-  }, [categories, rewards, achievements, levelOfAchievement, coins, t, records, memberId]);
+    const leafOf = (reward: Reward): RewardLeaf => {
+      const pricedLeaf = { value: reward.id, price: rewardPriceOf(reward), status: publications.statusOf(reward) };
+      if (!isUnlocked(reward, levelOfAchievement)) {
+        return { ...pricedLeaf, label: lockedLabel(reward), icon: Lock, disabled: true };
+      }
+      const title = isPurchasable(reward, memberId)
+        ? t("spend.cost", { amount: coins.price(pricedLeaf.price) })
+        : t("item.notForSale");
+      return { ...pricedLeaf, label: reward.name, title };
+    };
+    const offered = rewards.filter((reward) => !reward.archived);
+    return catalogEntries(categories, "spend", offered, leafOf, t("category.uncategorized"));
+  }, [categories, rewards, achievements, levelOfAchievement, coins, t, publications, memberId]);
 
-  const nodeShade = useNodeShade(rewardById);
+  const nodeTone = useNodeTone(rewardById);
   const treeActions = useCatalogTreeActions<Reward>({
     rowById: rewardById,
     step: (reward, delta) => addToCart(memberId, reward, delta, levelOfAchievement),
@@ -98,20 +97,21 @@ export function RewardTree({ memberId, categoryId, onOpen, onCategoryEdit }: Rew
     onCategoryEdit,
   });
 
+  const isInPickedCategory = useMemo(
+    () => pickedCategoryFilter(categoryId === anyValue ? [] : [categoryId], categories, "spend"),
+    [categoryId, categories],
+  );
   const isShown = useCallback(
-    (item: TreeItem<CatalogLeaf>) => {
-      if ("items" in item || categoryId === anyValue) return true;
+    (item: TreeItem<RewardLeaf>) => {
+      if ("items" in item) return true;
       const reward = rewardById.get(item.value);
-      return (
-        reward !== undefined &&
-        isUnderCategory(reward.categoryId, categoryId, categories)
-      );
+      return reward !== undefined && isInPickedCategory(reward.categoryId);
     },
-    [rewardById, categoryId, categories],
+    [rewardById, isInPickedCategory],
   );
 
   return (
-    <TreeView<CatalogLeaf>
+    <TreeView<RewardLeaf>
       items={items}
       filter={isShown}
       layout="vertical"
@@ -120,16 +120,11 @@ export function RewardTree({ memberId, categoryId, onOpen, onCategoryEdit }: Rew
       metrics={(leaf) =>
         records.rewardMetrics(rewardById.get(leaf.value)!, memberId)
       }
-      nodeBackground={nodeShade}
-      rimMarkers={(leaf) => {
-        const reward = rewardById.get(leaf.value);
-        return reward && !records.hasRoomFor(reward, memberId)
-          ? [<SoldOutMarker key="soldOut" />]
-          : [];
-      }}
+      nodeTone={nodeTone}
+      rimMarkers={rewardRimMarkers}
       {...treeActions}
       storageKey="reward-system:tree:rewards"
-      slots={titledTreeNodes}
+      slots={rewardTreeNodes}
     />
   );
 }

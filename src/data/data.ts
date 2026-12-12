@@ -1,4 +1,4 @@
-export { schema } from "./schema";
+export { schema, withoutFields } from "./schema";
 export {
   useRows,
   useRow,

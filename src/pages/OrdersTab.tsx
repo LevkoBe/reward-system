@@ -2,10 +2,8 @@ import { useMemo } from "react";
 import { Box, Button, Collection } from "@levkobe/c7one-dev";
 import { useSpendCommands, useSpendRecords } from "../commands/commands";
 import { useRows } from "../data/data";
-import { rewardPriceOf } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
-import { CategoryShadedItem } from "../look/look";
-import { copperValueOfPrice } from "../rules/rules";
+import { CategoryTonedItem } from "../look/look";
 
 const openStates = new Set(["placed", "approved"] as const);
 
@@ -30,9 +28,8 @@ export function OrdersTab({ memberId }: { memberId: string }) {
           const state = records.orderState(order);
           const reward = rewardById.get(order.rewardId);
           return (
-            <CategoryShadedItem
+            <CategoryTonedItem
               categoryId={reward?.categoryId}
-              value={reward ? -copperValueOfPrice(rewardPriceOf(reward)) : 0}
               description={
                 state === "approved"
                   ? t("spend.state.approved")
@@ -51,7 +48,7 @@ export function OrdersTab({ memberId }: { memberId: string }) {
               }
             >
               {reward?.name}
-            </CategoryShadedItem>
+            </CategoryTonedItem>
           );
         }}
       />

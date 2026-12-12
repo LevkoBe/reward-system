@@ -18,3 +18,9 @@ export const pageValuesByRole: Record<Role, readonly PageValue[]> = {
   admin: ["group", "leaderboard", "stats", "log", "profile", "inbox"],
   npc: ["group", "leaderboard", "stats", "log", "profile"],
 };
+
+export const defaultPageByRole: Record<Role, PageValue> = {
+  player: "earn",
+  admin: "inbox",
+  npc: "group",
+};

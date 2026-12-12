@@ -9,7 +9,7 @@ import {
 import "./index.css";
 import { App } from "./App";
 import { translators } from "./i18n/i18n";
-import { LookCollection, lookTokens } from "./look/look";
+import { lookTokens } from "./look/look";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
@@ -19,7 +19,6 @@ createRoot(document.getElementById("root")!).render(
       storageKey="reward-system-settings"
       config={{ ...stone, ...engraved }}
       tokenDefinitions={lookTokens}
-      collections={[LookCollection]}
     >
       <ToastProvider>
         <App />

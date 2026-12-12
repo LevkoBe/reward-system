@@ -1,7 +1,7 @@
 import { Minus, Pencil, Plus } from "lucide-react";
 import type { Entries, StepDelta } from "@levkobe/c7one-dev";
 import type { TreeItem, TreeLeaf } from "@levkobe/c7one-dev/graph";
-import type { CatalogLeaf } from "../derived/derived";
+import { categoryIdOf, type CatalogLeaf } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import type { CategoryEditorSubject } from "./CategoryEditorDialog";
 
@@ -18,10 +18,6 @@ interface CatalogTreeRows<Row> {
   canEdit: (row: Row) => boolean;
   labels: QuickActionLabels;
   onCategoryEdit: (subject: CategoryEditorSubject) => void;
-}
-
-export function categoryIdOf(item: TreeItem<CatalogLeaf>): string | undefined {
-  return "items" in item && "value" in item && typeof item.value === "string" ? item.value : undefined;
 }
 
 export function useCategoryEntries(onCategoryEdit: (subject: CategoryEditorSubject) => void) {

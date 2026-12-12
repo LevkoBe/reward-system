@@ -22,6 +22,6 @@ export const pageByValue: Record<PageValue, ComponentType> = {
   inbox: InboxPage,
 };
 
-export { pageValuesByRole } from "./pageValues";
+export { defaultPageByRole, pageValuesByRole } from "./pageValues";
 export type { PageValue } from "./pageValues";
 export { Loading } from "./Loading";
