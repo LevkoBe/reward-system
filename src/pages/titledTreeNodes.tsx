@@ -5,6 +5,7 @@ import {
   type TreeViewSlots,
 } from "@levkobe/c7one-dev/graph";
 import type { CatalogLeaf } from "../derived/derived";
+import { TreeCoinAmount } from "./TreeCoinAmount";
 
 type MaybeFinishedLeaf = CatalogLeaf & { isFinished?: boolean };
 
@@ -32,4 +33,5 @@ export function TitledRow(props: TreeNodeProps<MaybeFinishedLeaf>) {
 export const titledTreeNodes: Partial<TreeViewSlots<CatalogLeaf>> = {
   circle: TitledCircle,
   row: TitledRow,
+  amount: TreeCoinAmount,
 };

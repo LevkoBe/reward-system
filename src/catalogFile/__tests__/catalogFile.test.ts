@@ -1,0 +1,86 @@
+import { describe, expect, it } from "vitest";
+import { deedRow, memoryTable, rewardRow } from "../../commands/__tests__/memoryGroup";
+import type { Achievement, Category, Deed, Member, Reward } from "../../data/data";
+import { catalogFileOf, importCatalog, parseCatalogFile, type CatalogRows } from "../catalogFile";
+
+const mentor = { id: "mentor", name: "Mentor", role: "admin" } as Member;
+const ann = { id: "ann", name: "Ann", role: "player" } as Member;
+const bob = { id: "bob", name: "Bob", role: "player" } as Member;
+
+function categoryRow(id: string, name: string, side: Category["side"], parentId?: string): Category {
+  return { id, name, side, parentId, icon: "star", order: 0 } as Category;
+}
+
+const sourceCategories = [
+  categoryRow("chores", "Chores", "earn"),
+  categoryRow("kitchen", "Kitchen", "earn", "chores"),
+  categoryRow("treats", "Treats", "spend"),
+];
+
+const hero = { id: "hero", name: "Hero", stage: "public" } as Achievement;
+
+function sourceRows(): CatalogRows {
+  return {
+    categories: sourceCategories,
+    achievements: [hero],
+    deeds: [
+      deedRow({ id: "dishes", name: "Dishes", categoryId: "kitchen" }),
+      deedRow({ id: "annsDeed", name: "Ann's run", categoryId: "chores", ownerId: "ann", stage: "sponsored" as Deed["stage"] }),
+    ],
+    rewards: [rewardRow({ id: "cake", name: "Cake", categoryId: "treats", gateAchievementId: "hero", gateLevel: 2 })],
+  };
+}
+
+function emptyGroup(categories: Category[] = [], achievements: Achievement[] = []) {
+  const rows = { categories, achievements, deeds: [] as Deed[], rewards: [] as Reward[] };
+  return {
+    rows,
+    tables: { categories: memoryTable(rows.categories), deeds: memoryTable(rows.deeds), rewards: memoryTable(rows.rewards) },
+  };
+}
+
+function roundTrip(exporter: Member, isOnlyOwn: boolean) {
+  const text = JSON.stringify(catalogFileOf(sourceRows(), exporter, isOnlyOwn));
+  return parseCatalogFile(text)!;
+}
+
+describe("catalog file", () => {
+  it("rejects text that isn't a catalog export", () => {
+    expect(parseCatalogFile("{}")).toBeUndefined();
+    expect(parseCatalogFile("not json")).toBeUndefined();
+  });
+
+  it("exports only the exporter's own items when asked", () => {
+    expect(roundTrip(ann, true).deeds.map((item) => item.content.name)).toEqual(["Ann's run"]);
+    expect(roundTrip(mentor, true).deeds.map((item) => item.content.name)).toEqual(["Dishes"]);
+  });
+
+  it("imports into a mentor's group as public items, recreating the category path and the achievement gate", () => {
+    const group = emptyGroup([], [{ ...hero, id: "hero2" }]);
+    const counts = importCatalog(group.tables, roundTrip(mentor, false), group.rows, mentor, "all");
+    expect(counts).toEqual({ deeds: 2, rewards: 1 });
+    const kitchen = group.rows.categories.find((category) => category.name === "Kitchen")!;
+    const chores = group.rows.categories.find((category) => category.name === "Chores")!;
+    expect(kitchen.parentId).toBe(chores.id);
+    const dishes = group.rows.deeds.find((deed) => deed.name === "Dishes")!;
+    expect(dishes.categoryId).toBe(kitchen.id);
+    expect(dishes.stage).toBe("public");
+    expect(group.rows.rewards[0]).toMatchObject({ name: "Cake", gateAchievementId: "hero2", gateLevel: 2, stage: "public" });
+  });
+
+  it("imports into a player's group as their drafts, never creating categories", () => {
+    const group = emptyGroup([categoryRow("c", "Chores", "earn"), categoryRow("s", "Sweets", "spend")]);
+    importCatalog(group.tables, roundTrip(mentor, false), group.rows, bob, "all");
+    expect(group.rows.categories).toHaveLength(2);
+    const dishes = group.rows.deeds.find((deed) => deed.name === "Dishes")!;
+    expect(dishes).toMatchObject({ categoryId: "c", ownerId: "bob", stage: "private" });
+    expect(group.rows.rewards[0]).toMatchObject({ categoryId: "s", gateAchievementId: undefined, gateLevel: undefined, ownerId: "bob" });
+  });
+
+  it("imports only the author's own items when asked", () => {
+    const group = emptyGroup();
+    const counts = importCatalog(group.tables, roundTrip(ann, false), group.rows, mentor, "exportersOwn");
+    expect(counts).toEqual({ deeds: 1, rewards: 0 });
+    expect(group.rows.deeds.map((deed) => deed.name)).toEqual(["Ann's run"]);
+  });
+});

@@ -14,6 +14,7 @@ import {
   ownedItemTables,
   publicationVerdicts,
   repeats,
+  sponsorVerdicts,
   roles,
   sides,
   stages,
@@ -307,6 +308,25 @@ export const schema = defineSchema({
       at: field.datetime(),
     },
     { appendOnly: true },
+  ),
+  sponsorReviews: table(
+    {
+      memberId: field.ref("members"),
+      requestId: field.text(),
+      verdict: field.choice(sponsorVerdicts),
+      at: field.datetime(),
+    },
+    { ownedBy: "memberId" },
+  ),
+  exchanges: table(
+    {
+      memberId: field.ref("members"),
+      from: field.choice(coinKinds),
+      to: field.choice(coinKinds),
+      giveCount: field.number(),
+      at: field.datetime(),
+    },
+    { ownedBy: "memberId" },
   ),
   campaigns: table(
     {

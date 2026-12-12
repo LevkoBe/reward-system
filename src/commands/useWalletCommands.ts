@@ -1,12 +1,15 @@
-import { useTable } from "../data/data";
+import { useTable, type Exchange } from "../data/data";
+import type { CoinExchange } from "../derived/derived";
 import { useSpendRecords } from "./useSpendRecords";
-import { exchange, type CoinExchange } from "./walletCommands";
+import { requestExchange } from "./walletCommands";
 
 export function useWalletCommands(memberId: string) {
-  const ledger = useTable("ledger");
+  const exchanges = useTable("exchanges");
   const spendRecords = useSpendRecords();
   return {
-    exchange: (coinExchange: CoinExchange) =>
-      exchange({ ledger }, spendRecords.available(memberId), memberId, coinExchange),
+    pendingExchanges: spendRecords.exchangeRecords.pending(memberId),
+    requestExchange: (coinExchange: CoinExchange) =>
+      requestExchange({ exchanges }, spendRecords.available(memberId), memberId, coinExchange),
+    cancelExchange: (exchange: Exchange) => exchanges.remove(exchange.id),
   };
 }

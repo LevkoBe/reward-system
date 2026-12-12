@@ -1,17 +1,6 @@
 # Plans
 
-- [ ] bigger feats:
-  - [ ] I don't know how it works currently, but if somebody wants to create a challenge they're willing to sponsor (as opposed to the bank funding), they now have to approve the completion instead of an admin, since it's their deed-reward. Hence I suggest adding/moving the "Inbox" tab for all players as the last (including admin)
-
 - [ ] buttons "Save" and "Save & Load" get blurry when scaling up during hover
-- [ ] "Pick a random deed" dialog has header and footer and no content -- looks weird
-- [ ] allow to export/import deeds/rewards
-  - [ ] allow choosing during import/export whether either all or own
-  - [ ] alt.: export all group's progress
-- [ ] exchange dialog should show amount to be received
-- [ ] replace icon with "C:\Users\1levk\Downloads\motivation-favicon-v2.zip"
-- [ ] remove circles from the warriors
-- [ ] fix issue of tree nodes showing numbers instead of coins (`+9` instead of `+1[silver]`)
 
 # When I have no other changes to make
 

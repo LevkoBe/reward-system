@@ -26,7 +26,7 @@ export function usePublicationCommands(itemTable: OwnedItemTable) {
   return {
     saveDraft: (item: ItemRow, changes: Record<string, unknown>) =>
       memberId && saveDraft(items, item, changes, memberId),
-    publish: (item: ItemRow) => publish(items, item),
+    publish: (item: ItemRow) => publish(items, itemTable, item),
     unpublish: (item: ItemRow) => unpublish(items, item),
     approve: (item: ItemRow, price: Price) =>
       approvePublication(tables, itemTable, item, price),

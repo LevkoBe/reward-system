@@ -3,6 +3,7 @@ import { Plus } from "lucide-react";
 import { Box, Button, Icon, MultiSelect, Select, SlideTabs } from "@levkobe/c7one-dev";
 import { DragArea } from "@levkobe/c7one-dev/dnd";
 import type { Deed } from "../data/data";
+import { isEditableBy } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import { deedKinds, earnModes, type BacklogQuadrant, type DeedKind, type EarnMode } from "../rules/rules";
 import { useCurrentMember } from "../session/session";
@@ -98,7 +99,7 @@ function MemberEarnPage({ memberId }: { memberId: string }) {
   const [kinds, setKinds] = useState<DeedKind[]>([]);
   const [tab, setTab] = useState("backlog");
   const [editorSubject, setEditorSubject] = useState<ItemEditorSubject>();
-  const openDeed = (deed: Deed) => setEditorSubject({ purpose: "edit", item: deed });
+  const openDeed = (deed: Deed) => isEditableBy(deed, memberId) && setEditorSubject({ purpose: "edit", item: deed });
   const cards = useDeedCards(memberId, categoryIds);
   const boardProps = { memberId, cards, onOpen: openDeed };
   const { createBacklogDeed } = usePlanCommands(memberId);

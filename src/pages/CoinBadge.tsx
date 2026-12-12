@@ -45,13 +45,13 @@ export function CoinDot({ coin }: { coin: CoinKind }) {
   return <ColorDot background={coinBackgroundOf(coin)} />;
 }
 
-export function CoinBadge({ price }: { price: Price }) {
+export function CoinBadge({ price, title }: { price: Price; title?: string }) {
   const coins = useCoins();
   return (
     <Box
       as="span"
       flow="row"
-      title={coins.price(price)}
+      title={title ?? coins.price(price)}
       className="inline-flex c7-align gap-1 tabular-nums"
     >
       {price.count}

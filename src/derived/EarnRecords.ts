@@ -47,8 +47,13 @@ export class EarnRecords {
     ledger: readonly LedgerEntry[],
     reviews: readonly Review[],
     private readonly rolls: readonly Roll[],
+    private readonly sponsorIdByClaimId: ReadonlyMap<string, string> = new Map(),
   ) {
     this.requests = new RequestLog(ledger, reviews);
+  }
+
+  sponsorIdOf(claimId: string): string | undefined {
+    return this.sponsorIdByClaimId.get(claimId);
   }
 
   requestState(requestId: string): RequestState {

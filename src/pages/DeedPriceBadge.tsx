@@ -8,7 +8,9 @@ import { CoinDot } from "./CoinBadge";
 import { toneByStatus } from "./StatusTag";
 import { useCoins } from "./useCoins";
 
-const iconByStatus: Record<Exclude<ItemStatus, "public">, LucideIcon> = {
+type PricedStatus = "public" | "sponsored";
+
+const iconByStatus: Record<Exclude<ItemStatus, PricedStatus>, LucideIcon> = {
   draft: PencilLine,
   awaiting: Hourglass,
   declined: CircleX,
@@ -23,8 +25,10 @@ export interface DeedPriceMark {
 export function useDeedPriceMark(coin: CoinKind, status: ItemStatus): DeedPriceMark {
   const { t } = useI18n();
   const coins = useCoins();
-  if (status === "public") {
-    return { label: coins.price(deedPriceOf({ coin })), tone: "neutral", mark: <CoinDot coin={coin} /> };
+  const price = coins.price(deedPriceOf({ coin }));
+  if (status === "public") return { label: price, tone: "neutral", mark: <CoinDot coin={coin} /> };
+  if (status === "sponsored") {
+    return { label: `${price} · ${t("item.status.sponsored")}`, tone: toneByStatus.sponsored, mark: <CoinDot coin={coin} /> };
   }
   return {
     label: t(`item.status.${status}`),

@@ -1,5 +1,5 @@
 import type { Claim, Member, Publication } from "../data/data";
-import type { Stage } from "../rules/rules";
+import { isAdoptableByBankByTable, type OwnedItemTable, type Stage } from "../rules/rules";
 import { groupedBy, latestByAt } from "./rowMath";
 
 export interface OwnedItem {
@@ -10,10 +10,22 @@ export interface OwnedItem {
   revision: number;
 }
 
-export type ItemStatus = "public" | "draft" | "awaiting" | "declined";
+export type ItemStatus = "public" | "sponsored" | "draft" | "awaiting" | "declined";
 
 export function isPublic(item: { stage: Stage }): boolean {
   return item.stage === "public";
+}
+
+export function isSponsored(item: { stage: Stage }): boolean {
+  return item.stage === "sponsored";
+}
+
+export function sponsorIdOf(item: OwnedItem): string | undefined {
+  return isPublic(item) ? undefined : item.ownerId;
+}
+
+export function isEditableBy(item: OwnedItem, memberId: string): boolean {
+  return isPublic(item) || item.ownerId === memberId;
 }
 
 export const publicOwnership = { stage: "public", revision: 0 } as const;
@@ -57,19 +69,23 @@ export class Publications {
 
   statusOf(item: OwnedItem): ItemStatus {
     if (isPublic(item)) return "public";
+    if (isSponsored(item)) return "sponsored";
     if (item.stage === "private") return "draft";
     return this.latestDecision(item)?.verdict === "rejected" ? "declined" : "awaiting";
   }
 
-  isAwaitingDecision(item: OwnedItem): boolean {
-    return item.stage === "published" && !this.isApproved(item) && this.latestDecision(item) === undefined;
+  isAwaitingDecision(item: OwnedItem, table: OwnedItemTable): boolean {
+    const isOffered = item.stage === "published" || (isSponsored(item) && isAdoptableByBankByTable[table]);
+    return isOffered && !this.isApproved(item) && this.latestDecision(item) === undefined;
   }
 
   inViewOf<Item extends OwnedItem>(items: readonly Item[], memberId: string): Item[] {
-    const mine = items.filter((item) => !isPublic(item) && item.ownerId === memberId && !this.isApproved(item));
+    const unadopted = items.filter((item) => !isPublic(item) && !this.isApproved(item));
+    const mine = unadopted.filter((item) => item.ownerId === memberId);
+    const sponsoredByOthers = unadopted.filter((item) => isSponsored(item) && item.ownerId !== memberId);
     const replacedIds = new Set(mine.map((item) => item.replacesId));
     const publicItems = items.filter((item) => isPublic(item) && !replacedIds.has(item.id));
-    return [...publicItems, ...mine];
+    return [...publicItems, ...sponsoredByOthers, ...mine];
   }
 
   private latestDecision(item: OwnedItem): Publication | undefined {

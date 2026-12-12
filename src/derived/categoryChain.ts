@@ -1,4 +1,6 @@
+import { rowsInTreeOrder } from "@levkobe/c7one-dev/data";
 import type { Category } from "../data/data";
+import type { Side } from "../rules/rules";
 
 export function categoryChain(
   categoryId: string | undefined,
@@ -25,4 +27,9 @@ export function isUnderAnyPickedCategory(
   if (pickedIds.length === 0) return true;
   const chain = categoryChain(categoryId, categories);
   return pickedIds.some((pickedId) => chain.includes(pickedId));
+}
+
+export function categoriesOfSideInTreeOrder(categories: readonly Category[], side: Side) {
+  const categoriesOfSide = categories.filter((category) => category.side === side);
+  return rowsInTreeOrder(categoriesOfSide, "parentId");
 }

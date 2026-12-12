@@ -38,11 +38,26 @@ export const quadrantOfOldBacklogDeeds: BacklogQuadrant = "important-not-urgent"
 export const claimCauses = ["step", "skip", "roll"] as const;
 export type ClaimCause = (typeof claimCauses)[number];
 
-export const stages = ["private", "published", "public"] as const;
+export const stages = ["private", "published", "sponsored", "public"] as const;
 export type Stage = (typeof stages)[number];
 
 export const ownedItemTables = ["deeds", "rewards", "achievements"] as const;
 export type OwnedItemTable = (typeof ownedItemTables)[number];
+
+export const isSponsorableByTable: Record<OwnedItemTable, boolean> = {
+  deeds: true,
+  rewards: true,
+  achievements: false,
+};
+
+export const isAdoptableByBankByTable: Record<OwnedItemTable, boolean> = {
+  deeds: true,
+  rewards: false,
+  achievements: true,
+};
+
+export const sponsorVerdicts = ["approved", "rejected"] as const;
+export type SponsorVerdict = (typeof sponsorVerdicts)[number];
 
 export const publicationVerdicts = ["approved", "rejected"] as const;
 

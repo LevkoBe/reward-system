@@ -1,6 +1,7 @@
 import type { Order, Reward } from "../data/data";
 import {
   isPublic,
+  isSponsored,
   isUnlocked,
   ledgerAmountOf,
   rewardPriceOf,
@@ -26,8 +27,9 @@ export type PlaceOrderResult =
   | { placed: false; shortfall: Purse }
   | { placed: false; soldOut: Reward[] };
 
-export function isPurchasable(reward: Reward): boolean {
-  return isPublic(reward) || reward.replacesId !== undefined;
+export function isPurchasable(reward: Reward, memberId: string): boolean {
+  const isOthersSponsored = isSponsored(reward) && reward.ownerId !== memberId;
+  return isPublic(reward) || isOthersSponsored || reward.replacesId !== undefined;
 }
 
 export function addToCart(
@@ -42,7 +44,7 @@ export function addToCart(
   if (!isUnlocked(reward, levelOfAchievement)) return;
   const rewardId = targetIdOf(reward);
   if (delta > 0) {
-    if (!isPurchasable(reward) || !records.hasRoomFor(reward, memberId)) return;
+    if (!isPurchasable(reward, memberId) || !records.hasRoomFor(reward, memberId)) return;
     tables.orders.insert({ memberId, rewardId, placed: false, at });
     return;
   }

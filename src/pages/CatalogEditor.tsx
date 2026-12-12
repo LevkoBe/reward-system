@@ -25,11 +25,12 @@ import { copperValueOfPrice, type Side } from "../rules/rules";
 import {
   categoryFields,
   itemTableBySide,
-  mentorDeedFields,
-  mentorRewardFields,
+  deedFields,
+  rewardFields,
   type CatalogTable,
 } from "./catalogFields";
 import { CatalogRowDialog } from "./CatalogRowDialog";
+import { TreeCoinAmount } from "./TreeCoinAmount";
 
 interface CatalogRow {
   id: string;
@@ -73,13 +74,13 @@ function NewItemForm({ side, order }: { side: Side; order: number }) {
   return side === "earn" ? (
     <NewRecordForm
       table="deeds"
-      fields={mentorDeedFields}
+      fields={deedFields}
       defaults={{ order, archived: false, ...publicOwnership }}
     />
   ) : (
     <NewRecordForm
       table="rewards"
-      fields={mentorRewardFields}
+      fields={rewardFields}
       defaults={{ order, archived: false, ...publicOwnership }}
     />
   );
@@ -98,7 +99,7 @@ function DraggableCatalogRow(props: TreeNodeProps<CatalogLeaf>) {
   );
 }
 
-const draggableRows = { row: DraggableCatalogRow };
+const draggableRows = { row: DraggableCatalogRow, amount: TreeCoinAmount };
 
 function categoryIdOf(item: TreeItem<CatalogLeaf>): string | undefined {
   return "items" in item && "value" in item && typeof item.value === "string"

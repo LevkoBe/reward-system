@@ -4,8 +4,8 @@ export { useRollBonus } from "./useRollBonus";
 export { useSpendCommands } from "./useSpendCommands";
 export { useSpendRecords } from "./useSpendRecords";
 export { useWalletCommands } from "./useWalletCommands";
-export { canExchange, exchange } from "./walletCommands";
-export type { CoinExchange, WalletTables } from "./walletCommands";
+export { requestExchange } from "./walletCommands";
+export type { WalletTables } from "./walletCommands";
 export { claim, justify, review, roll, skip } from "./earnCommands";
 export type { EarnTables, StepSign, Verdict } from "./earnCommands";
 export {
@@ -38,6 +38,7 @@ export {
   declinePublication,
   countFieldByTable,
   itemPriceOf,
+  contentOf,
 } from "./publicationCommands";
 export type { PublicationTables, ItemRow } from "./publicationCommands";
 export { usePublicationCommands } from "./usePublicationCommands";
@@ -56,3 +57,5 @@ export type { KingdomTables } from "./kingdomCommands";
 export { useKingdomCommands } from "./useKingdomCommands";
 export { useKingdomMap } from "./useKingdomMap";
 export { useLastSeenKingdomMap } from "./useLastSeenKingdomMap";
+export { reviewAsSponsor } from "./sponsorCommands";
+export { useSponsorCommands } from "./useSponsorCommands";

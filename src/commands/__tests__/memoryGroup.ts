@@ -1,13 +1,14 @@
-import type { Acceptance, Campaign, Claim, Deed, LedgerEntry, Offer, Order, Publication, Review, Reward, Roll } from "../../data/data";
+import type { Acceptance, Campaign, Claim, Deed, Exchange, LedgerEntry, Offer, Order, Publication, Review, Reward, Roll } from "../../data/data";
 import {
   claimsOnPublicDeeds,
   EarnRecords,
+  ExchangeRecords,
   OfferRecords,
   Publications,
   rewardPriceOf,
   SpendRecords,
 } from "../../derived/derived";
-import type { EarnTables, KingdomTables, OfferTables, SpendTables } from "../commands";
+import type { EarnTables, KingdomTables, OfferTables, SpendTables, WalletTables } from "../commands";
 
 let nextId = 0;
 let clock = Date.parse("2026-01-01T00:00:00Z");
@@ -75,6 +76,7 @@ export function memoryGroup(rewards: readonly Reward[] = []) {
   const publications: Publication[] = [];
   const rolls: Roll[] = [];
   const campaigns: Campaign[] = [];
+  const exchanges: Exchange[] = [];
   const tables = {
     claims: memoryTable(claims),
     orders: memoryTable(orders),
@@ -85,7 +87,8 @@ export function memoryGroup(rewards: readonly Reward[] = []) {
     publications: memoryTable(publications),
     rolls: memoryTable(rolls),
     campaigns: memoryTable(campaigns),
-  } as unknown as EarnTables & SpendTables & OfferTables & KingdomTables;
+    exchanges: memoryTable(exchanges),
+  } as unknown as EarnTables & SpendTables & OfferTables & KingdomTables & WalletTables;
   const priceOf = (rewardId: string) => {
     const reward = rewards.find((candidate) => candidate.id === rewardId);
     return reward ? rewardPriceOf(reward) : { count: 0, coin: "bronze" as const };
@@ -101,6 +104,7 @@ export function memoryGroup(rewards: readonly Reward[] = []) {
     publications,
     rolls,
     campaigns,
+    exchanges,
     records: () =>
       new EarnRecords(
         claimsOnPublicDeeds(claims, new Publications(publications)),
@@ -109,6 +113,6 @@ export function memoryGroup(rewards: readonly Reward[] = []) {
         rolls,
       ),
     offerRecords: () => new OfferRecords(offers, acceptances, ledger, reviews),
-    spendRecords: () => new SpendRecords(orders, ledger, reviews, priceOf),
+    spendRecords: () => new SpendRecords(orders, ledger, reviews, priceOf, new Map(), new ExchangeRecords(exchanges, ledger)),
   };
 }

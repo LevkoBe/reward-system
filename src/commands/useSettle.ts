@@ -1,9 +1,10 @@
 import { useEffect, useRef } from "react";
 import { useDataStatus, useRows, useTable } from "../data/data";
-import { owedBonuses, type OwedEntry } from "../derived/derived";
+import { owedBonuses, owedSponsorPayments, type OwedEntry } from "../derived/derived";
 import { settle } from "./progressCommands";
 import { useEarnRecords } from "./useEarnRecords";
 import { useOfferRecords } from "./useOfferRecords";
+import { useSpendRecords } from "./useSpendRecords";
 
 function entryKeyOf(entry: OwedEntry): string {
   return [
@@ -16,10 +17,12 @@ function entryKeyOf(entry: OwedEntry): string {
 export function useSettle(isSettling: boolean): void {
   const status = useDataStatus();
   const records = useEarnRecords();
+  const spendRecords = useSpendRecords();
   const offers = useOfferRecords();
   const members = useRows("members");
   const categories = useRows("categories");
   const deeds = useRows("deeds");
+  const rewards = useRows("rewards");
   const achievements = useRows("achievements");
   const ledger = useRows("ledger");
   const ledgerTable = useTable("ledger");
@@ -31,6 +34,8 @@ export function useSettle(isSettling: boolean): void {
     const owed = [
       ...owedBonuses({ members, catalog, records, offers, ledger }, new Date()),
       ...offers.owedTransfers(),
+      ...owedSponsorPayments({ earnRecords: records, spendRecords, deeds, rewards }),
+      ...spendRecords.exchangeRecords.owedEntries(),
     ];
     const unwritten = owed.filter(
       (entry) => !writtenKeys.current.has(entryKeyOf(entry)),
@@ -41,10 +46,12 @@ export function useSettle(isSettling: boolean): void {
     isSettling,
     status,
     records,
+    spendRecords,
     offers,
     members,
     categories,
     deeds,
+    rewards,
     achievements,
     ledger,
     ledgerTable,

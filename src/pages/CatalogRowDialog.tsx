@@ -5,8 +5,8 @@ import { isEmptyCategory } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import {
   categoryFields,
-  mentorDeedFields,
-  mentorRewardFields,
+  deedFields,
+  rewardFields,
   type CatalogItemTable,
   type CatalogTable,
 } from "./catalogFields";
@@ -86,14 +86,14 @@ function RowEditor({ table, id, onDone }: RowProps & { table: CatalogTable }) {
         <RecordEditForm
           table="deeds"
           id={id}
-          fields={mentorDeedFields}
+          fields={deedFields}
           onSaved={onDone}
         />
       ) : (
         <RecordEditForm
           table="rewards"
           id={id}
-          fields={mentorRewardFields}
+          fields={rewardFields}
           onSaved={onDone}
         />
       )}

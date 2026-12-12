@@ -1,6 +1,7 @@
 import type { LedgerEntry, Order, Reward, Review } from "../data/data";
 import { copperValueOfPrice, type Price } from "../rules/rules";
 import { balance, copperValueOfEntry } from "./balance";
+import { ExchangeRecords } from "./ExchangeRecords";
 import { rewardPriceOf } from "./itemPrices";
 import { Purse } from "./Purse";
 import { isWithinLimit } from "./limits";
@@ -39,8 +40,14 @@ export class SpendRecords {
     readonly ledger: readonly LedgerEntry[],
     reviews: readonly Review[],
     private readonly priceOf: (rewardId: string) => Price,
+    private readonly sponsorIdByOrderId: ReadonlyMap<string, string> = new Map(),
+    readonly exchangeRecords = new ExchangeRecords([], ledger),
   ) {
     this.requests = new RequestLog(ledger, reviews);
+  }
+
+  sponsorIdOf(orderId: string): string | undefined {
+    return this.sponsorIdByOrderId.get(orderId);
   }
 
   orderState(order: Order): OrderState {
@@ -75,7 +82,7 @@ export class SpendRecords {
   }
 
   reserved(memberId: string): Purse {
-    return this.costOfUnits(this.unitsInStates(reservingStates, memberId));
+    return this.costOfUnits(this.unitsInStates(reservingStates, memberId)).plus(this.exchangeRecords.reserved(memberId));
   }
 
   available(memberId: string): Purse {
@@ -88,6 +95,15 @@ export class SpendRecords {
 
   isOverLimit(reward: Reward, memberId: string): boolean {
     return reward.limit !== undefined && this.takenCount(reward, memberId) > reward.limit;
+  }
+
+  hasOrdered(reward: Reward, memberId: string): boolean {
+    return this.orders.some(
+      (order) =>
+        order.memberId === memberId &&
+        order.rewardId === targetIdOf(reward) &&
+        this.orderState(order) !== "rejected",
+    );
   }
 
   paymentsOf(order: Order): LedgerEntry[] {

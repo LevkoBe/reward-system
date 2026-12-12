@@ -3,6 +3,7 @@ import type { ItemStatus } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 
 export const toneByStatus: Record<Exclude<ItemStatus, "public">, Tone> = {
+  sponsored: "accent",
   draft: "neutral",
   awaiting: "warning",
   declined: "error",

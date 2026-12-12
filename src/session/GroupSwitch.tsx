@@ -1,14 +1,16 @@
 import { useState } from "react";
-import { Cloud, EllipsisVertical, Pencil, Plus, Trash2 } from "lucide-react";
+import { Cloud, Download, EllipsisVertical, Pencil, Plus, Trash2, Upload } from "lucide-react";
 import { Button, DropdownMenu, Icon, Select } from "@levkobe/c7one-dev";
 import { useI18n } from "../i18n/i18n";
 import { DeleteGroupDialog } from "./DeleteGroupDialog";
+import { ExportCatalogDialog } from "./ExportCatalogDialog";
 import { canShareGroups } from "./groupSource";
+import { ImportCatalogDialog } from "./ImportCatalogDialog";
 import { RenameGroupDialog } from "./RenameGroupDialog";
 import { useStartNewGroup } from "./sessionContext";
 import { useGroups } from "./useGroups";
 
-type GroupDialog = "rename" | "delete";
+type GroupDialog = "rename" | "delete" | "export" | "import";
 
 export function GroupSwitch() {
   const { t } = useI18n();
@@ -68,6 +70,16 @@ export function GroupSwitch() {
             onSelect: () => setOpenDialog("rename"),
           },
           {
+            label: t("groupMenu.export"),
+            icon: Download,
+            onSelect: () => setOpenDialog("export"),
+          },
+          {
+            label: t("groupMenu.import"),
+            icon: Upload,
+            onSelect: () => setOpenDialog("import"),
+          },
+          {
             label: t("groupMenu.delete"),
             icon: Trash2,
             tone: "error",
@@ -79,6 +91,8 @@ export function GroupSwitch() {
         groupName={groupNameIn("rename")}
         onClose={closeDialog}
       />
+      <ExportCatalogDialog open={openDialog === "export"} onClose={closeDialog} />
+      <ImportCatalogDialog open={openDialog === "import"} onClose={closeDialog} />
       <DeleteGroupDialog
         groupName={groupNameIn("delete")}
         groupKind={currentGroup?.kind ?? "local"}

@@ -1,5 +1,5 @@
 import { privateOwnership, publicOwnership, type OwnedItem } from "../derived/derived";
-import type { CoinKind, OwnedItemTable, Price } from "../rules/rules";
+import { isSponsorableByTable, type CoinKind, type OwnedItemTable, type Price, type Stage } from "../rules/rules";
 import { now, type WriterOf } from "./writers";
 
 export type ItemRow = OwnedItem & Record<string, unknown>;
@@ -34,7 +34,7 @@ function priceFieldsOf(itemTable: OwnedItemTable, { count, coin }: Price): ItemC
   return countField === undefined ? { coin } : { [countField]: count, coin };
 }
 
-function contentOf({
+export function contentOf({
   id: _id,
   ownerId: _ownerId,
   stage: _stage,
@@ -64,13 +64,18 @@ export function saveDraft(
   else items.update(item.id, { ...changes, stage: "private" });
 }
 
-export function publish(items: ItemWriter, item: ItemRow): void {
+function publishedStageOf(itemTable: OwnedItemTable, item: ItemRow): Stage {
+  const isNewItem = item.replacesId === undefined;
+  return isNewItem && isSponsorableByTable[itemTable] ? "sponsored" : "published";
+}
+
+export function publish(items: ItemWriter, itemTable: OwnedItemTable, item: ItemRow): void {
   if (item.stage === "private")
-    items.update(item.id, { stage: "published", revision: item.revision + 1 });
+    items.update(item.id, { stage: publishedStageOf(itemTable, item), revision: item.revision + 1 });
 }
 
 export function unpublish(items: ItemWriter, item: ItemRow): void {
-  if (item.stage === "published") items.update(item.id, { stage: "private" });
+  if (item.stage === "published" || item.stage === "sponsored") items.update(item.id, { stage: "private" });
 }
 
 function publicIdAfterApproval(

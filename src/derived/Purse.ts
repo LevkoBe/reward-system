@@ -33,6 +33,10 @@ export class Purse {
     return this.countByCoin[coin];
   }
 
+  plus(other: Purse): Purse {
+    return Purse.of([...this.prices(), ...other.prices()]);
+  }
+
   minus(other: Purse): Purse {
     return Purse.of([...this.prices(), ...other.prices().map(({ count, coin }) => ({ count: -count, coin }))]);
   }

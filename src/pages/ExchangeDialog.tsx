@@ -1,10 +1,12 @@
 import { useState } from "react";
-import { ArrowRight } from "lucide-react";
-import { Box, Button, Icon, Input, Modal, Select } from "@levkobe/c7one-dev";
-import { canExchange, useWalletCommands } from "../commands/commands";
-import type { Purse } from "../derived/derived";
+import { ArrowRight, X } from "lucide-react";
+import { Body, Box, Button, Icon, Input, Modal, Select } from "@levkobe/c7one-dev";
+import { useWalletCommands } from "../commands/commands";
+import type { Exchange } from "../data/data";
+import { canExchange, type Purse } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
-import type { CoinKind } from "../rules/rules";
+import { exchangeYield, type CoinKind } from "../rules/rules";
+import { CoinBadge } from "./CoinBadge";
 import { useCoins } from "./useCoins";
 
 interface ExchangeKinds {
@@ -18,6 +20,35 @@ function isCountWithin(count: number, maxCount: number): boolean {
   return Number.isInteger(count) && count >= 1 && count <= maxCount;
 }
 
+function ExchangeArrow({ from, to, giveCount }: Pick<Exchange, "from" | "to" | "giveCount">) {
+  return (
+    <>
+      <CoinBadge price={{ count: giveCount, coin: from }} />
+      <Icon icon={ArrowRight} className="shrink-0" />
+      <CoinBadge price={{ count: exchangeYield(from, to, giveCount), coin: to }} />
+    </>
+  );
+}
+
+function PendingExchanges({ exchanges, onCancel }: { exchanges: readonly Exchange[]; onCancel: (exchange: Exchange) => void }) {
+  const { t } = useI18n();
+  if (exchanges.length === 0) return null;
+  return (
+    <Box flow="column" width="fill" data-pending-exchanges="" className="gap-2 pt-4">
+      <Body size="sm" muted>{t("exchange.waiting")}</Body>
+      {exchanges.map((exchange) => (
+        <Box key={exchange.id} flow="row" width="fill" className="c7-align gap-2">
+          <ExchangeArrow {...exchange} />
+          <Button variant="ghost" size="sm" onClick={() => onCancel(exchange)}>
+            <Icon icon={X} />
+            {t("exchange.cancel")}
+          </Button>
+        </Box>
+      ))}
+    </Box>
+  );
+}
+
 interface ExchangeDialogProps {
   memberId: string;
   available: Purse;
@@ -28,12 +59,13 @@ interface ExchangeDialogProps {
 export function ExchangeDialog({ memberId, available, open, onOpenChange }: ExchangeDialogProps) {
   const { t } = useI18n();
   const { coinItems } = useCoins();
-  const { exchange } = useWalletCommands(memberId);
+  const { pendingExchanges, requestExchange, cancelExchange } = useWalletCommands(memberId);
   const [kinds, setKinds] = useState(firstKinds);
   const [typedCount, setTypedCount] = useState<number>();
   const maxCount = available.count(kinds.from);
   const coinExchange = { ...kinds, giveCount: typedCount ?? maxCount };
   const countIsValid = isCountWithin(coinExchange.giveCount, maxCount);
+  const receivedCount = countIsValid ? exchangeYield(kinds.from, kinds.to, coinExchange.giveCount) : 0;
   const changeKinds = (patch: Partial<ExchangeKinds>) => {
     setKinds((current) => ({ ...current, ...patch }));
     setTypedCount(undefined);
@@ -43,8 +75,8 @@ export function ExchangeDialog({ memberId, available, open, onOpenChange }: Exch
     onOpenChange(nextOpen);
   };
   const confirm = () => {
-    exchange(coinExchange);
-    changeOpen(false);
+    requestExchange(coinExchange);
+    setTypedCount(undefined);
   };
 
   return (
@@ -84,6 +116,11 @@ export function ExchangeDialog({ memberId, available, open, onOpenChange }: Exch
           onSelect={(coin) => changeKinds({ to: coin as CoinKind })}
         />
       </Box>
+      <Box flow="row" width="fill" data-exchange-yield="" className="c7-align gap-2 pt-3">
+        <Body>{t("exchange.receive")}</Body>
+        <CoinBadge price={{ count: receivedCount, coin: kinds.to }} />
+      </Box>
+      <PendingExchanges exchanges={pendingExchanges} onCancel={cancelExchange} />
     </Modal>
   );
 }

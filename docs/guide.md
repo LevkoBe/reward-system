@@ -5,20 +5,26 @@ For everyone in the group: the admin who runs it, and the players who earn and s
 ## The idea in one minute
 
 - Players do **Deeds** (habits, chores, quests) and **claim** them in the app.
-- The admin **approves** each claim, and the player earns **Bills** in the group's currency (the default name is *Belevons*).
-- Players spend Bills on **Rewards** from the catalog. The admin approves the order and **delivers** it.
+- Someone pays for each claim. For the group's deeds it's the **bank**, through the admin. For a deed a player made and pays for, it's that player.
+- Players spend **coins** on **Rewards**. A group reward is delivered by the admin, and a player's reward by its author.
 - Keeping a habit going builds a **streak**. Streaks and milestones unlock **Achievements**, which pay bonuses and can unlock special rewards.
-- Members can also **gift, trade, lend and bet** Bills between themselves.
+- Members can also **gift, trade, lend and bet** coins, and every coin earned becomes a soldier in the **Kingdom** game.
 
-Every movement of Bills is a line in the **Log** (the ledger). Your balance is the sum of your lines.
+Every movement of coins is a line in the **Log** (the ledger). Your balance is the sum of your lines.
+
+## Coins
+
+There are five coins: **copper, bronze, silver, gold** and **unique**. Each one is worth 3 of the one below it, so 1 silver = 3 bronze = 9 copper. Prices and balances are shown as coins, not as one number.
+
+**Exchange** (on the balance strip) turns coins of one kind into another. The dialog shows what you'll get. Every exchange costs one coin of what you get. The new coins arrive once the admin's app settles the exchange. Until then the coins you give are reserved, and the dialog lists the exchange so you can cancel it.
 
 ## Who's who
 
 | Role | Can do |
 | --- | --- |
-| **Admin** | Edits the catalog, reviews claims and orders, grants achievements, manages members and settings, judges bets |
-| **Player** | Claims Deeds, orders Rewards, proposes reward ideas, trades with others |
-| **NPC** | A member who doesn't earn from Deeds but can trade: for example a parent who lends, bets or pays for a job |
+| **Admin** | Approves claims and orders for the group's deeds and rewards, approves what players publish, edits the catalog, grants achievements, manages members and settings, judges bets |
+| **Player** | Claims deeds, orders rewards, makes their own deeds, rewards and achievements, pays for their own deeds, trades with others, plays the Kingdom |
+| **NPC** | A member who doesn't earn from deeds but can trade: for example a parent who lends, bets or pays for a job |
 
 ---
 
@@ -36,65 +42,107 @@ On first launch the app shows **Create a group**. Pick **Where the group lives**
 | Field | Meaning |
 | --- | --- |
 | Group name | Shown in the header, for example "Family" |
-| Catalog language | The language of the starting Deeds, Rewards and Achievements (English or Ukrainian). You can edit them all later. |
+| Catalog language | The language of the starting deeds, rewards and achievements (English or Ukrainian). You can edit them all later. |
 | Admin name | Your name in the group |
 | Admin PIN | Asked when someone switches to the admin profile on a shared device. Leave it empty for no PIN. |
 | Players | One name per line |
 
-**Create group** fills the catalog with a ready-made set of categories, Deeds, Rewards and about 20 Achievements.
+**Create group** fills the catalog with a ready-made set of categories, deeds, rewards and achievements.
 
 ### Invite members (shared groups)
 
-1. **Admin → Members.** Add a member if they aren't listed yet.
+1. **Inbox → ⋮ → Members.** Add a member if they aren't listed yet.
 2. Choose **Invite** on their row and enter their Google email.
 3. Send them the **join link** that appears.
 4. They open the link and sign in with that same Google account. The app finds their member by email.
 
 Their email must also be on the owner's list of Google test users (see `setup.md` §3).
 
-### Several groups
+### The group menu
 
 The header's group menu switches between groups on this device, creates a new one, and renames or deletes the current one. Deleting a local group erases its data. Deleting a shared group only removes it from this device; the spreadsheet stays in the admin's Drive.
+
+It also has **Export…** and **Import…** for deeds and rewards:
+
+- **Export** saves a file with **everything I can see**, **only mine**, or **the whole group, as a backup** (every table). A backup can't be imported yet.
+- **Import** reads an export and adds **everything in the file** or **only what its author made**. A player's imports arrive as their drafts. The admin's imports go straight into the catalog.
+- Categories are matched by name. The admin's import creates missing ones; a player's import puts items in the nearest existing category.
 
 ---
 
 ## Part 2: Players
 
-The pages are in the top bar: **Earn, Spend, Profile, Group, Leaderboard, Stats, Log**.
+The pages are in the top bar: **Earn, Spend, Kingdom, Profile, Group, Leaderboard, Stats, Log, Inbox**.
 
 ### Earn
 
-The balance strip at the top shows your **Balance**, what's **Available** to spend, and what's **Pending** approval. The **Period** menu (all time, today, this week, this month) decides what the numbers on the Deeds count.
+The balance strip at the top shows your **Balance**, what's **Available** to spend, and what's **Pending** approval, with the **Exchange** button. The filter bar picks categories, kinds and, on the Tree, the period.
 
 | Tab | What it's for |
 | --- | --- |
-| **Tree** | Your Deeds as a tree by category. Press **+** on a Deed to claim it, and **−** to take back a claim that's still pending. Each node shows its level and its goal for the period. Filter by kind or category. |
-| **One-time** | Tasks you do once. Done ones move to the bottom. |
-| **Scheduled** | Deeds that repeat on set days, from a week back to two weeks ahead. Claim the days you did them; missed days stay marked. |
-| **Backlog** | Ideas for later, in *Someday* and *Next* columns. Cards in *Next* can be claimed. |
-| **Inbox** | Questions from the admin about a claim. Answer and send. |
+| **Backlog** | Ideas for later, sorted by *Important* and *Urgent*. Type a name into a column to add one. |
+| **Plan** | What you mean to do: one-time deeds, deeds due today, this week, this month or this year, and repeating deeds by how often they repeat. **Done** claims a deed; you can also hide it for yourself or skip it once. |
+| **Done** | Finished and hidden deeds. **Show again** brings one back. |
+| **Tree** | Every deed as a tree by category. Click a deed to claim it, right-click to take a claim back. Each node shows its level and what it has earned in the period. |
 
-Some Deeds only appear after their **prerequisite** is done, and some are assigned to one person only.
+Drag a card to move it between lists. **Random deed** picks a deed for you and shows it. Doing it pays the group's random-deed bonus on top. **New deed** makes your own deed (see *Making your own*).
+
+Some deeds are assigned to one person only. A deed with a **limit** disappears once it has been done that many times.
 
 ### Spend
 
 | Tab | What it's for |
 | --- | --- |
 | **Catalog** | Rewards by category. **+** puts one in the cart. A locked reward shows which achievement level it needs. |
-| **Cart** | The total against what's available. **Place order** sends it to the admin. |
+| **Cart** | The total against what's available. **Place order** sends it. |
 | **Orders** | Placed orders waiting for approval, then approved ones waiting for delivery. You can **Withdraw** an order until it's approved. |
 | **Recent** | Delivered rewards. |
-| **Ideas** | Propose a reward that isn't in the catalog yet, with a price you think is fair. |
 
-Placed orders are **reserved**: Available = Balance − reserved orders. You can't order more than is available.
+Placed orders and waiting exchanges are **reserved**: Available = Balance − reserved coins. You can't order more than is available. If you have the value but in the wrong coins, the cart tells you to exchange some.
+
+### Making your own
+
+Anyone can make deeds, rewards and achievements: **New deed** on Earn, **New reward** on Spend, **New achievement** on Profile. A new item is a private **draft** until you press **Save & publish**.
+
+| You publish | What happens |
+| --- | --- |
+| **A deed** | It goes live for everyone at once, marked **Paid by its author**. You pay its price to whoever does it. Its **limit** caps how many completions you pay for; after that it disappears. |
+| **A reward** | It goes live for everyone at once. Orders come to your Inbox, and the coins come to you when you **Deliver**. |
+| **An achievement** | It waits for the admin's approval. |
+| **A change to a group item** | Your edited copy waits for the admin's approval. Until then you see your version. |
+
+You set the price of your own deeds and rewards. You can't claim pay for your own deed or buy your own reward. **Withdraw** takes a published item back to a draft.
+
+If the admin approves one of your deeds, the **bank** pays for it from then on, and its claims go to the admin instead of you.
+
+### Inbox
+
+Everything that waits for you:
+
+- **Done, you pay:** someone did your deed. **Pay** sends them its price, or **Reject**. Pay is greyed out if you don't have the coins.
+- **Order for your reward:** **Deliver** once you've given it, which takes the buyer's coins and gives them to you, or **Reject**.
+
+The coins move once the admin's app settles the payment, usually within seconds when the admin is online.
+
+### Kingdom
+
+A 32 × 32 map that you share with the other players. Pick a free square for your **home**, or let chance decide.
+
+- At each **dawn**, every coin you earned the day before becomes a **soldier** of that coin, and every coin taken back is lost.
+- Mark targets on the map and **March**, or **Hold** to defend at double strength. Armies move once an hour.
+- A fight is a chance roll weighted by the two sides' strength.
+- Three soldiers of one coin fuse into one of the next coin.
+- If an enemy holds your home, you get no new soldiers until you win it back. If you also lose your whole army, pick a new home and start again.
+- **Kingdoms** beside the map ranks everyone by territory.
 
 ### Profile
 
-- **Avatar:** draw one on the pad (brush, eraser, colors, size, undo, redo, clear), or upload a picture. Either one becomes your avatar.
-- **Display name:** shown instead of your member name.
+- **Avatar:** draw one on the pad, or upload a picture.
+- **Display name, warrior symbol and kingdom color.**
 - **Your numbers:** balance, lifetime earned, best streak, and how many achievements you've reached.
+- **Jar of completion:** every deed you get paid for drops a coin in it.
 - **Achievements:** every badge with its level and the progress to the next one.
-- **Overdue loans:** shown in red at the top if you owe someone past the due date.
+- **Overdue loans:** shown at the top if you owe someone past the due date.
 
 ### Group
 
@@ -102,9 +150,9 @@ Everyone's cards with their balances. **Click a member** to make them an offer:
 
 | Offer | What happens |
 | --- | --- |
-| **Gift** | Bills go to them once they accept |
+| **Gift** | Coins go to them once they accept |
 | **Trade** | The same as a gift, for a favor or an item; say what for in the note |
-| **Loan** | Bills go to them now with a **due date**. They repay from **Loans to repay**; you accept the repayment. |
+| **Loan** | Coins go to them now with a **due date**. They repay from **Loans to repay**; you accept the repayment. |
 | **Bet** | You stake an amount. When they accept, they stake the same amount back to you, and you accept that. The admin then names the winner, and the loser's stake goes to the winner. |
 
 Below the cards:
@@ -112,49 +160,56 @@ Below the cards:
 - **Loans to repay:** Repay.
 - **Your open offers:** waiting for an answer.
 
-The Bills move once the admin's app settles the offer, usually within seconds when the admin is online.
+The coins move once the admin's app settles the offer.
 
 ### Leaderboard, Stats, Log
 
 - **Leaderboard:** players ranked by **lifetime earned**, for all time, this month or this week. Spending and transfers don't lower it.
-- **Stats:** your earnings per day, earnings by category, a calendar of approved claims, and your current and best streaks.
-- **Log:** every ledger line, filterable by member and type (earn, spend, bonus, transfer, adjustment).
+- **Stats:** earnings per day, earnings by category, deeds completed per day, and current and best streaks.
+- **Log:** every ledger line, filterable by member and type (earn, spend, bonus, transfer, adjustment, exchange, game).
 
 ---
 
 ## Part 3: The admin
 
-The admin's pages are **Admin, Group, Leaderboard, Stats, Log, Profile**. Admin has these tabs:
+The admin's pages are **Group, Leaderboard, Stats, Log, Profile, Inbox**.
 
-| Tab | What you do there |
+### Inbox
+
+| Entry | What you do |
 | --- | --- |
-| **Review** | Pending claims: **Approve** (Bills are paid), **Question** (ask the player something; it shows in their Inbox) or **Reject**. Questioned claims wait in their own list. |
-| **Orders** | Approve or reject placed orders, then **Deliver** the approved ones once the reward is given. Delivering takes the Bills. |
-| **Catalog** | Earn and Spend trees. Add and edit categories, Deeds and Rewards, and drag rows to reorder or move them. Archive what you no longer want offered. |
-| **Backlog** | Drag Deeds between *Someday* and *Next*. Drop one on *Promote* to turn it into a one-time task or a habit. |
-| **Ideas** | Players' reward ideas. Drag one to *Priced* to add it to the catalog with a price, or to *Declined*. |
-| **Achievements** | Automatic ones are earned by rules. Grant the manual ones (Hero, Work Well Done, …) to a player, one level at a time. |
+| **Done** | A claim on a group deed. **Pay** (the bank pays it) or **Reject**. A random-deed bonus shows as a badge. |
+| **Order** | An order for a group reward. **Approve**, then **Deliver** once it's given, or **Reject**. |
+| **New or edited deed, reward or achievement** | Something a player published. Set the price and **Approve**, or **Decline**. Approving a player's live deed makes the bank pay for it, including claims already waiting. |
+
+Players' own rewards never reach you: their authors deliver them.
+
+### Tools (⋮ on the Inbox)
+
+| Tool | What you do there |
+| --- | --- |
+| **Achievements and grants** | Automatic achievements are earned by rules. Grant the manual ones to a player, one level at a time. |
+| **Catalog** | Earn and Spend trees. Add and edit categories, deeds and rewards, and drag rows to reorder or move them. Archive what you no longer want offered. |
 | **Members** | Add members, set roles, invite by email (shared groups). |
-| **Settings** | Group name, currency name, exchange rate and money name (the Spend page shows an approximate real-money value), level scale, admin PIN. |
+| **Settings** | Group name, currency name, exchange rate and money name (the Spend page shows an approximate real-money value), level scale, admin PIN, and the random-deed bonus. |
 
-### Writing a good Deed
-
-| Field | Meaning |
-| --- | --- |
-| Kind | **Habit** (repeats, builds streaks), **One-time**, **Scheduled** (repeats on set days, needs a recurrence), **Backlog** (for later) |
-| Value | Bills per completion |
-| Goal and goal period | For example 3 times a week; shown as a target on the node |
-| Prerequisite | Hidden until that other Deed is done once |
-| Assignee | Only this member sees it |
-| Recurrence | For scheduled Deeds: every day, week or month, on which days, from when |
-
-### A Reward
+### Writing a good deed
 
 | Field | Meaning |
 | --- | --- |
-| Cost | Price in Bills |
+| Repeat | **Never** for a one-time deed, or daily, weekly, monthly, yearly |
+| Due by | Makes a one-time deed a planned one, shown under its due period |
+| Goal | A target for the period, shown on the node |
+| Limit | How many completions it pays for in all; then it disappears |
+| Coin | What one completion pays |
+
+### A reward
+
+| Field | Meaning |
+| --- | --- |
+| Cost and coin | The price |
 | Required achievement and level | Locked until the player reaches that achievement level |
-| One-off | A label for one-time rewards (not enforced yet) |
+| Limit | How many can be sold; then it's sold out |
 
 ### Judging bets
 
@@ -164,19 +219,21 @@ When both players have staked, the bet appears on the **Group** page under **Bet
 
 The admin's app writes these by itself, so open the app now and then in a shared group:
 
-- **Streak bonuses:** when a habit's best streak reaches 3, 5, 8, 13, 21… days, the player gets the Deed's value × the bonus level.
+- **Streak bonuses:** when a habit's best streak reaches 3, 5, 8, 13, 21… days, the player gets coins of the deed's kind, as many as the bonus level.
 - **Achievement bonuses:** each new level of an automatic achievement pays its bonus.
 - **Transfers:** accepted gifts, trades, loans, repayments and judged bets.
+- **Player payments:** what players pay for their own deeds and get for their own rewards.
+- **Exchanges:** coins players swap in their wallets.
 
 ---
 
 ## How the rules work
 
 - **Streaks forgive short gaps.** The number of days you may miss in a row equals the number of digits in your streak: 1 day while it's under 10 days long, 2 days from 10, 3 days from 100. Missed days don't add to the length.
-- **Levels** on Deeds follow the group's level scale: Fibonacci (1, 2, 3, 5, 8, 13… approvals), doubling, or linear.
-- **Lifetime earned** counts only approved Deeds and bonuses. Spending, gifts and bets never change it.
+- **Levels** on deeds follow the group's level scale: Fibonacci (1, 2, 3, 5, 8, 13… approvals), doubling, or linear.
+- **Lifetime earned** counts only approved deeds and bonuses. Spending, gifts and bets never change it.
 - **Victor** counts bets won. **Trial Conqueror** counts Challenges plus bets won.
-- **Taking back a claim:** **−** removes your newest pending claim. If none is pending, it asks the admin to take back an approved one.
+- **Taking back a claim:** right-click removes your newest pending claim. If none is pending, it asks for an approved one to be taken back.
 
 ## Troubleshooting
 
@@ -185,5 +242,5 @@ The admin's app writes these by itself, so open the app now and then in a shared
 | "isn't a member of this group" | Sign in with the exact account the admin invited. |
 | Header shows **Signed out** or **Sync error** | Sign in again from the header button. Google sessions last about an hour. |
 | **Offline** | Changes wait while the app stays open and are sent once you're back online. Don't close the app until the header shows **Synced**. |
-| A bonus or transfer hasn't appeared | The admin's app writes them. Ask the admin to open the app. |
+| A bonus, transfer, payment or exchange hasn't appeared | The admin's app writes them. Ask the admin to open the app. |
 | No "Shared through Google Sheets" option | The app was built without a Google client id; see `setup.md` §4. |

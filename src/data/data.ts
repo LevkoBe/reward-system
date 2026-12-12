@@ -3,6 +3,7 @@ export {
   useRows,
   useRow,
   useTable,
+  useReadEveryTable,
   useDataStatus,
   NewRecordForm,
   RecordEditForm,
@@ -32,4 +33,6 @@ export type {
   Publication,
   HiddenDeed,
   Campaign,
+  SponsorReview,
+  Exchange,
 } from "./rows";

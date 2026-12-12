@@ -16,15 +16,13 @@ import {
   type Member,
   type Reward,
 } from "../data/data";
-import { isMentor, isPublic, nextOrder, ownershipFor } from "../derived/derived";
+import { isMentor, isPublic, nextOrder, ownershipFor, type ItemStatus } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import type { OwnedItemTable } from "../rules/rules";
 import { useCurrentMember } from "../session/session";
 import {
-  mentorDeedFields,
-  mentorRewardFields,
-  playerDeedFields,
-  playerRewardFields,
+  deedFields,
+  rewardFields,
   type CatalogItemTable,
 } from "./catalogFields";
 import { StatusTag } from "./StatusTag";
@@ -34,6 +32,10 @@ type Item = Deed | Reward;
 export type ItemEditorSubject =
   | { purpose: "edit"; item: Item }
   | { purpose: "create"; defaults?: Partial<Deed & Reward> };
+
+function isWithdrawable(status: ItemStatus): boolean {
+  return status === "awaiting" || status === "sponsored";
+}
 
 export function ItemActions({ table, item, onDone }: { table: OwnedItemTable; item: Deed | Reward | Achievement; onDone?: () => void }) {
   const { t } = useI18n();
@@ -49,7 +51,7 @@ export function ItemActions({ table, item, onDone }: { table: OwnedItemTable; it
     <Box flow="row" width="fill" className="inline-flex items-center gap-2">
       <StatusTag status={status} />
       <Box flow="row" width="fill" className="inline-flex justify-end gap-2">
-        {status === "awaiting" ? (
+        {isWithdrawable(status) ? (
           <Button variant="ghost" onClick={() => unpublish(item)}>
             <Icon icon={Undo2} />
             {t("item.withdraw")}
@@ -109,7 +111,7 @@ function EditorActionBar({ table, subject, member, intent, onDone }: ActionBarPr
         </Button>
       )}
       <Box flow="row" width="fill" className="inline-flex justify-end gap-2">
-        {editedItem && status === "awaiting" && (
+        {editedItem && isWithdrawable(status) && (
           <Button type="button" variant="ghost" onClick={closeAfter(() => unpublish(editedItem))}>
             <Icon icon={Undo2} />
             {t("item.withdraw")}
@@ -132,7 +134,7 @@ function EditorActionBar({ table, subject, member, intent, onDone }: ActionBarPr
 function useSaveThenPublish(table: CatalogItemTable, intent: RefObject<SaveIntent>, onDone: () => void) {
   const { publish, unpublish } = usePublicationCommands(table);
   return (row: Item) => {
-    if (row.stage === "published") unpublish(row);
+    if (!isPublic(row)) unpublish(row);
     if (intent.current === "publish" && !isPublic(row)) publish({ ...row, stage: "private" });
     onDone();
   };
@@ -142,28 +144,26 @@ const formParts = { submit: null, formId: itemFormId } as const;
 
 function DeedForm({ subject, member, onSaved }: ItemFormProps) {
   const deeds = useRows("deeds");
-  const fields = isMentor(member) ? mentorDeedFields : playerDeedFields;
   if (subject.purpose === "create") {
     const defaults = { repeat: "never", list: "plan", coin: "bronze", order: nextOrder(deeds), archived: false, ...ownershipFor(member), ...subject.defaults } as const;
-    return <NewRecordForm table="deeds" fields={fields} defaults={defaults} onSaved={onSaved} {...formParts} />;
+    return <NewRecordForm table="deeds" fields={deedFields} defaults={defaults} onSaved={onSaved} {...formParts} />;
   }
   const { item } = subject;
   if (isPublic(item) && !isMentor(member))
-    return <NewRecordForm table="deeds" fields={fields} defaults={draftOf(item, member.id)} onSaved={onSaved} {...formParts} />;
-  return <RecordEditForm table="deeds" id={item.id} fields={fields} onSaved={onSaved} {...formParts} />;
+    return <NewRecordForm table="deeds" fields={deedFields} defaults={draftOf(item, member.id)} onSaved={onSaved} {...formParts} />;
+  return <RecordEditForm table="deeds" id={item.id} fields={deedFields} onSaved={onSaved} {...formParts} />;
 }
 
 function RewardForm({ subject, member, onSaved }: ItemFormProps) {
   const rewards = useRows("rewards");
-  const fields = isMentor(member) ? mentorRewardFields : playerRewardFields;
   if (subject.purpose === "create") {
     const defaults = { cost: 0, coin: "bronze", order: nextOrder(rewards), archived: false, ...ownershipFor(member), ...subject.defaults } as const;
-    return <NewRecordForm table="rewards" fields={fields} defaults={defaults} onSaved={onSaved} {...formParts} />;
+    return <NewRecordForm table="rewards" fields={rewardFields} defaults={defaults} onSaved={onSaved} {...formParts} />;
   }
   const { item } = subject;
   if (isPublic(item) && !isMentor(member))
-    return <NewRecordForm table="rewards" fields={fields} defaults={draftOf(item, member.id)} onSaved={onSaved} {...formParts} />;
-  return <RecordEditForm table="rewards" id={item.id} fields={fields} onSaved={onSaved} {...formParts} />;
+    return <NewRecordForm table="rewards" fields={rewardFields} defaults={draftOf(item, member.id)} onSaved={onSaved} {...formParts} />;
+  return <RecordEditForm table="rewards" id={item.id} fields={rewardFields} onSaved={onSaved} {...formParts} />;
 }
 
 const formByTable = { deeds: DeedForm, rewards: RewardForm };

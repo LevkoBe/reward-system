@@ -1,6 +1,6 @@
 import { DynamicIcon, type IconName } from "lucide-react/dynamic";
-import { rowsInTreeOrder } from "@levkobe/c7one-dev/data";
 import type { Category } from "../data/data";
+import { categoriesOfSideInTreeOrder } from "../derived/derived";
 import type { CategoryColors } from "../look/look";
 import type { Side } from "../rules/rules";
 
@@ -9,10 +9,7 @@ export function categoryItemsOfSide(
   side: Side,
   colors: CategoryColors,
 ) {
-  const categoriesOfSide = categories.filter(
-    (category) => category.side === side,
-  );
-  return rowsInTreeOrder(categoriesOfSide, "parentId").map(
+  return categoriesOfSideInTreeOrder(categories, side).map(
     ({ row: category, depth }) => ({
       value: category.id,
       label: category.name,

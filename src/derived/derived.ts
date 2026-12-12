@@ -1,6 +1,8 @@
 export { EarnRecords, rollBonusKey, rollBonusOf } from "./EarnRecords";
 export type { RequestState, DeedMetrics } from "./EarnRecords";
 export { SpendRecords } from "./SpendRecords";
+export { ExchangeRecords, canExchange } from "./ExchangeRecords";
+export type { CoinExchange } from "./ExchangeRecords";
 export type { OrderState, RewardMetrics } from "./SpendRecords";
 export { balance, ledgerAmountOf, lifetimeEarned, purseOfEntries } from "./balance";
 export { Purse } from "./Purse";
@@ -14,7 +16,12 @@ export type { CatalogLeaf, CatalogBranch } from "./catalogEntries";
 export { leaderboard } from "./leaderboard";
 export type { Standing } from "./leaderboard";
 export { deedEvents } from "./deedEvents";
-export { categoryChain, isUnderAnyPickedCategory, isUnderCategory } from "./categoryChain";
+export {
+  categoriesOfSideInTreeOrder,
+  categoryChain,
+  isUnderAnyPickedCategory,
+  isUnderCategory,
+} from "./categoryChain";
 export {
   MemberAchievements,
   grantedLevelOf,
@@ -33,6 +40,8 @@ export { byOrder, nextOrder } from "./catalogOrder";
 export {
   Publications,
   isPublic,
+  isSponsored,
+  isEditableBy,
   isMentor,
   ownershipFor,
   privateOwnership,
@@ -57,8 +66,8 @@ export type {
   CompletedDay,
   DeedStreak,
 } from "./MemberStats";
-export { mentorInbox } from "./mentorInbox";
-export type { InboxEntry, InboxSources } from "./mentorInbox";
+export { inboxOf } from "./inbox";
+export type { InboxEntry, InboxSources } from "./inbox";
 export {
   replayKingdom,
   replayKingdomAsOf,
@@ -67,3 +76,5 @@ export {
   allSquares,
 } from "./kingdom/kingdom";
 export type { KingdomInputs, KingdomMap, Soldier, Territory } from "./kingdom/kingdom";
+export { owedSponsorPayments, isSponsorshipUsedUp } from "./sponsorship";
+export { earnRecordsOf, spendRecordsOf } from "./recordsOf";

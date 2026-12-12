@@ -11,6 +11,8 @@ import {
 import { useRows, type Reward } from "../data/data";
 import {
   catalogEntries,
+  isEditableBy,
+  isSponsorshipUsedUp,
   isUnderCategory,
   isUnlocked,
   rewardPriceOf,
@@ -65,7 +67,7 @@ export function RewardTree({
         ? {
             value: reward.id,
             label: reward.name,
-            title: isPurchasable(reward)
+            title: isPurchasable(reward, memberId)
               ? t("spend.cost", { amount: coins.price(rewardPriceOf(reward)) })
               : t("item.notForSale"),
           }
@@ -75,9 +77,16 @@ export function RewardTree({
             icon: Lock,
             disabled: true,
           };
-    const offered = rewards.filter((reward) => !reward.archived);
+    const offered = rewards.filter(
+      (reward) =>
+        !reward.archived &&
+        !isSponsorshipUsedUp(reward, memberId, {
+          hasRoom: () => records.hasRoomFor(reward, memberId),
+          hasRequested: () => records.hasOrdered(reward, memberId),
+        }),
+    );
     return catalogEntries(categories, "spend", offered, leafOf);
-  }, [categories, rewards, achievements, levelOfAchievement, coins, t]);
+  }, [categories, rewards, achievements, levelOfAchievement, coins, t, records, memberId]);
 
   const nodeShade = useNodeShade(rewardById);
 
@@ -115,7 +124,9 @@ export function RewardTree({
       }}
       nodeMenu={(item) => {
         const reward = "items" in item ? undefined : rewardById.get(item.value);
-        return reward ? [{ label: t("item.edit.rewards"), onSelect: () => onOpen(reward) }] : [];
+        return reward && isEditableBy(reward, memberId)
+          ? [{ label: t("item.edit.rewards"), onSelect: () => onOpen(reward) }]
+          : [];
       }}
       storageKey="reward-system:tree:rewards"
       slots={titledTreeNodes}

@@ -9,12 +9,13 @@ import {
 } from "@levkobe/c7one-dev/graph";
 import { useEarnCommands, useMemberAchievements, usePublications } from "../commands/commands";
 import { useRows, type Deed } from "../data/data";
-import { catalogEntries, isUnderAnyPickedCategory, kindOf, targetIdOf } from "../derived/derived";
+import { catalogEntries, isEditableBy, isUnderAnyPickedCategory, kindOf, targetIdOf } from "../derived/derived";
 import type { DeedKind, EarnMode } from "../rules/rules";
 import { useI18n } from "../i18n/i18n";
 import { achievementBadgeOf } from "./achievementBadge";
 import { deedRimMarkers, type DeedLeaf } from "./deedRimMarkers";
 import { TitledCircle, TitledRow } from "./titledTreeNodes";
+import { TreeCoinAmount } from "./TreeCoinAmount";
 import { useNodeShade } from "../look/look";
 import { useMemberEarnings } from "./useMemberEarnings";
 
@@ -30,6 +31,7 @@ interface DeedTreeProps {
 const deedTreeNodes: Partial<TreeViewSlots<DeedLeaf>> = {
   circle: TitledCircle,
   row: TitledRow,
+  amount: TreeCoinAmount,
 };
 
 function progressToGoal({ value, goal }: TreeMetrics): number {
@@ -126,7 +128,9 @@ export function DeedTree({
       }}
       nodeMenu={(item) => {
         const deed = "items" in item ? undefined : deedById.get(item.value);
-        return deed && onOpen ? [{ label: t("item.edit.deeds"), onSelect: () => onOpen(deed) }] : [];
+        return deed && onOpen && isEditableBy(deed, memberId)
+          ? [{ label: t("item.edit.deeds"), onSelect: () => onOpen(deed) }]
+          : [];
       }}
       storageKey={`reward-system:tree:${layout}:${memberId}`}
       slots={deedTreeNodes}
