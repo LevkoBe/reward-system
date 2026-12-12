@@ -41,5 +41,7 @@ export function useGroups() {
     },
     rememberMember: (groupId: string, memberId: string) =>
       groupTable.update(groupId, { currentMemberId: memberId }),
+    rememberKingdomSeen: (groupId: string, seenAt: string) =>
+      groupTable.update(groupId, { kingdomSeenAt: seenAt }),
   };
 }

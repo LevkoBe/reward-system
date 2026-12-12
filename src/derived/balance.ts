@@ -7,6 +7,10 @@ const lifetimeTypes: ReadonlySet<LedgerEntry["type"]> = new Set([
   "bonus",
 ]);
 
+export function isLifetimeEntry(entry: LedgerEntry): boolean {
+  return lifetimeTypes.has(entry.type);
+}
+
 type LedgerAmount = Pick<LedgerEntry, "amount" | "coin">;
 
 export function ledgerAmountOf({ count, coin }: Price): LedgerAmount {
@@ -30,7 +34,7 @@ export function lifetimeEntries(
   ledger: readonly LedgerEntry[],
 ): LedgerEntry[] {
   return ledger.filter(
-    (entry) => entry.memberId === memberId && lifetimeTypes.has(entry.type),
+    (entry) => entry.memberId === memberId && isLifetimeEntry(entry),
   );
 }
 

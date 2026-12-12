@@ -14,8 +14,10 @@ export function groupedBy<Row>(
   const rowsByKey = new Map<string, Row[]>();
   for (const row of rows) {
     const key = keyOf(row);
-    if (key !== undefined)
-      rowsByKey.set(key, [...(rowsByKey.get(key) ?? []), row]);
+    if (key === undefined) continue;
+    const group = rowsByKey.get(key);
+    if (group) group.push(row);
+    else rowsByKey.set(key, [row]);
   }
   return rowsByKey;
 }

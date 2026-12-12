@@ -59,3 +59,13 @@ export type {
 } from "./MemberStats";
 export { mentorInbox } from "./mentorInbox";
 export type { InboxEntry, InboxSources } from "./mentorInbox";
+export {
+  replayKingdom,
+  replayKingdomAsOf,
+  msUntilNextTick,
+  upcomingSoldierChangeOf,
+  dayIndexOf,
+  terrainOf,
+  allSquares,
+} from "./kingdom/kingdom";
+export type { KingdomInputs, KingdomMap, Soldier, Territory } from "./kingdom/kingdom";

@@ -23,3 +23,4 @@ export type Offer = RowIn<"offers">;
 export type Acceptance = RowIn<"acceptances">;
 export type Publication = RowIn<"publications">;
 export type HiddenDeed = RowIn<"hiddenDeeds">;
+export type Campaign = RowIn<"campaigns">;

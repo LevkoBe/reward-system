@@ -1,9 +1,9 @@
 import { createElement } from "react";
-import { AppShell, Box, Pages, Spinner, Unit } from "@levkobe/c7one-dev";
+import { AppShell, Pages, Unit } from "@levkobe/c7one-dev";
 import { useIdeaConversion, useSettle } from "./commands/commands";
 import type { Member } from "./data/data";
 import { useI18n } from "./i18n/i18n";
-import { pageByValue, pageValuesByRole } from "./pages/pages";
+import { Loading, pageByValue, pageValuesByRole } from "./pages/pages";
 import {
   GroupHeaderActions,
   GroupSession,
@@ -13,13 +13,6 @@ import {
   useIsAdminDevice,
 } from "./session/session";
 
-function Loading() {
-  return (
-    <Box width="fill" height="fill" className="c7-center">
-      <Spinner size="lg" />
-    </Box>
-  );
-}
 
 function ignoreUnknownRoute() {}
 

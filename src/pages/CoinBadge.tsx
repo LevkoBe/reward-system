@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Box, Unit } from "@levkobe/c7one-dev";
 import type { Purse } from "../derived/derived";
 import type { CoinKind, Price } from "../rules/rules";
@@ -25,17 +26,23 @@ export function coinBackgroundOf(coin: CoinKind): string {
   return `${coinFaceLayer}, ${body}`;
 }
 
-export function CoinDot({ coin }: { coin: CoinKind }) {
+export function ColorDot({ background, children }: { background: string; children?: ReactNode }) {
   return (
     <Unit
       as="span"
       aria-hidden="true"
       width="16px"
       height="16px"
-      style={{ background: coinBackgroundOf(coin) }}
-      className="inline-block shrink-0 rounded-full ring-1 ring-black/20"
-    />
+      style={{ background }}
+      className="inline-grid shrink-0 place-items-center rounded-full text-[10px] font-bold text-fg ring-1 ring-black/20"
+    >
+      {children}
+    </Unit>
   );
+}
+
+export function CoinDot({ coin }: { coin: CoinKind }) {
+  return <ColorDot background={coinBackgroundOf(coin)} />;
 }
 
 export function CoinBadge({ price }: { price: Price }) {

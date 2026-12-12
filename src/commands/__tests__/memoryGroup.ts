@@ -1,4 +1,4 @@
-import type { Acceptance, Claim, Deed, LedgerEntry, Offer, Order, Publication, Review, Reward, Roll } from "../../data/data";
+import type { Acceptance, Campaign, Claim, Deed, LedgerEntry, Offer, Order, Publication, Review, Reward, Roll } from "../../data/data";
 import {
   claimsOnPublicDeeds,
   EarnRecords,
@@ -7,7 +7,7 @@ import {
   rewardPriceOf,
   SpendRecords,
 } from "../../derived/derived";
-import type { EarnTables, OfferTables, SpendTables } from "../commands";
+import type { EarnTables, KingdomTables, OfferTables, SpendTables } from "../commands";
 
 let nextId = 0;
 let clock = Date.parse("2026-01-01T00:00:00Z");
@@ -74,6 +74,7 @@ export function memoryGroup(rewards: readonly Reward[] = []) {
   const acceptances: Acceptance[] = [];
   const publications: Publication[] = [];
   const rolls: Roll[] = [];
+  const campaigns: Campaign[] = [];
   const tables = {
     claims: memoryTable(claims),
     orders: memoryTable(orders),
@@ -83,7 +84,8 @@ export function memoryGroup(rewards: readonly Reward[] = []) {
     acceptances: memoryTable(acceptances),
     publications: memoryTable(publications),
     rolls: memoryTable(rolls),
-  } as unknown as EarnTables & SpendTables & OfferTables;
+    campaigns: memoryTable(campaigns),
+  } as unknown as EarnTables & SpendTables & OfferTables & KingdomTables;
   const priceOf = (rewardId: string) => {
     const reward = rewards.find((candidate) => candidate.id === rewardId);
     return reward ? rewardPriceOf(reward) : { count: 0, coin: "bronze" as const };
@@ -98,6 +100,7 @@ export function memoryGroup(rewards: readonly Reward[] = []) {
     offers,
     publications,
     rolls,
+    campaigns,
     records: () =>
       new EarnRecords(
         claimsOnPublicDeeds(claims, new Publications(publications)),

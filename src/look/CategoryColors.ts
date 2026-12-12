@@ -1,21 +1,14 @@
 import type { Category } from "../data/data";
 import { categoryChain } from "../derived/derived";
+import { goldenAngleColor } from "./goldenAngleColor";
 import { shadedBackground } from "./shadedBackground";
-
-const goldenAngleDegrees = 137.508;
-const firstHueDegrees = 20;
-
-function automaticColor(position: number): string {
-  const hue = (firstHueDegrees + position * goldenAngleDegrees) % 360;
-  return `oklch(0.7 0.15 ${hue.toFixed(1)})`;
-}
 
 function automaticColorByTopCategory(categories: readonly Category[]): Map<string, string> {
   const topLevelCategories = categories
     .filter((category) => category.parentId === undefined)
     .sort((a, b) => a.order - b.order);
   return new Map(
-    topLevelCategories.map((category, position) => [category.id, automaticColor(position)]),
+    topLevelCategories.map((category, position) => [category.id, goldenAngleColor(position)]),
   );
 }
 

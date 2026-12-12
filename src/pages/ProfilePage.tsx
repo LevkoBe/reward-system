@@ -10,7 +10,7 @@ import { CompletionJar } from "./CompletionJar";
 import { OverdueLoans } from "./OverdueLoans";
 import { ProfileStatsStrip } from "./ProfileStatsStrip";
 
-const profileFields = ["displayName", "avatar"] as const;
+const profileFields = ["displayName", "avatar", "symbol", "color"] as const;
 
 function AvatarEditor({ profile }: { profile: Profile }) {
   const { t } = useI18n();

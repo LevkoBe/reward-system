@@ -8,8 +8,12 @@ export interface Price {
 
 const coinRatio = 3;
 
+export function coinRankOf(coin: CoinKind): number {
+  return coinKinds.indexOf(coin);
+}
+
 export function copperValueOf(coin: CoinKind): number {
-  return coinRatio ** coinKinds.indexOf(coin);
+  return coinRatio ** coinRankOf(coin);
 }
 
 export function copperValueOfPrice({ count, coin }: Price): number {
@@ -25,6 +29,6 @@ export function exchangeYield(from: CoinKind, to: CoinKind, giveCount: number): 
 export function nearestCoinOf(bronzeAmount: number): CoinKind {
   if (bronzeAmount <= 0) return "bronze";
   const stepsFromBronze = Math.round(Math.log(bronzeAmount) / Math.log(coinRatio));
-  const index = coinKinds.indexOf("bronze") + stepsFromBronze;
+  const index = coinRankOf("bronze") + stepsFromBronze;
   return coinKinds[Math.min(coinKinds.length - 1, Math.max(0, index))];
 }

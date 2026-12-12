@@ -18,6 +18,7 @@ const deviceSchema = defineSchema({
       sheetId: field.text().optional(),
       openedAt: field.datetime(),
       currentMemberId: field.text().optional(),
+      kingdomSeenAt: field.datetime().optional(),
     },
     { labelField: "name" },
   ),

@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
 import { EarnPage } from "./EarnPage";
 import { GroupPage } from "./GroupPage";
+import { KingdomPage } from "./KingdomPage";
 import { LeaderboardPage } from "./LeaderboardPage";
 import { LogPage } from "./LogPage";
 import { MentorPage } from "./MentorPage";
@@ -12,6 +13,7 @@ import { StatsPage } from "./StatsPage";
 export const pageByValue: Record<PageValue, ComponentType> = {
   earn: EarnPage,
   spend: SpendPage,
+  kingdom: KingdomPage,
   mentor: MentorPage,
   profile: ProfilePage,
   group: GroupPage,
@@ -22,3 +24,4 @@ export const pageByValue: Record<PageValue, ComponentType> = {
 
 export { pageValuesByRole } from "./pageValues";
 export type { PageValue } from "./pageValues";
+export { Loading } from "./Loading";

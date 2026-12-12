@@ -9,6 +9,7 @@ export {
   RecordTable,
 } from "./groupData";
 export { GroupDataProvider } from "./GroupDataProvider";
+export { useHasLoadedOnce } from "./useHasLoadedOnce";
 export type {
   TableName,
   RowIn,
@@ -30,4 +31,5 @@ export type {
   Acceptance,
   Publication,
   HiddenDeed,
+  Campaign,
 } from "./rows";

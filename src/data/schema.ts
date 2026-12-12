@@ -2,6 +2,7 @@ import { defineSchema, field, table, type Row } from "@levkobe/c7one-dev/data";
 import { dueOnFor } from "../derived/duePeriods";
 import {
   claimCauses,
+  campaignKinds,
   coinKinds,
   nearestCoinOf,
   deedLists,
@@ -153,6 +154,8 @@ export const schema = defineSchema({
       memberId: field.ref("members"),
       displayName: field.text().optional(),
       avatar: field.image().optional(),
+      symbol: field.text().optional(),
+      color: field.color().optional(),
     },
     { ownedBy: "memberId" },
   ),
@@ -304,6 +307,15 @@ export const schema = defineSchema({
       at: field.datetime(),
     },
     { appendOnly: true },
+  ),
+  campaigns: table(
+    {
+      memberId: field.ref("members"),
+      kind: field.choice(campaignKinds),
+      squares: field.json<number[]>(),
+      at: field.datetime(),
+    },
+    { ownedBy: "memberId" },
   ),
   ledger: table(
     {

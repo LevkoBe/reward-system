@@ -1,8 +1,19 @@
 import type { PeriodOptions } from "@levkobe/c7one-dev/progression";
 import type { Price } from "./coins";
 
-export { coinKinds, copperValueOf, copperValueOfPrice, exchangeYield, nearestCoinOf } from "./coins";
+export { coinKinds, coinRankOf, copperValueOf, copperValueOfPrice, exchangeYield, nearestCoinOf } from "./coins";
 export type { CoinKind, Price } from "./coins";
+export {
+  campaignKinds,
+  mapColumns,
+  mapRows,
+  tickMs,
+  dayMs,
+  defaultWarriorSymbol,
+  defendingMultiplier,
+  soldiersPerFusion,
+} from "./kingdom";
+export type { TerrainKind, CampaignKind } from "./kingdom";
 
 export const roles = ["admin", "player", "npc"] as const;
 export type Role = (typeof roles)[number];
@@ -57,6 +68,7 @@ export const entryTypes = [
   "transfer",
   "adjustment",
   "exchange",
+  "game",
 ] as const;
 export const verdicts = ["questioned", "rejected", "approved"] as const;
 
