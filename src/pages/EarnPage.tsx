@@ -4,7 +4,7 @@ import { DragArea } from "@levkobe/c7one-dev/dnd";
 import type { Deed } from "../data/data";
 import { isEditableBy } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
-import { deedKinds, earnModes, type BacklogQuadrant, type DeedKind, type EarnMode } from "../rules/rules";
+import { deedKinds, deedSorts, earnModes, type BacklogQuadrant, type DeedKind, type DeedSort, type EarnMode } from "../rules/rules";
 import { useCurrentMember } from "../session/session";
 import { BalanceStrip } from "./BalanceStrip";
 import { useCategoryEditor } from "./CategoryEditorDialog";
@@ -56,10 +56,27 @@ function KindMultiSelect({
   );
 }
 
-function EarnFilters({ isTreeShown, mode, onModeChange, categoryIds, onCategoriesChange, kinds, onKindsChange }: {
+function SortSelect({ sort, onSortChange, disabled }: { sort: DeedSort; onSortChange: (sort: DeedSort) => void; disabled: boolean }) {
+  const { t } = useI18n();
+  const sortItems = deedSorts.map((value) => ({ value, label: t(`earn.sort.${value}`) }));
+  return (
+    <Select
+      aria-label={t("earn.sort")}
+      items={sortItems}
+      value={sort}
+      onSelect={(value) => onSortChange(value as DeedSort)}
+      disabled={disabled}
+      width="40-"
+    />
+  );
+}
+
+function EarnFilters({ isTreeShown, mode, onModeChange, sort, onSortChange, categoryIds, onCategoriesChange, kinds, onKindsChange }: {
   isTreeShown: boolean;
   mode: EarnMode;
   onModeChange: (mode: EarnMode) => void;
+  sort: DeedSort;
+  onSortChange: (sort: DeedSort) => void;
   categoryIds: readonly string[];
   onCategoriesChange: (categoryIds: string[]) => void;
   kinds: readonly DeedKind[];
@@ -77,6 +94,7 @@ function EarnFilters({ isTreeShown, mode, onModeChange, categoryIds, onCategorie
         disabled={!isTreeShown}
         width="40-"
       />
+      <SortSelect sort={sort} onSortChange={onSortChange} disabled={isTreeShown} />
       <CategoryMultiSelect side="earn" values={categoryIds} onValuesChange={onCategoriesChange} />
       <KindMultiSelect kinds={kinds} onKindsChange={onKindsChange} disabled={!isTreeShown} />
     </>
@@ -86,14 +104,15 @@ function EarnFilters({ isTreeShown, mode, onModeChange, categoryIds, onCategorie
 function MemberEarnPage({ memberId }: { memberId: string }) {
   const { t } = useI18n();
   const [mode, setMode] = useState<EarnMode>("all");
+  const [sort, setSort] = useState<DeedSort>("manual");
   const [categoryIds, setCategoryIds] = useState<string[]>([]);
   const [kinds, setKinds] = useState<DeedKind[]>([]);
   const [tab, setTab] = useState("backlog");
   const [editorSubject, setEditorSubject] = useState<ItemEditorSubject>();
   const { editCategory, newCategoryButton, categoryEditorDialog } = useCategoryEditor("earn");
   const openDeed = (deed: Deed) => isEditableBy(deed, memberId) && setEditorSubject({ purpose: "edit", item: deed });
-  const cards = useDeedCards(memberId, categoryIds);
-  const boardProps = { memberId, cards, onOpen: openDeed };
+  const cards = useDeedCards(memberId, categoryIds, sort);
+  const boardProps = { memberId, cards, sort, onOpen: openDeed };
   const { createBacklogDeed } = usePlanCommands(memberId);
   const backlogColumns = useBacklogColumns();
   const planColumns = usePlanColumns();
@@ -115,6 +134,8 @@ function MemberEarnPage({ memberId }: { memberId: string }) {
           isTreeShown={tab === treeTab}
           mode={mode}
           onModeChange={setMode}
+          sort={sort}
+          onSortChange={setSort}
           categoryIds={categoryIds}
           onCategoriesChange={setCategoryIds}
           kinds={kinds}

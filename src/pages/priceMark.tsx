@@ -8,9 +8,7 @@ import { CoinDot } from "./CoinBadge";
 import { toneByStatus } from "./StatusTag";
 import { useCoins } from "./useCoins";
 
-type PricedStatus = "public" | "sponsored";
-
-const iconByStatus: Record<Exclude<ItemStatus, PricedStatus>, LucideIcon> = {
+const iconByStatus: Partial<Record<ItemStatus, LucideIcon>> = {
   draft: PencilLine,
   awaiting: Hourglass,
   declined: CircleX,
@@ -22,17 +20,22 @@ export interface PriceMark {
   mark: ReactNode;
 }
 
-export function usePriceMark(price: Price, status: ItemStatus): PriceMark {
+export function usePriceMark(price: Price, status: ItemStatus): PriceMark | undefined {
   const { t } = useI18n();
   const coins = useCoins();
-  const priceText = coins.price(price);
-  if (status === "public") return { label: priceText, tone: "neutral", mark: <CoinDot coin={price.coin} /> };
-  if (status === "sponsored") {
-    return { label: `${priceText} · ${t("item.status.sponsored")}`, tone: toneByStatus.sponsored, mark: <CoinDot coin={price.coin} /> };
-  }
+  const hasPrice = price.count > 0;
+  const statusIcon = iconByStatus[status];
+  if (!hasPrice && !statusIcon) return undefined;
+  const statusLabel = status === "public" ? undefined : t(`item.status.${status}`);
+  const labelParts = [hasPrice ? coins.price(price) : undefined, statusLabel];
   return {
-    label: t(`item.status.${status}`),
-    tone: toneByStatus[status],
-    mark: <Icon icon={iconByStatus[status]} className="size-4" />,
+    label: labelParts.filter(Boolean).join(" · "),
+    tone: status === "public" ? "neutral" : toneByStatus[status],
+    mark: (
+      <>
+        {hasPrice && <CoinDot coin={price.coin} />}
+        {statusIcon && <Icon icon={statusIcon} className="size-4" />}
+      </>
+    ),
   };
 }

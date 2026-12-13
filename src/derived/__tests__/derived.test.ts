@@ -4,6 +4,8 @@ import { claim, review } from "../../commands/commands";
 import { deedRow, memoryGroup, nextTime } from "../../commands/__tests__/memoryGroup";
 import {
   catalogEntries,
+  deedCoinOf,
+  deedPriceOf,
   categoryIdOf,
   pickedCategoryFilter,
   uncategorizedId,
@@ -127,5 +129,17 @@ describe("deedMetrics dated by completion", () => {
     const records = group.records();
     expect(records.deedMetrics(dishes, ann, "week", thisWeek).done).toBe(0);
     expect(records.deedMetrics(dishes, ann, "week", lastWeek).done).toBe(1);
+  });
+});
+
+describe("deed prices", () => {
+  it("pays one coin of the deed's kind, or nothing for a deed nobody pays for", () => {
+    expect(deedPriceOf({ coin: "gold" })).toEqual({ count: 1, coin: "gold" });
+    expect(deedPriceOf({ coin: "none" }).count).toBe(0);
+  });
+
+  it("turns a price back into the deed's coin choice", () => {
+    expect(deedCoinOf(deedPriceOf({ coin: "silver" }))).toBe("silver");
+    expect(deedCoinOf(deedPriceOf({ coin: "none" }))).toBe("none");
   });
 });

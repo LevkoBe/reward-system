@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { balance } from "../../derived/derived";
-import { claim, justify, review, roll, skip } from "../commands";
+import { claim, justify, review, roll, skip, unskip } from "../commands";
 import { deedRow, memoryGroup, nextTime } from "./memoryGroup";
 
 const ann = "ann";
@@ -216,5 +216,39 @@ describe("roll — a random deed earns a bonus when it is done before the next r
     expect(group.rolls).toHaveLength(0);
     roll(group.tables, group.records(), ann, [deed], firstDeed, nextTime());
     expect(roll(group.tables, group.records(), ann, [deed], firstDeed, nextTime())).toBe(deed);
+  });
+});
+
+describe("unskip — takes back this period's skip only", () => {
+  const tuesday = new Date(2026, 11, 8, 10);
+  const wednesday = new Date(2026, 11, 9, 10);
+
+  it("removes a skip made this period", () => {
+    const group = memoryGroup();
+    const daily = deedRow({ repeat: "day" });
+    skip(group.tables, ann, daily, wednesday.toISOString());
+    unskip(group.tables, group.records(), ann, daily, wednesday);
+    expect(group.claims).toEqual([]);
+  });
+
+  it("keeps an earlier period's skip and every step claim", () => {
+    const group = memoryGroup();
+    const daily = deedRow({ repeat: "day" });
+    skip(group.tables, ann, daily, tuesday.toISOString());
+    claim(group.tables, group.records(), ann, daily, 1, wednesday.toISOString());
+    unskip(group.tables, group.records(), ann, daily, wednesday);
+    expect(group.claims.map((row) => row.cause)).toEqual(["skip", "step"]);
+  });
+});
+
+describe("a deed nobody pays for", () => {
+  it("is approved like any other deed and pays nothing", () => {
+    const group = memoryGroup();
+    const unpaid = deedRow({ coin: "none", repeat: "never" });
+    claim(group.tables, group.records(), ann, unpaid, 1, nextTime());
+    review(group.tables, group.claims[0], unpaid, "approved", { at: nextTime() });
+    expect(group.records().requestState(group.claims[0].id)).toBe("approved");
+    expect(group.records().deedMetrics(unpaid, ann).completions).toBe(1);
+    expect(balance(ann, group.ledger).isEmpty()).toBe(true);
   });
 });

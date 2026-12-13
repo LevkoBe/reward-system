@@ -35,7 +35,7 @@ import {
   useSponsorCommands,
 } from "../commands/commands";
 import { useRows, type Claim, type Deed, type Member } from "../data/data";
-import { deedPriceOf, inboxOf, isMentor, Purse, rewardPriceOf, rollBonusOf, type InboxEntry } from "../derived/derived";
+import { claimPriceOf, inboxOf, isMentor, Purse, rewardPriceOf, rollBonusOf, type InboxEntry } from "../derived/derived";
 import { useCurrentMember } from "../session/session";
 import type { Price } from "../rules/rules";
 import { useI18n } from "../i18n/i18n";
@@ -152,7 +152,7 @@ function ClaimRow({ entry }: RowProps<"claim">) {
     <RequestRow
       title={claimTitleOf(claim, deed)}
       description={useRequestDescription(t("inbox.kind.claim"), claim)}
-      price={{ ...deedPriceOf(deed), count: claim.sign }}
+      price={claimPriceOf(claim, deed)}
     >
       {bonus.count > 0 && (
         <Badge variant="accent" title={t("earn.rolled")}>
@@ -224,7 +224,7 @@ function canAfford(available: Purse, price: Price): boolean {
 function SponsoredClaimRow({ entry, context }: RowProps<"sponsoredClaim">) {
   const { t } = useI18n();
   const { claim, deed } = entry;
-  const price = { ...deedPriceOf(deed), count: claim.sign };
+  const price = claimPriceOf(claim, deed);
   return (
     <RequestRow title={claimTitleOf(claim, deed)} description={useRequestDescription(t("inbox.kind.sponsoredClaim"), claim)} price={price}>
       <SponsorActions

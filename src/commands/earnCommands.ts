@@ -1,6 +1,15 @@
 import type { Claim, Deed } from "../data/data";
-import { deedPriceOf, isPublic, ledgerAmountOf, rollBonusKey, rollBonusOf, targetIdOf, type EarnRecords } from "../derived/derived";
-import type { ClaimCause, Price } from "../rules/rules";
+import {
+  claimPriceOf,
+  currentPeriodStartOf,
+  isPublic,
+  ledgerAmountOf,
+  rollBonusKey,
+  rollBonusOf,
+  targetIdOf,
+  type EarnRecords,
+} from "../derived/derived";
+import { noCoins, type ClaimCause, type Price } from "../rules/rules";
 import { now, type WriterOf } from "./writers";
 
 export interface EarnTables {
@@ -12,8 +21,6 @@ export interface EarnTables {
 
 export type StepSign = 1 | -1;
 export type Verdict = "approved" | "questioned" | "rejected";
-
-export const noRollBonus: Price = { count: 0, coin: "bronze" };
 
 export interface ReviewDetails {
   note?: string;
@@ -63,6 +70,12 @@ export function skip(tables: EarnTables, memberId: string, deed: Deed, at = now(
   tables.claims.insert({ memberId, deedId: targetIdOf(deed), sign: -1, cause: "skip", at });
 }
 
+export function unskip(tables: EarnTables, records: EarnRecords, memberId: string, deed: Deed, today = new Date()): void {
+  if (deed.repeat === "never") return;
+  const periodStart = currentPeriodStartOf(deed.repeat, today);
+  for (const skipClaim of records.skipClaimsSince(memberId, targetIdOf(deed), periodStart)) tables.claims.remove(skipClaim.id);
+}
+
 export function justify(
   tables: EarnTables,
   questionedClaim: Claim,
@@ -76,7 +89,7 @@ export function review(
   reviewedClaim: Claim,
   deed: Deed,
   verdict: Verdict,
-  { note, at = now(), rollBonus = noRollBonus }: ReviewDetails = {},
+  { note, at = now(), rollBonus = noCoins }: ReviewDetails = {},
 ): void {
   if (verdict !== "approved") {
     tables.reviews.insert({ requestId: reviewedClaim.id, verdict, note, at });
@@ -86,7 +99,7 @@ export function review(
   tables.ledger.insert({
     memberId: reviewedClaim.memberId,
     type: "earn",
-    ...ledgerAmountOf({ ...deedPriceOf(deed), count: reviewedClaim.sign }),
+    ...ledgerAmountOf(claimPriceOf(reviewedClaim, deed)),
     requestId: reviewedClaim.id,
     note: deed.name,
     at,

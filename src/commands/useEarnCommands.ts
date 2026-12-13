@@ -5,6 +5,7 @@ import { useRollBonus } from "./useRollBonus";
 import {
   claim,
   skip,
+  unskip,
   justify,
   review,
   roll,
@@ -31,6 +32,7 @@ export function useEarnCommands() {
     claim: (memberId: string, deed: Deed, delta: StepSign, at?: string) =>
       claim(tables, records, memberId, deed, delta, at),
     skip: (memberId: string, deed: Deed) => skip(tables, memberId, deed),
+    unskip: (memberId: string, deed: Deed) => unskip(tables, records, memberId, deed),
     roll: (memberId: string, candidateDeeds: readonly Deed[]) =>
       roll(tables, records, memberId, candidateDeeds),
     justify: (questionedClaim: Claim, note: string) =>

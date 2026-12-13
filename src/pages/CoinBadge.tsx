@@ -47,6 +47,7 @@ export function CoinDot({ coin }: { coin: CoinKind }) {
 
 export function CoinBadge({ price, title }: { price: Price; title?: string }) {
   const coins = useCoins();
+  if (price.count === 0) return coins.price(price);
   return (
     <Box
       as="span"

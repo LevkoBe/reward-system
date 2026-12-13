@@ -6,7 +6,9 @@ import { dueOnFor, periodDueBy } from "./duePeriods";
 
 export type PlanColumn = "one-time" | `planned:${Period}` | `repeatable:${Period}`;
 export type PlacingColumn = BacklogQuadrant | PlanColumn;
-export type DeedColumn = PlacingColumn | "finished" | "hidden";
+const settledColumns = ["finished", "skipped", "hidden"] as const;
+type SettledColumn = (typeof settledColumns)[number];
+export type DeedColumn = PlacingColumn | SettledColumn;
 
 export type DeedCard = Deed & { column: DeedColumn; standing: DeedStanding };
 
@@ -16,8 +18,12 @@ function planColumnOf(deed: Deed, today: Date): PlanColumn {
   return "one-time";
 }
 
+export function isSettledColumn(column: string): column is SettledColumn {
+  return (settledColumns as readonly string[]).includes(column);
+}
+
 function columnOf(deed: Deed, standing: DeedStanding, today: Date): DeedColumn {
-  if (standing === "hidden" || standing === "finished") return standing;
+  if (isSettledColumn(standing)) return standing;
   if (isBacklogQuadrant(deed.list)) return deed.list;
   return planColumnOf(deed, today);
 }
@@ -37,13 +43,12 @@ function byColumnOrder(cards: readonly DeedCard[]): DeedCard[] {
 }
 
 export function deedCards(deeds: readonly Deed[], standingOfDeed: (deed: Deed) => DeedStanding, today: Date): DeedCard[] {
-  const cards = byColumnOrder(
+  return byColumnOrder(
     deeds.map((deed) => {
       const standing = standingOfDeed(deed);
       return { ...deed, standing, column: columnOf(deed, standing, today) };
     }),
   );
-  return [...cards.filter((card) => card.standing !== "skipped"), ...cards.filter((card) => card.standing === "skipped")];
 }
 
 type DeedPlacement = Pick<Deed, "list" | "repeat" | "dueOn">;
@@ -60,7 +65,7 @@ const oneTime: DeedPlacement = { list: "plan", repeat: "never", dueOn: undefined
 
 function placementByColumn(today: Date): Record<PlacingColumn, Partial<DeedPlacement>> {
   return Object.fromEntries([
-    ...backlogQuadrants.map((quadrant) => [quadrant, { list: quadrant }]),
+    ...backlogQuadrants.map((quadrant) => [quadrant, { list: quadrant, repeat: "never", dueOn: undefined }]),
     ["one-time", oneTime],
     ...periods.map((period) => [`planned:${period}`, planned(period, today)]),
     ...periods.map((period) => [`repeatable:${period}`, repeating(period)]),
@@ -72,7 +77,7 @@ export function placementFor(column: PlacingColumn, today: Date): Partial<DeedPl
 }
 
 export function isPlacingColumn(column: DeedColumn): column is PlacingColumn {
-  return column !== "finished" && column !== "hidden";
+  return !isSettledColumn(column);
 }
 
 export function orderAtIndex(cards: readonly DeedCard[], column: DeedColumn, index: number, movedId: string): number {

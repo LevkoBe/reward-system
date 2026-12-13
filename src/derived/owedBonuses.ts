@@ -6,10 +6,11 @@ import {
 import type { Achievement, Deed, LedgerEntry, Member } from "../data/data";
 import {
   missedDaysAllowed,
-  streakBonus,
+  multipliedPrice,
   streakBonusThresholds,
 } from "../rules/rules";
 import { deedEvents } from "./deedEvents";
+import { deedPriceOf } from "./itemPrices";
 import { isPublic } from "./Publications";
 import type { EarnRecords } from "./EarnRecords";
 import type { OfferRecords } from "./OfferRecords";
@@ -109,7 +110,7 @@ function owedStreakBonuses(
       .map((level) => ({
         memberId,
         type: "bonus" as const,
-        ...ledgerAmountOf(streakBonus(deed, level)),
+        ...ledgerAmountOf(multipliedPrice(deedPriceOf(deed), level)),
         requestId: streakBonusKey(deed.id, level),
         level,
         note: deed.name,

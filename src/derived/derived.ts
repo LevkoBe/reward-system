@@ -6,7 +6,7 @@ export type { CoinExchange } from "./ExchangeRecords";
 export type { OrderState, RewardMetrics } from "./SpendRecords";
 export { balance, ledgerAmountOf, lifetimeEarned, purseOfEntries } from "./balance";
 export { Purse } from "./Purse";
-export { deedPriceOf, rewardPriceOf } from "./itemPrices";
+export { claimPriceOf, deedCoinOf, deedPriceOf, rewardPriceOf } from "./itemPrices";
 export { jarCoinsOf } from "./jarCoins";
 export { visibleDeeds } from "./visibleDeeds";
 export type { VisibleDeeds } from "./visibleDeeds";
@@ -53,9 +53,10 @@ export {
 export type { OwnedItem, ItemStatus } from "./Publications";
 export { dueOnFor, periodDueBy, isOverdue } from "./duePeriods";
 export { kindOf, isBacklogQuadrant, isInBacklog, isRepeatable, isRepeatingInPlan } from "./deedKind";
-export { standingOf } from "./deedStanding";
+export { currentPeriodStartOf, standingOf } from "./deedStanding";
 export type { DeedStanding, StandingContext } from "./deedStanding";
-export { deedCards, placementFor, isPlacingColumn, orderAtIndex } from "./deedBoard";
+export { deedCards, placementFor, isPlacingColumn, isSettledColumn, orderAtIndex } from "./deedBoard";
+export { sortedCards } from "./deedSort";
 export type { DeedCard, DeedColumn, PlacingColumn, PlanColumn } from "./deedBoard";
 export { catalogDropUpdates } from "./catalogDrop";
 export type { CatalogNode } from "./catalogDrop";
@@ -79,3 +80,4 @@ export {
 export type { KingdomInputs, KingdomMap, Soldier, Territory } from "./kingdom/kingdom";
 export { owedSponsorPayments } from "./sponsorship";
 export { earnRecordsOf, spendRecordsOf } from "./recordsOf";
+export { rowById } from "./rowMath";

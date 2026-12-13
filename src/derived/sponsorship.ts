@@ -1,8 +1,8 @@
 import type { Claim, Deed, Order, Review, Reward, SponsorReview } from "../data/data";
-import type { Price } from "../rules/rules";
+import { multipliedPrice, type Price } from "../rules/rules";
 import { ledgerAmountOf } from "./balance";
 import type { EarnRecords } from "./EarnRecords";
-import { deedPriceOf, rewardPriceOf } from "./itemPrices";
+import { claimPriceOf, rewardPriceOf } from "./itemPrices";
 import type { OwedEntry } from "./owedEntry";
 import { sponsorIdOf, type OwnedItem } from "./Publications";
 import { rowById } from "./rowMath";
@@ -58,7 +58,7 @@ function paymentEntriesOf({ requestId, requesterId, sponsorId, requesterType, re
     {
       memberId: sponsorId,
       type: "transfer",
-      ...ledgerAmountOf({ ...requesterPrice, count: -requesterPrice.count }),
+      ...ledgerAmountOf(multipliedPrice(requesterPrice, -1)),
       requestId: sponsorPaymentKey(requestId),
       counterpartId: requesterId,
       note,
@@ -74,7 +74,7 @@ function owedForClaim(earnRecords: EarnRecords, claim: Claim, deed: Deed | undef
     requesterId: claim.memberId,
     sponsorId,
     requesterType: "earn",
-    requesterPrice: { ...deedPriceOf(deed), count: claim.sign },
+    requesterPrice: claimPriceOf(claim, deed),
     note: deed.name,
   });
 }
@@ -86,7 +86,7 @@ function owedForOrder(order: Order, reward: Reward | undefined, sponsorId: strin
     requesterId: order.memberId,
     sponsorId,
     requesterType: "spend",
-    requesterPrice: { ...rewardPriceOf(reward), count: -reward.cost },
+    requesterPrice: multipliedPrice(rewardPriceOf(reward), -1),
     note: reward.name,
   });
 }

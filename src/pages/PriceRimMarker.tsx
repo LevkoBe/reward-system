@@ -4,10 +4,11 @@ import type { Price } from "../rules/rules";
 import { usePriceMark } from "./priceMark";
 
 export function PriceRimMarker({ price, status }: { price: Price; status: ItemStatus }) {
-  const { label, tone, mark } = usePriceMark(price, status);
+  const priceMark = usePriceMark(price, status);
+  if (!priceMark) return null;
   return (
-    <TreeNodeRimBadge variant={tone} role="img" title={label} aria-label={label}>
-      {mark}
+    <TreeNodeRimBadge variant={priceMark.tone} role="img" title={priceMark.label} aria-label={priceMark.label}>
+      {priceMark.mark}
     </TreeNodeRimBadge>
   );
 }

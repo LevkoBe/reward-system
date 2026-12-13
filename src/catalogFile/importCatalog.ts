@@ -1,4 +1,4 @@
-import type { WriterOf } from "../commands/writers";
+import { now, type WriterOf } from "../commands/writers";
 import { withoutFields, type Category, type Member, type NewRowIn } from "../data/data";
 import { categoriesOfSideInTreeOrder, isMentor, isPublic, nextOrder, ownershipFor } from "../derived/derived";
 import type { Side } from "../rules/rules";
@@ -97,6 +97,7 @@ export function importCatalog(
       categoryId: resolver.idOf("earn", item.categoryPath),
       ...ownership,
       order: nextOrder(rows.deeds) + index,
+      createdAt: now(),
     } as NewRowIn<"deeds">);
   });
   rewards.forEach(({ item, categoryId }, index) => {

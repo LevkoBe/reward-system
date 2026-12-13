@@ -6,7 +6,7 @@ export { useSpendRecords } from "./useSpendRecords";
 export { useWalletCommands } from "./useWalletCommands";
 export { requestExchange } from "./walletCommands";
 export type { WalletTables } from "./walletCommands";
-export { claim, justify, review, roll, skip } from "./earnCommands";
+export { claim, justify, review, roll, skip, unskip } from "./earnCommands";
 export type { EarnTables, StepSign, Verdict } from "./earnCommands";
 export {
   addToCart,
@@ -49,7 +49,7 @@ export { useOfferRecords } from "./useOfferRecords";
 export { useOfferCommands } from "./useOfferCommands";
 export { useCatalogDrop } from "./useBoardCommands";
 export { usePlanCommands } from "./usePlanCommands";
-export { createBacklogDeed, effectsOfMove, hideDeed, placeDeed, unhideDeed } from "./planCommands";
+export { createBacklogDeed, effectsOfMove, hideDeed, placeDeed, planIfDecided, unhideDeed } from "./planCommands";
 export type { MoveEffects, PlanTables } from "./planCommands";
 export { useHiddenDeedIds } from "./useHiddenDeedIds";
 export { addTargets, forceEvent, planCampaign, settleHome } from "./kingdomCommands";
@@ -59,3 +59,4 @@ export { useKingdomMap } from "./useKingdomMap";
 export { useLastSeenKingdomMap } from "./useLastSeenKingdomMap";
 export { reviewAsSponsor } from "./sponsorCommands";
 export { useSponsorCommands } from "./useSponsorCommands";
+export { now } from "./writers";

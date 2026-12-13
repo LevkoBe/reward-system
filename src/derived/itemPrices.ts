@@ -1,8 +1,16 @@
-import type { Deed, Reward } from "../data/data";
-import type { Price } from "../rules/rules";
+import type { Claim, Deed, Reward } from "../data/data";
+import { multipliedPrice, noCoins, type DeedCoin, type Price } from "../rules/rules";
 
 export function deedPriceOf(deed: Pick<Deed, "coin">): Price {
-  return { count: 1, coin: deed.coin };
+  return deed.coin === "none" ? noCoins : { count: 1, coin: deed.coin };
+}
+
+export function claimPriceOf(claim: Pick<Claim, "sign">, deed: Pick<Deed, "coin">): Price {
+  return multipliedPrice(deedPriceOf(deed), claim.sign);
+}
+
+export function deedCoinOf(price: Price): DeedCoin {
+  return price.count === 0 ? "none" : price.coin;
 }
 
 export function rewardPriceOf(reward: Pick<Reward, "cost" | "coin">): Price {

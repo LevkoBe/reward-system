@@ -86,6 +86,19 @@ describe("a deed its author sponsors", () => {
     expect(group.owed()).toEqual([]);
   });
 
+  it("lets its sponsor settle a claim at no cost when it pays nothing", () => {
+    const group = sponsoredGroup();
+    group.deeds[0] = { ...group.deeds[0], coin: "none" };
+    group.claimRun(bob);
+    const [openClaim] = group.earn().openClaims(bob.id);
+    reviewAsSponsor(group.tables, ann.id, openClaim.id, "approved", nextTime());
+    group.settle();
+    expect(group.earn().requestState(openClaim.id)).toBe("approved");
+    expect(balance(bob.id, group.ledger).isEmpty()).toBe(true);
+    expect(balance(ann.id, group.ledger).isEmpty()).toBe(true);
+    expect(group.owed()).toEqual([]);
+  });
+
   it("ignores a verdict written by anyone but the sponsor", () => {
     const group = sponsoredGroup();
     group.claimRun(bob);

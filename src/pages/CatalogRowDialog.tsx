@@ -1,5 +1,6 @@
 import { Archive, ArchiveRestore, Trash2 } from "lucide-react";
 import { Box, Button, Icon, Modal } from "@levkobe/c7one-dev";
+import { planIfDecided } from "../commands/commands";
 import { RecordEditForm, useRows, useTable } from "../data/data";
 import { isEmptyCategory } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
@@ -68,6 +69,7 @@ function DeleteCategoryButton({ id, onDone }: RowProps) {
 }
 
 function RowEditor({ table, id, onDone }: RowProps & { table: CatalogTable }) {
+  const deeds = useTable("deeds");
   if (table === "categories")
     return (
       <>
@@ -87,7 +89,10 @@ function RowEditor({ table, id, onDone }: RowProps & { table: CatalogTable }) {
           table="deeds"
           id={id}
           fields={deedFields}
-          onSaved={onDone}
+          onSaved={(deed) => {
+            planIfDecided(deeds, deed);
+            onDone();
+          }}
         />
       ) : (
         <RecordEditForm

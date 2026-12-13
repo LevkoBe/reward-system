@@ -2,6 +2,8 @@ import { useRef, type RefObject } from "react";
 import { Send, Trash2, Undo2 } from "lucide-react";
 import { Box, Button, Icon, Modal } from "@levkobe/c7one-dev";
 import {
+  now,
+  planIfDecided,
   usePublicationCommands,
   usePublications,
 } from "../commands/commands";
@@ -133,7 +135,9 @@ function EditorActionBar({ table, subject, member, intent, onDone }: ActionBarPr
 
 function useSaveThenPublish(table: CatalogItemTable, intent: RefObject<SaveIntent>, onDone: () => void) {
   const { publish, unpublish } = usePublicationCommands(table);
+  const deeds = useTable("deeds");
   return (row: Item) => {
+    if (table === "deeds") planIfDecided(deeds, row as Deed);
     if (!isPublic(row)) unpublish(row);
     if (intent.current === "publish" && !isPublic(row)) publish({ ...row, stage: "private" });
     onDone();
@@ -145,7 +149,7 @@ const formParts = { submit: null, formId: itemFormId } as const;
 function DeedForm({ subject, member, onSaved }: ItemFormProps) {
   const deeds = useRows("deeds");
   if (subject.purpose === "create") {
-    const defaults = { repeat: "never", list: "plan", coin: "bronze", order: nextOrder(deeds), archived: false, ...ownershipFor(member), ...subject.defaults } as const;
+    const defaults = { repeat: "never", list: "plan", coin: "bronze", order: nextOrder(deeds), archived: false, createdAt: now(), ...ownershipFor(member), ...subject.defaults } as const;
     return <NewRecordForm table="deeds" fields={deedFields} defaults={defaults} onSaved={onSaved} {...formParts} />;
   }
   const { item } = subject;

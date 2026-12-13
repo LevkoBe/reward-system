@@ -1,5 +1,5 @@
 import type { Claim, Deed, Exchange, LedgerEntry, Order, Review, Reward, Roll, SponsorReview } from "../data/data";
-import type { Price } from "../rules/rules";
+import { noCoins } from "../rules/rules";
 import { EarnRecords } from "./EarnRecords";
 import { ExchangeRecords } from "./ExchangeRecords";
 import { rewardPriceOf } from "./itemPrices";
@@ -7,8 +7,6 @@ import { claimsOnPublicDeeds, type Publications } from "./Publications";
 import { rowById } from "./rowMath";
 import { SpendRecords } from "./SpendRecords";
 import { sponsorIdByRequest, withTrustedSponsorReviews } from "./sponsorship";
-
-const noPrice: Price = { count: 0, coin: "bronze" };
 
 export interface EarnRows {
   claims: readonly Claim[];
@@ -43,7 +41,7 @@ export function spendRecordsOf({ orders, ledger, reviews, sponsorReviews, reward
   const trustedReviews = withTrustedSponsorReviews(reviews, sponsorReviews, sponsorIdByOrderId);
   const priceOf = (rewardId: string) => {
     const reward = rewardById.get(rewardId);
-    return reward ? rewardPriceOf(reward) : noPrice;
+    return reward ? rewardPriceOf(reward) : noCoins;
   };
   return new SpendRecords(orders, ledger, trustedReviews, priceOf, sponsorIdByOrderId, new ExchangeRecords(exchanges, ledger));
 }

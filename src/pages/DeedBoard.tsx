@@ -1,34 +1,41 @@
 import { useMemo } from "react";
-import { Check, Clock, Dices, Eye, Minus, Plus, Repeat, X } from "lucide-react";
+import { Check, Clock, Dices, Eye, Minus, Plus, Repeat, Undo2, X } from "lucide-react";
 import { Badge, Box, cn, Icon, IconButton, UndoableExit, Unit, type Entries, type IconSource } from "@levkobe/c7one-dev";
 import { Board } from "@levkobe/c7one-dev/dnd";
 import { useEarnCommands, usePlanCommands, usePublications } from "../commands/commands";
 import { useRows, type Deed } from "../data/data";
 import {
   deedCards,
+  deedPriceOf,
   isOverdue,
+  isSettledColumn,
   pickedCategoryFilter,
   isRepeatingInPlan,
   orderAtIndex,
+  sortedCards,
   targetIdOf,
   type DeedCard,
   type DeedColumn,
   type ItemStatus,
 } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
-import { periods } from "../rules/rules";
+import { periods, type DeedSort } from "../rules/rules";
 import { DeedPriceBadge } from "./DeedPriceBadge";
 import { signedCount } from "./signedCount";
 import { useMemberEarnings } from "./useMemberEarnings";
 
-export function useDeedCards(memberId: string, categoryIds: readonly string[]): DeedCard[] {
-  const { deedsInView, standingOfDeed } = useMemberEarnings(memberId);
+export function useDeedCards(memberId: string, categoryIds: readonly string[], sort: DeedSort): DeedCard[] {
+  const { deedsInView, standingOfDeed, records } = useMemberEarnings(memberId);
   const categories = useRows("categories");
-  return useMemo(() => {
+  const cards = useMemo(() => {
     const isInPickedCategories = pickedCategoryFilter(categoryIds, categories, "earn");
     const isShown = (deed: Deed) => !deed.archived && isInPickedCategories(deed.categoryId);
     return deedCards(deedsInView.filter(isShown), standingOfDeed, new Date());
   }, [deedsInView, standingOfDeed, categoryIds, categories]);
+  return useMemo(
+    () => sortedCards(cards, sort, sort === "recentlyDone" ? records.latestStepAtByDeedId(memberId) : new Map()),
+    [cards, sort, records, memberId],
+  );
 }
 
 export function useBacklogColumns(): Entries {
@@ -87,6 +94,7 @@ export function useDoneColumns(): Entries {
   return useMemo(
     () => [
       { value: "finished", label: t("plan.finished") },
+      { value: "skipped", label: t("plan.skipped") },
       { value: "hidden", label: t("plan.hidden") },
     ],
     [t],
@@ -155,13 +163,14 @@ function RolledMarker() {
 }
 
 function CardBody({ face }: { face: CardFace }) {
+  const isSkipped = face.card.standing === "skipped";
   return (
-    <Box flow="column" width="fill" className="gap-1">
-      <Unit as="span" className="text-sm font-medium">
+    <Box flow="column" width="fill" className={cn("gap-1", isSkipped && "opacity-50")}>
+      <Unit as="span" className={cn("text-sm font-medium", isSkipped && "line-through")}>
         {face.card.name}
       </Unit>
       <Box flow="row" width="fill" className="inline-flex flex-wrap items-center gap-2 text-xs">
-        <DeedPriceBadge coin={face.card.coin} status={face.status} />
+        <DeedPriceBadge price={deedPriceOf(face.card)} status={face.status} />
         <KindMarkers deed={face.card} today={face.today} />
         {face.isRolled && <RolledMarker />}
         <CardStatsRow stats={face.stats} />
@@ -175,6 +184,7 @@ interface CardCommands {
   tick: (card: DeedCard) => void;
   cross: (card: DeedCard) => void;
   unhide: (card: DeedCard) => void;
+  unskip: (card: DeedCard) => void;
 }
 
 interface DeedCardViewProps {
@@ -186,6 +196,9 @@ function SettledActions({ card, commands }: { card: DeedCard; commands: CardComm
   const { t } = useI18n();
   if (card.standing === "hidden") {
     return <IconButton variant="soft" tone="accent" label={t("plan.showAgain")} icon={Eye} onClick={() => commands.unhide(card)} />;
+  }
+  if (card.standing === "skipped") {
+    return <IconButton variant="soft" tone="accent" label={t("plan.unskip")} icon={Undo2} onClick={() => commands.unskip(card)} />;
   }
   return (
     <Box flow="column" className="shrink-0 gap-0.5">
@@ -214,19 +227,14 @@ function OpenCardView({ face, commands }: DeedCardViewProps) {
       content={<CardBody face={face} />}
       actions={useExitActions(card)}
       onCommit={(action) => (action === "tick" ? commands.tick(card) : commands.cross(card))}
-      className={cn(card.standing === "skipped" && "opacity-50")}
     />
   );
-}
-
-function isSettled(card: DeedCard): boolean {
-  return card.standing === "finished" || card.standing === "hidden";
 }
 
 function DeedCardView({ face, commands }: DeedCardViewProps) {
   return (
     <Box flow="row" width="fill" data-deed-card={face.card.standing} className="items-center gap-2 py-1.5 pl-3 pr-1.5">
-      {isSettled(face.card) ? (
+      {isSettledColumn(face.card.column) ? (
         <>
           <CardBody face={face} />
           <SettledActions card={face.card} commands={commands} />
@@ -240,19 +248,24 @@ function DeedCardView({ face, commands }: DeedCardViewProps) {
 
 function useCardCommands(memberId: string): CardCommands {
   const { claim } = useEarnCommands();
-  const { tick, cross, unhide } = usePlanCommands(memberId);
-  return { claim: (card, sign) => claim(memberId, card, sign), tick, cross, unhide };
+  const { tick, cross, unhide, unskip } = usePlanCommands(memberId);
+  return { claim: (card, sign) => claim(memberId, card, sign), tick, cross, unhide, unskip };
 }
 
 interface DeedBoardProps {
   memberId: string;
   cards: readonly DeedCard[];
+  sort: DeedSort;
   columns: Entries;
   onOpen: (deed: Deed) => void;
   onCreate?: (column: string, name: string) => void;
 }
 
-export function DeedBoard({ memberId, cards, columns, onOpen, onCreate }: DeedBoardProps) {
+function orderAfterMove(cards: readonly DeedCard[], sort: DeedSort, card: DeedCard, column: DeedColumn, index: number): number {
+  return sort === "manual" ? orderAtIndex(cards, column, index, card.id) : card.order;
+}
+
+export function DeedBoard({ memberId, cards, sort, columns, onOpen, onCreate }: DeedBoardProps) {
   const { moveCard } = usePlanCommands(memberId);
   const commands = useCardCommands(memberId);
   const { records, metricsOf, levelOfCompletions } = useMemberEarnings(memberId);
@@ -273,7 +286,7 @@ export function DeedBoard({ memberId, cards, columns, onOpen, onCreate }: DeedBo
       columns={columns}
       renderCard={(card) => <DeedCardView face={faceOf(card)} commands={commands} />}
       onMove={(card, column, index) =>
-        moveCard(card, column as DeedColumn, orderAtIndex(cards, column as DeedColumn, index, card.id))
+        moveCard(card, column as DeedColumn, orderAfterMove(cards, sort, card, column as DeedColumn, index))
       }
       onOpen={onOpen}
       onCreate={onCreate}

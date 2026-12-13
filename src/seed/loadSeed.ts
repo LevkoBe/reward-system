@@ -92,6 +92,7 @@ function insertDeeds(
   categoryIdByKey: IdByKey<CategoryKey>,
 ): void {
   const today = new Date();
+  const createdAt = today.toISOString();
   seedDeeds.forEach((deed: SeedDeed, order) => {
     deeds.insert({
       name: names.deeds[deed.key as DeedKey],
@@ -103,6 +104,7 @@ function insertDeeds(
       ...publicOwnership,
       order,
       archived: false,
+      createdAt,
     });
   });
 }

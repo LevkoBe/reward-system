@@ -1,6 +1,6 @@
 import { periodWindow, sumInPeriod } from "@levkobe/c7one-dev/progression";
 import type { Claim, Deed, LedgerEntry, Review, Roll } from "../data/data";
-import { periodOptions, type CoinKind, type EarnMode, type Price } from "../rules/rules";
+import { multipliedPrice, periodOptions, type EarnMode, type Price } from "../rules/rules";
 import { targetIdOf } from "./Publications";
 import { RequestLog } from "./RequestLog";
 import { Purse } from "./Purse";
@@ -88,8 +88,22 @@ export class EarnRecords {
     return sum(this.standingClaimsOf(memberId, deedId, since).filter(isStep).map((claim) => claim.sign));
   }
 
+  skipClaimsSince(memberId: string, deedId: string, since: Date): Claim[] {
+    return this.standingClaimsOf(memberId, deedId, since).filter((claim) => claim.cause === "skip");
+  }
+
   hasSkipped(memberId: string, deedId: string, since: Date): boolean {
-    return this.standingClaimsOf(memberId, deedId, since).some((claim) => claim.cause === "skip");
+    return this.skipClaimsSince(memberId, deedId, since).length > 0;
+  }
+
+  latestStepAtByDeedId(memberId: string): Map<string, string> {
+    const latestStepAtByDeedId = new Map<string, string>();
+    for (const claim of this.claims) {
+      if (claim.memberId !== memberId || !isStep(claim) || this.requestState(claim.id) === "rejected") continue;
+      const latestAt = latestStepAtByDeedId.get(claim.deedId);
+      if (latestAt === undefined || claim.at > latestAt) latestStepAtByDeedId.set(claim.deedId, claim.at);
+    }
+    return latestStepAtByDeedId;
   }
 
   newestRoll(memberId: string): Roll | undefined {
@@ -129,12 +143,12 @@ export class EarnRecords {
 
   pendingPurse(
     memberId: string,
-    coinOfDeed: (deedId: string) => CoinKind | undefined,
+    priceOfDeed: (deedId: string) => Price | undefined,
   ): Purse {
     return Purse.of(
       this.openClaims(memberId).flatMap((claim) => {
-        const coin = coinOfDeed(claim.deedId);
-        return coin ? [{ count: claim.sign, coin }] : [];
+        const price = priceOfDeed(claim.deedId);
+        return price ? [multipliedPrice(price, claim.sign)] : [];
       }),
     );
   }

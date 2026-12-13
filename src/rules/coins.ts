@@ -1,9 +1,18 @@
 export const coinKinds = ["copper", "bronze", "silver", "gold", "unique"] as const;
 export type CoinKind = (typeof coinKinds)[number];
 
+export const deedCoins = ["none", ...coinKinds] as const;
+export type DeedCoin = (typeof deedCoins)[number];
+
 export interface Price {
   count: number;
   coin: CoinKind;
+}
+
+export const noCoins: Price = { count: 0, coin: "bronze" };
+
+export function multipliedPrice(price: Price, factor: number): Price {
+  return { ...price, count: price.count * factor };
 }
 
 const coinRatio = 3;

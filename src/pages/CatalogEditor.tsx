@@ -8,7 +8,7 @@ import {
   type TreeItem,
   type TreeNodeProps,
 } from "@levkobe/c7one-dev/graph";
-import { useCatalogDrop } from "../commands/commands";
+import { now, useCatalogDrop } from "../commands/commands";
 import { NewRecordForm, useRows } from "../data/data";
 import {
   catalogEntries,
@@ -77,7 +77,7 @@ function NewItemForm({ side, order }: { side: Side; order: number }) {
     <NewRecordForm
       table="deeds"
       fields={deedFields}
-      defaults={{ order, archived: false, ...publicOwnership }}
+      defaults={{ order, archived: false, createdAt: now(), ...publicOwnership }}
     />
   ) : (
     <NewRecordForm

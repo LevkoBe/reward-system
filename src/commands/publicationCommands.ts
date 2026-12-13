@@ -1,5 +1,5 @@
-import { privateOwnership, publicOwnership, type OwnedItem } from "../derived/derived";
-import { isSponsorableByTable, type CoinKind, type OwnedItemTable, type Price, type Stage } from "../rules/rules";
+import { deedCoinOf, deedPriceOf, privateOwnership, publicOwnership, type OwnedItem } from "../derived/derived";
+import { isSponsorableByTable, type CoinKind, type DeedCoin, type OwnedItemTable, type Price, type Stage } from "../rules/rules";
 import { now, type WriterOf } from "./writers";
 
 export type ItemRow = OwnedItem & Record<string, unknown>;
@@ -23,15 +23,13 @@ export const countFieldByTable = {
 
 export function itemPriceOf(itemTable: OwnedItemTable, item: ItemRow): Price {
   const countField = countFieldByTable[itemTable];
-  return {
-    count: countField === undefined ? 1 : Number(item[countField] ?? 0),
-    coin: (item.coin as CoinKind | undefined) ?? "bronze",
-  };
+  if (countField === undefined) return deedPriceOf({ coin: (item.coin as DeedCoin | undefined) ?? "bronze" });
+  return { count: Number(item[countField] ?? 0), coin: (item.coin as CoinKind | undefined) ?? "bronze" };
 }
 
-function priceFieldsOf(itemTable: OwnedItemTable, { count, coin }: Price): ItemChanges {
+function priceFieldsOf(itemTable: OwnedItemTable, price: Price): ItemChanges {
   const countField = countFieldByTable[itemTable];
-  return countField === undefined ? { coin } : { [countField]: count, coin };
+  return countField === undefined ? { coin: deedCoinOf(price) } : { [countField]: price.count, coin: price.coin };
 }
 
 export function contentOf({

@@ -1,8 +1,7 @@
 import type { PeriodOptions } from "@levkobe/c7one-dev/progression";
-import type { Price } from "./coins";
 
-export { coinKinds, coinRankOf, copperValueOf, copperValueOfPrice, exchangeYield, nearestCoinOf } from "./coins";
-export type { CoinKind, Price } from "./coins";
+export { coinKinds, coinRankOf, deedCoins, multipliedPrice, noCoins, copperValueOf, copperValueOfPrice, exchangeYield, nearestCoinOf } from "./coins";
+export type { CoinKind, DeedCoin, Price } from "./coins";
 export {
   campaignKinds,
   forcedEventKinds,
@@ -111,6 +110,9 @@ export type ReportPeriod = (typeof reportPeriods)[number];
 export const earnModes = ["all", "day", "week", "month"] as const;
 export type EarnMode = (typeof earnModes)[number];
 
+export const deedSorts = ["manual", "name", "price", "newest", "recentlyDone"] as const;
+export type DeedSort = (typeof deedSorts)[number];
+
 export function missedDaysAllowed(streakLength: number): number {
   return String(streakLength).length;
 }
@@ -118,7 +120,3 @@ export function missedDaysAllowed(streakLength: number): number {
 export const streakBonusThresholds = [
   3, 5, 8, 13, 21, 34, 55, 89, 144, 233, 377,
 ];
-
-export function streakBonus(deed: { coin: Price["coin"] }, level: number): Price {
-  return { count: level, coin: deed.coin };
-}

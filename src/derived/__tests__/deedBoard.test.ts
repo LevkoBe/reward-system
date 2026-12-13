@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { claim, effectsOfMove, skip } from "../../commands/commands";
-import { deedRow, memoryGroup } from "../../commands/__tests__/memoryGroup";
+import { claim, effectsOfMove, planIfDecided, skip, unskip } from "../../commands/commands";
+import { deedRow, memoryGroup, memoryTable } from "../../commands/__tests__/memoryGroup";
 import type { Deed } from "../../data/data";
-import { deedCards, kindOf, orderAtIndex, placementFor, standingOf, type DeedStanding } from "../derived";
+import { deedCards, kindOf, orderAtIndex, placementFor, sortedCards, standingOf, type DeedCard, type DeedStanding } from "../derived";
 
 const wednesday = new Date(2026, 11, 9, 10);
 const thursday = new Date(2026, 11, 10, 10);
@@ -84,7 +84,7 @@ describe("skipping a repeatable Deed", () => {
 });
 
 describe("deedCards", () => {
-  it("files each Deed by its list, kind and standing, with skipped ones last", () => {
+  it("files each Deed by its list, kind and standing, with skipped ones in Skipped", () => {
     const backlog = deedRow({ list: "important-not-urgent", repeat: "never", order: 0 });
     const oneTime = deedRow({ repeat: "never", order: 1 });
     const dueThisWeek = deedRow({ repeat: "never", dueOn: "2026-12-12", order: 2 });
@@ -102,10 +102,10 @@ describe("deedCards", () => {
       [backlog.id, "important-not-urgent"],
       [oneTime.id, "one-time"],
       [dueThisWeek.id, "planned:week"],
+      [skippedDaily.id, "skipped"],
       [otherDaily.id, "repeatable:day"],
       [finished.id, "finished"],
       [hidden.id, "hidden"],
-      [skippedDaily.id, "repeatable:day"],
     ]);
   });
 
@@ -117,7 +117,11 @@ describe("deedCards", () => {
     const repeating = { ...planned, ...placementFor("repeatable:week", wednesday) };
     expect(repeating).toMatchObject({ repeat: "week", dueOn: undefined });
     expect(deedCards([repeating], () => "open", wednesday)[0].column).toBe("repeatable:week");
-    expect({ ...repeating, ...placementFor("important-not-urgent", wednesday) }.list).toBe("important-not-urgent");
+    expect({ ...repeating, ...placementFor("important-not-urgent", wednesday) }).toMatchObject({
+      list: "important-not-urgent",
+      repeat: "never",
+      dueOn: undefined,
+    });
   });
 
   it("orders a dropped card between its new neighbours", () => {
@@ -144,12 +148,91 @@ describe("effectsOfMove", () => {
   });
 
   it("hides a card dropped in Hidden and shows it again when it leaves, without touching claims", () => {
-    expect(effectsOfMove("important-not-urgent", "hidden")).toEqual({ hides: true, unhides: false, claimStep: undefined, placesIn: undefined });
-    expect(effectsOfMove("hidden", "important-not-urgent")).toEqual({ hides: false, unhides: true, claimStep: undefined, placesIn: "important-not-urgent" });
+    const untouched = { unskips: false, skips: false, claimStep: undefined };
+    expect(effectsOfMove("important-not-urgent", "hidden")).toEqual({ ...untouched, hides: true, unhides: false, placesIn: undefined });
+    expect(effectsOfMove("hidden", "important-not-urgent")).toEqual({ ...untouched, hides: false, unhides: true, placesIn: "important-not-urgent" });
     expect(effectsOfMove("finished", "hidden")).toMatchObject({ hides: true, claimStep: undefined });
   });
 
   it("only re-places a card moved between lists", () => {
-    expect(effectsOfMove("important-not-urgent", "repeatable:week")).toEqual({ hides: false, unhides: false, claimStep: undefined, placesIn: "repeatable:week" });
+    expect(effectsOfMove("important-not-urgent", "repeatable:week")).toEqual({
+      hides: false,
+      unhides: false,
+      unskips: false,
+      skips: false,
+      claimStep: undefined,
+      placesIn: "repeatable:week",
+    });
+  });
+
+  it("skips a card dropped in Skipped and takes the skip back when it leaves for a list", () => {
+    expect(effectsOfMove("repeatable:day", "skipped")).toMatchObject({ skips: true, unskips: false, placesIn: undefined });
+    expect(effectsOfMove("skipped", "repeatable:day")).toMatchObject({ skips: false, unskips: true, placesIn: "repeatable:day" });
+  });
+});
+
+describe("a skipped repeatable Deed on the board", () => {
+  function columnsAt(now: Date, daily: Deed, steps: ((group: ReturnType<typeof memoryGroup>) => void)[]) {
+    const group = memoryGroup();
+    for (const step of steps) step(group);
+    const context = { memberId: "ann", records: group.records(), hiddenIds: new Set<string>(), now };
+    return deedCards([daily], (deed) => standingOf(deed, context), now).map((card) => card.column);
+  }
+
+  it("stays in Skipped for the rest of its period and is back in its list when the next one starts", () => {
+    const daily = deedRow({ repeat: "day" });
+    const skipOnWednesday = (group: ReturnType<typeof memoryGroup>) => skip(group.tables, "ann", daily, wednesday.toISOString());
+    expect(columnsAt(wednesday, daily, [skipOnWednesday])).toEqual(["skipped"]);
+    expect(columnsAt(thursday, daily, [skipOnWednesday])).toEqual(["repeatable:day"]);
+  });
+
+  it("goes back to its list on unskip, and to Skipped again on a new skip", () => {
+    const daily = deedRow({ repeat: "day" });
+    const skipNow = (group: ReturnType<typeof memoryGroup>) => skip(group.tables, "ann", daily, wednesday.toISOString());
+    const unskipNow = (group: ReturnType<typeof memoryGroup>) => unskip(group.tables, group.records(), "ann", daily, wednesday);
+    expect(columnsAt(wednesday, daily, [skipNow, unskipNow])).toEqual(["repeatable:day"]);
+    expect(columnsAt(wednesday, daily, [skipNow, unskipNow, skipNow])).toEqual(["skipped"]);
+  });
+});
+
+describe("planIfDecided", () => {
+  function listAfterSave(deed: Deed): Deed["list"] {
+    const deeds = [deed];
+    planIfDecided(memoryTable(deeds), deed);
+    return deeds[0].list;
+  }
+
+  it("moves a backlog Deed to the plan once it repeats or has a due date", () => {
+    expect(listAfterSave(deedRow({ list: "important-urgent", repeat: "week" }))).toBe("plan");
+    expect(listAfterSave(deedRow({ list: "important-urgent", repeat: "never", dueOn: "2026-12-31" }))).toBe("plan");
+  });
+
+  it("leaves an undecided backlog Deed in its quadrant", () => {
+    expect(listAfterSave(deedRow({ list: "important-urgent", repeat: "never" }))).toBe("important-urgent");
+  });
+});
+
+describe("sortedCards", () => {
+  const cardOf = (deed: Deed): DeedCard => ({ ...deed, column: "one-time", standing: "open" });
+  const apple = cardOf(deedRow({ id: "apple", name: "Apple", coin: "bronze", createdAt: "2026-12-02T00:00:00Z" }));
+  const cherry = cardOf(deedRow({ id: "cherry", name: "Cherry", coin: "gold", createdAt: "2026-12-03T00:00:00Z" }));
+  const banana = cardOf(deedRow({ id: "banana", name: "Banana", coin: "none", createdAt: undefined }));
+  const cards = [banana, cherry, apple];
+  const latestStepAtByDeedId = new Map([
+    ["apple", "2026-12-09T00:00:00Z"],
+    ["banana", "2026-12-05T00:00:00Z"],
+  ]);
+  const idsSortedBy = (sort: Parameters<typeof sortedCards>[1]) =>
+    sortedCards(cards, sort, latestStepAtByDeedId).map((card) => card.id);
+
+  it("keeps the board's own order when sorted manually", () => {
+    expect(idsSortedBy("manual")).toEqual(["banana", "cherry", "apple"]);
+  });
+
+  it("sorts by name, by price from highest, by newest, and by most recently done", () => {
+    expect(idsSortedBy("name")).toEqual(["apple", "banana", "cherry"]);
+    expect(idsSortedBy("price")).toEqual(["cherry", "apple", "banana"]);
+    expect(idsSortedBy("newest")).toEqual(["cherry", "apple", "banana"]);
+    expect(idsSortedBy("recentlyDone")).toEqual(["apple", "banana", "cherry"]);
   });
 });

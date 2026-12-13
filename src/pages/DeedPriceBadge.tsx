@@ -1,13 +1,14 @@
 import { Badge } from "@levkobe/c7one-dev";
-import { deedPriceOf, type ItemStatus } from "../derived/derived";
-import type { CoinKind } from "../rules/rules";
+import type { ItemStatus } from "../derived/derived";
+import type { Price } from "../rules/rules";
 import { usePriceMark } from "./priceMark";
 
-export function DeedPriceBadge({ coin, status }: { coin: CoinKind; status: ItemStatus }) {
-  const { label, tone, mark } = usePriceMark(deedPriceOf({ coin }), status);
+export function DeedPriceBadge({ price, status }: { price: Price; status: ItemStatus }) {
+  const priceMark = usePriceMark(price, status);
+  if (!priceMark) return null;
   return (
-    <Badge variant={tone} role="img" title={label} aria-label={label} className="c7-center px-1">
-      {mark}
+    <Badge variant={priceMark.tone} role="img" title={priceMark.label} aria-label={priceMark.label} className="c7-center gap-0.5 px-1">
+      {priceMark.mark}
     </Badge>
   );
 }
