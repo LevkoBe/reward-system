@@ -195,6 +195,7 @@ export const en = {
   "spend.state.placed": "Waiting for review",
   "spend.state.approved": "Approved, waiting for delivery",
   "spend.deliveredOn": "Delivered {date}",
+  "spend.delivered": "Delivered",
 
   "header.group": "Group",
   "header.newGroup": "New group",

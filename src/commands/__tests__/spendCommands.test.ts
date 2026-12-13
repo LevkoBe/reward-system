@@ -104,7 +104,7 @@ describe("placing and fulfilling an order", () => {
     expect(records.reserved(ann).count("bronze")).toBe(0);
     expect(records.available(ann).count("bronze")).toBe(22);
     expect(group.ledger[group.ledger.length - 1]).toMatchObject({ type: "spend", amount: -8, coin: "bronze", requestId: second.id });
-    expect(records.rewardMetrics(ball, ann)).toEqual({ value: 1, pending: 0 });
+    expect(records.rewardMetrics(ball, ann)).toEqual({ delivered: 1, pending: 0 });
   });
 
   it("a withdrawn unit releases its reservation, and only an unreviewed unit can be withdrawn", () => {

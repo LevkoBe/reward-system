@@ -54,7 +54,7 @@ describe("claim — a step cancels the opposite pending unit before adding one",
     expect(group.claims[1].sign).toBe(-1);
     review(group.tables, group.claims[1], deed, "approved", { at: nextTime() });
     expect(balance(ann, group.ledger).isEmpty()).toBe(true);
-    expect(group.records().deedMetrics(deed, ann)).toMatchObject({ value: 0, pending: 0, completions: 0 });
+    expect(group.records().deedMetrics(deed, ann)).toMatchObject({ done: 0, pending: 0, completions: 0 });
   });
 });
 
@@ -113,7 +113,7 @@ describe("claims on a Deed that isn't public", () => {
     expect(group.claims[0].deedId).toBe(publicDeed.id);
     review(group.tables, group.claims[0], publicDeed, "approved", { at: nextTime() });
     expect(balance(ann, group.ledger).prices()).toEqual([{ count: 1, coin: "gold" }]);
-    expect(group.records().deedMetrics(draft, ann).value).toBe(1);
+    expect(group.records().deedMetrics(draft, ann).done).toBe(1);
   });
 });
 

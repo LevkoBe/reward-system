@@ -111,8 +111,8 @@ describe("catalogEntries and metrics", () => {
     approve(group, ann, homework);
     claim(group.tables, group.records(), ann, homework, 1, nextTime());
     const records = group.records();
-    expect(records.deedMetrics(dishes, ann)).toEqual({ value: 2, pending: 0, completions: 2 });
-    expect(records.deedMetrics(homework, ann)).toEqual({ value: 1, pending: 1, completions: 1 });
+    expect(records.deedMetrics(dishes, ann)).toEqual({ done: 2, pending: 0, completions: 2 });
+    expect(records.deedMetrics(homework, ann)).toEqual({ done: 1, pending: 1, completions: 1 });
   });
 });
 
@@ -125,7 +125,7 @@ describe("deedMetrics dated by completion", () => {
     claim(group.tables, group.records(), ann, dishes, 1, lastWeek.toISOString());
     review(group.tables, group.claims[0], dishes, "approved", { at: thisWeek.toISOString() });
     const records = group.records();
-    expect(records.deedMetrics(dishes, ann, "week", thisWeek).value).toBe(0);
-    expect(records.deedMetrics(dishes, ann, "week", lastWeek).value).toBe(1);
+    expect(records.deedMetrics(dishes, ann, "week", thisWeek).done).toBe(0);
+    expect(records.deedMetrics(dishes, ann, "week", lastWeek).done).toBe(1);
   });
 });

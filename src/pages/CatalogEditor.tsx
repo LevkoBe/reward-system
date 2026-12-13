@@ -146,10 +146,8 @@ export function CatalogEditor({ side }: { side: Side }) {
             layout="outline"
             leafAction="select"
             branchAction="select"
-            metrics={(leaf) => ({
-              value: amountById.get(leaf.value) ?? 0,
-              pending: 0,
-            })}
+            metrics={(leaf) => ({ price: amountById.get(leaf.value) ?? 0 })}
+            amounts={[{ name: "price", label: t("inbox.price") }]}
             onSelect={openNodeEditor}
             nodeMenu={categoryMenu}
             slots={draggableRows}

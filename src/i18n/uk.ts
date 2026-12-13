@@ -214,6 +214,7 @@ export const uk: Translation<typeof en, "uk"> = {
   "spend.state.placed": "Чекає на перевірку",
   "spend.state.approved": "Схвалено, чекає на видачу",
   "spend.deliveredOn": "Видано {date}",
+  "spend.delivered": "Видано",
 
   "header.group": "Група",
   "header.newGroup": "Нова група",

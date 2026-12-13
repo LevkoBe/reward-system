@@ -8,11 +8,11 @@ import { latestByAt, sum } from "./rowMath";
 
 export type RequestState = "pending" | "questioned" | "rejected" | "approved";
 
-export interface DeedMetrics {
-  value: number;
+export type DeedMetrics = {
+  done: number;
   pending: number;
   completions: number;
-}
+};
 
 function isStep(claim: Claim): boolean {
   return claim.cause === "step" || claim.cause === "roll";
@@ -121,7 +121,7 @@ export class EarnRecords {
     const open = claims.filter((claim) => this.isOpen(claim));
     const stepEvents = approvedSteps.map((claim) => ({ at: claim.at, amount: claim.sign, key: deed.id }));
     return {
-      value: sumInPeriod(stepEvents, periodWindow(mode, now, periodOptions)),
+      done: sumInPeriod(stepEvents, periodWindow(mode, now, periodOptions)),
       pending: sum(open.map((claim) => claim.sign)),
       completions: sum(approvedSteps.map((claim) => claim.sign)),
     };

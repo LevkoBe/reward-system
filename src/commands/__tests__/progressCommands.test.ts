@@ -155,8 +155,8 @@ describe("deed metrics by period", () => {
     const thursday = new Date(2026, 2, 12, 12);
     approveOn(group, exercise, thursday);
     const metrics = group.records().deedMetrics(exercise, ann.id, "week", thursday);
-    expect(metrics).toMatchObject({ value: 1, completions: 2 });
-    expect(group.records().deedMetrics(exercise, ann.id, "all", thursday)).toMatchObject({ value: 2 });
+    expect(metrics).toMatchObject({ done: 1, completions: 2 });
+    expect(group.records().deedMetrics(exercise, ann.id, "all", thursday)).toMatchObject({ done: 2 });
   });
 });
 

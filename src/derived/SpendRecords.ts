@@ -14,10 +14,10 @@ export type OrderState =
   | "rejected"
   | "delivered";
 
-export interface RewardMetrics {
-  value: number;
+export type RewardMetrics = {
+  delivered: number;
   pending: number;
-}
+};
 
 const reservingStates: ReadonlySet<OrderState> = new Set([
   "placed",
@@ -102,7 +102,7 @@ export class SpendRecords {
       pendingStates.has(this.orderState(order)),
     );
     return {
-      value: delivered.length,
+      delivered: delivered.length,
       pending: waiting.length,
     };
   }

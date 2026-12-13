@@ -13,7 +13,7 @@ import type { DeedKind, EarnMode } from "../rules/rules";
 import { useI18n } from "../i18n/i18n";
 import { achievementBadgeOf } from "./achievementBadge";
 import type { CategoryEditorSubject } from "./CategoryEditorDialog";
-import { useCatalogTreeActions } from "./catalogTreeActions";
+import { useCatalogTreeActions, useCatalogTreeAmounts } from "./catalogTreeActions";
 import { deedRimMarkers, type DeedLeaf } from "./deedRimMarkers";
 import { TitledCircle, TitledRow } from "./titledTreeNodes";
 import { useNodeTone } from "../look/look";
@@ -106,6 +106,7 @@ export function DeedTree({
   );
 
   const nodeTone = useNodeTone(deedById);
+  const amounts = useCatalogTreeAmounts("done", t("earn.done"));
   const treeActions = useCatalogTreeActions<Deed>({
     rowById: deedById,
     step: (deed, delta) => claim(memberId, deed, delta),
@@ -125,6 +126,7 @@ export function DeedTree({
       leafAction="step"
       canSwitchLeafAction
       metrics={(leaf) => metricsOf(deedById.get(leaf.value)!)}
+      amounts={amounts}
       rimMarkers={deedRimMarkers}
       nodeTone={nodeTone}
       {...treeActions}

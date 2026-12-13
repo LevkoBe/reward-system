@@ -4,9 +4,9 @@ import { Purse } from "../derived/derived";
 import { CoinBadge } from "./CoinBadge";
 import { useCoins } from "./useCoins";
 
-function signOf({ kind, amount }: TreeAmountProps): string {
+function signOf({ type, amount }: TreeAmountProps): string {
   if (amount < 0) return "−";
-  return kind === "pending" ? "+" : "";
+  return type === "change" ? "+" : "";
 }
 
 export function TreeCoinAmount(props: TreeAmountProps) {

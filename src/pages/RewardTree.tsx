@@ -22,7 +22,7 @@ import {
 import { useI18n } from "../i18n/i18n";
 import { anyValue } from "./anyValue";
 import type { CategoryEditorSubject } from "./CategoryEditorDialog";
-import { useCatalogTreeActions } from "./catalogTreeActions";
+import { useCatalogTreeActions, useCatalogTreeAmounts } from "./catalogTreeActions";
 import { TitledCircle, TitledRow } from "./titledTreeNodes";
 import { useNodeTone } from "../look/look";
 import type { Price } from "../rules/rules";
@@ -88,6 +88,7 @@ export function RewardTree({ memberId, categoryId, onOpen, onCategoryEdit }: Rew
   }, [categories, rewards, achievements, levelOfAchievement, coins, t, publications, memberId]);
 
   const nodeTone = useNodeTone(rewardById);
+  const amounts = useCatalogTreeAmounts("delivered", t("spend.delivered"));
   const treeActions = useCatalogTreeActions<Reward>({
     rowById: rewardById,
     step: (reward, delta) => addToCart(memberId, reward, delta, levelOfAchievement),
@@ -117,6 +118,7 @@ export function RewardTree({ memberId, categoryId, onOpen, onCategoryEdit }: Rew
       layout="vertical"
       leafAction="step"
       canSwitchLeafAction
+      amounts={amounts}
       metrics={(leaf) =>
         records.rewardMetrics(rewardById.get(leaf.value)!, memberId)
       }
