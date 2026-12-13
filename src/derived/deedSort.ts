@@ -1,7 +1,6 @@
 import { copperValueOfPrice, type DeedSort } from "../rules/rules";
 import type { DeedCard } from "./deedBoard";
 import { deedPriceOf } from "./itemPrices";
-import { targetIdOf } from "./Publications";
 
 type CardComparator = (first: DeedCard, second: DeedCard) => number;
 
@@ -10,7 +9,7 @@ function newestFirst(firstTime: string | undefined, secondTime: string | undefin
 }
 
 function comparatorBySort(latestStepAtByDeedId: ReadonlyMap<string, string>): Record<Exclude<DeedSort, "manual">, CardComparator> {
-  const latestStepAtOf = (card: DeedCard) => latestStepAtByDeedId.get(targetIdOf(card));
+  const latestStepAtOf = (card: DeedCard) => latestStepAtByDeedId.get(card.id);
   return {
     name: (first, second) => first.name.localeCompare(second.name),
     price: (first, second) => copperValueOfPrice(deedPriceOf(second)) - copperValueOfPrice(deedPriceOf(first)),

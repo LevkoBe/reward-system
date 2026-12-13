@@ -1,10 +1,8 @@
 import type { Acceptance, Campaign, Claim, Deed, Exchange, LedgerEntry, Offer, Order, Publication, Review, Reward, Roll } from "../../data/data";
 import {
-  claimsOnPublicDeeds,
   EarnRecords,
   ExchangeRecords,
   OfferRecords,
-  Publications,
   rewardPriceOf,
   SpendRecords,
 } from "../../derived/derived";
@@ -43,12 +41,18 @@ export function deedRow(overrides: Partial<Deed> = {}): Deed {
     repeat: "day",
     list: "plan",
     coin: "silver",
-    stage: "public",
+    stage: "private",
     revision: 0,
+    origin: "store",
+    payer: "bank",
     archived: false,
     order: 0,
     ...overrides,
   } as Deed;
+}
+
+export function storeDeedRow(overrides: Partial<Deed> = {}): Deed {
+  return deedRow({ stage: "public", origin: "written", payer: "bank", ...overrides });
 }
 
 export function rewardRow(overrides: Partial<Reward> = {}): Reward {
@@ -106,12 +110,7 @@ export function memoryGroup(rewards: readonly Reward[] = []) {
     campaigns,
     exchanges,
     records: () =>
-      new EarnRecords(
-        claimsOnPublicDeeds(claims, new Publications(publications)),
-        ledger,
-        reviews,
-        rolls,
-      ),
+      new EarnRecords(claims, ledger, reviews, rolls),
     offerRecords: () => new OfferRecords(offers, acceptances, ledger, reviews),
     spendRecords: () => new SpendRecords(orders, ledger, reviews, priceOf, new Map(), new ExchangeRecords(exchanges, ledger)),
   };

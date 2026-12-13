@@ -5,6 +5,8 @@ import {
   campaignKinds,
   coinKinds,
   deedCoins,
+  deedOrigins,
+  deedPayers,
   nearestCoinOf,
   deedLists,
   entryTypes,
@@ -21,6 +23,7 @@ import {
   stages,
   verdicts,
   type AchievementRule,
+  type Price,
   type Side,
 } from "../rules/rules";
 
@@ -76,7 +79,12 @@ function migratedDeed(storedRow: StoredRow, storedVersion: number): StoredRow {
   const listed = storedVersion < 5 ? withListAndRepeat(publicRow) : publicRow;
   const quadranted = storedVersion < 6 ? withBacklogQuadrant(listed) : listed;
   const coined = storedVersion < 7 ? withCoinFromBills(quadranted) : quadranted;
-  return storedVersion < 8 ? withoutFields("goal", "limit")(coined) : coined;
+  const withoutGoal = storedVersion < 8 ? withoutFields("goal", "limit")(coined) : coined;
+  return storedVersion < 9 ? withFundingOfOwner(withoutGoal) : withoutGoal;
+}
+
+function withFundingOfOwner({ replacesId: _replacesId, ...storedRow }: StoredRow): StoredRow {
+  return { origin: "written", payer: storedRow.ownerId === undefined ? "bank" : "nobody", ...storedRow };
 }
 
 function withCoinFromBills({ bills, ...storedRow }: StoredRow): StoredRow {
@@ -108,11 +116,22 @@ function migratedOffer(storedRow: StoredRow, storedVersion: number): StoredRow {
   return storedVersion < 3 ? withAmountsInBronze("coin")(withoutAcceptance) : withoutAcceptance;
 }
 
-const ownership = {
+const publicationState = {
   ownerId: field.ref("members").optional(),
   stage: field.choice(stages),
-  replacesId: field.text().optional(),
   revision: field.number(),
+};
+
+const ownership = {
+  ...publicationState,
+  replacesId: field.text().optional(),
+};
+
+const deedOwnership = {
+  ...publicationState,
+  origin: field.choice(deedOrigins),
+  payer: field.choice(deedPayers),
+  sponsorId: field.ref("members").optional(),
 };
 
 function isOnSide(side: Side) {
@@ -176,19 +195,12 @@ export const schema = defineSchema({
       repeat: field.choice(repeats),
       dueOn: field.date().optional(),
       list: field.choice(deedLists),
-      ...ownership,
+      ...deedOwnership,
       order: field.number(),
       archived: field.boolean(),
       createdAt: field.datetime().optional(),
     },
-    { labelField: "name", ownedBy: "ownerId", version: 8, migrate: migratedDeed },
-  ),
-  hiddenDeeds: table(
-    {
-      memberId: field.ref("members"),
-      deedId: field.text(),
-    },
-    { ownedBy: "memberId" },
+    { labelField: "name", ownedBy: "ownerId", version: 9, migrate: migratedDeed },
   ),
   rewards: table(
     {
@@ -223,6 +235,7 @@ export const schema = defineSchema({
       revision: field.number(),
       verdict: field.choice(publicationVerdicts),
       publicId: field.text().optional(),
+      price: field.json<Price>().optional(),
       at: field.datetime(),
     },
     { appendOnly: true },

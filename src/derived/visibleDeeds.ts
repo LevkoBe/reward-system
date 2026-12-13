@@ -11,12 +11,10 @@ export function visibleDeeds(
   deeds: readonly Deed[],
   memberId: string,
   records: EarnRecords,
-  hiddenIds: ReadonlySet<string> = new Set(),
   now: Date = new Date(),
 ): VisibleDeeds {
-  const context = { memberId, records, hiddenIds, now };
+  const context = { memberId, records, now };
   const shown = deeds
-    .filter((deed) => !deed.archived)
     .map((deed) => ({ deed, standing: standingOf(deed, context) }))
     .filter(({ standing }) => standing !== "hidden");
   return {

@@ -1,12 +1,12 @@
 import { useMemo } from "react";
-import { useEarnRecords, useSpendRecords } from "../commands/commands";
+import { useEarnRecords, useFundedDeeds, useSpendRecords } from "../commands/commands";
 import { useRows } from "../data/data";
 import { balance, deedPriceOf, rowById } from "../derived/derived";
 
 export function useWallet(memberId: string) {
   const earnRecords = useEarnRecords();
   const spendRecords = useSpendRecords();
-  const deeds = useRows("deeds");
+  const deeds = useFundedDeeds();
   const ledger = useRows("ledger");
   const deedById = useMemo(() => rowById(deeds), [deeds]);
   const priceOf = (deedId: string) => {

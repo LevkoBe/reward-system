@@ -95,25 +95,24 @@ describe("review", () => {
   });
 });
 
-describe("claims on a Deed that isn't public", () => {
-  it("are not paid while the Deed is a player's own", () => {
+describe("claims on a Deed nobody pays for", () => {
+  it("are never paid by the mentor", () => {
     const group = memoryGroup();
-    const ownDeed = deedRow({ coin: "gold", stage: "private", ownerId: ann });
+    const ownDeed = deedRow({ coin: "gold", ownerId: ann, origin: "written", payer: "nobody" });
     claim(group.tables, group.records(), ann, ownDeed, 1, nextTime());
     review(group.tables, group.claims[0], ownDeed, "approved", { at: nextTime() });
     expect(group.ledger).toEqual([]);
     expect(group.records().requestState(group.claims[0].id)).toBe("pending");
   });
 
-  it("on a draft of a public Deed go to the public Deed", () => {
+  it("go to the member's own Deed, which the mentor pays at its coin once the bank funds it", () => {
     const group = memoryGroup();
-    const publicDeed = deedRow({ coin: "gold" });
-    const draft = deedRow({ coin: "bronze", stage: "private", ownerId: ann, replacesId: publicDeed.id });
-    claim(group.tables, group.records(), ann, draft, 1, nextTime());
-    expect(group.claims[0].deedId).toBe(publicDeed.id);
-    review(group.tables, group.claims[0], publicDeed, "approved", { at: nextTime() });
+    const copy = deedRow({ coin: "gold", ownerId: ann, origin: "store", payer: "bank" });
+    claim(group.tables, group.records(), ann, copy, 1, nextTime());
+    expect(group.claims[0].deedId).toBe(copy.id);
+    review(group.tables, group.claims[0], copy, "approved", { at: nextTime() });
     expect(balance(ann, group.ledger).prices()).toEqual([{ count: 1, coin: "gold" }]);
-    expect(group.records().deedMetrics(draft, ann).done).toBe(1);
+    expect(group.records().deedMetrics(copy, ann).done).toBe(1);
   });
 });
 

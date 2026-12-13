@@ -2,7 +2,9 @@
 
 - [ ] Add time estimate field
 - [ ] Replace "Link" for tasks having examples with some other visualization or none - to remove size difference of cards
-- [ ] think of the list view on tree subtab. Looks bad
+- [x] think of the list view on tree subtab. Looks bad
+- [ ] add counters to show amount in each list (e.g., in Plans subtab)
+- [x] there is a problem: an item that is sponsored needs to be approved. But it then shows up for everyone. And in general, it is't good that items that are approved by mentor appear in everyone's list of deeds. It should be as a store where you can take the approved items and add them to your collection. So that others' deeds wouldn't litter yours. So. We need to split a repository of all approved deeds from the one that you have as your worksheet. This may affect other features, like form for deed editing, import/export, etc. Assume no users exist yet, so breaking changes are okay, just skip over misconfigured data when such doesn't match current shape.
 
 # When I have no other changes to make
 

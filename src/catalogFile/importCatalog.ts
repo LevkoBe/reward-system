@@ -1,7 +1,7 @@
 import { now, type WriterOf } from "../commands/writers";
 import { withoutFields, type Category, type Member, type NewRowIn } from "../data/data";
-import { categoriesOfSideInTreeOrder, isMentor, isPublic, nextOrder, ownershipFor } from "../derived/derived";
-import type { Side } from "../rules/rules";
+import { categoriesOfSideInTreeOrder, deedOwnershipFor, isMentor, isPublic, nextOrder, ownershipFor } from "../derived/derived";
+import { deedCoins, deedLists, repeats, type Side } from "../rules/rules";
 import type { CatalogFile, CatalogRows, FileCategory, FileItem, ImportScope } from "./catalogFileContent";
 
 export interface CatalogImportTables {
@@ -76,6 +76,18 @@ function itemsInScope(items: readonly FileItem[], scope: ImportScope): FileItem[
   return items.filter((item) => hasName(item) && (scope === "all" || item.isExportersOwn));
 }
 
+function isOneOf(choices: readonly string[], value: unknown): boolean {
+  return typeof value === "string" && choices.includes(value);
+}
+
+function hasDeedShape({ content }: FileItem): boolean {
+  return isOneOf(deedCoins, content.coin) && isOneOf(repeats, content.repeat) && isOneOf(deedLists, content.list);
+}
+
+function deedContentOf({ name, examples, coin, repeat, list, dueOn }: Record<string, unknown>) {
+  return { name, examples, coin, repeat, list, dueOn };
+}
+
 export function importCatalog(
   tables: CatalogImportTables,
   file: CatalogFile,
@@ -86,17 +98,18 @@ export function importCatalog(
   const resolver = new CategoryResolver(rows.categories, file.categories, isMentor(member) ? tables.categories : undefined);
   const ownership = ownershipFor(member);
   const publicAchievements = rows.achievements.filter(isPublic);
-  const deeds = itemsInScope(file.deeds, scope);
+  const deeds = itemsInScope(file.deeds, scope).filter(hasDeedShape);
   const rewards = itemsInScope(file.rewards, scope).flatMap((item) => {
     const categoryId = resolver.idOf("spend", item.categoryPath) ?? resolver.firstIdOf("spend");
     return categoryId === undefined ? [] : [{ item, categoryId }];
   });
   deeds.forEach((item, index) => {
     tables.deeds.insert({
-      ...withoutFields("goal", "limit")(item.content),
+      ...deedContentOf(item.content),
       categoryId: resolver.idOf("earn", item.categoryPath),
-      ...ownership,
+      ...deedOwnershipFor(member),
       order: nextOrder(rows.deeds) + index,
+      archived: false,
       createdAt: now(),
     } as NewRowIn<"deeds">);
   });

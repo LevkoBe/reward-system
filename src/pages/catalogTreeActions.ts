@@ -1,22 +1,29 @@
+import { useCallback, useMemo } from "react";
 import { Minus, Pencil, Plus } from "lucide-react";
 import type { Entries, StepDelta } from "@levkobe/c7one-dev";
 import type { TreeAmount, TreeItem, TreeLeaf } from "@levkobe/c7one-dev/graph";
-import { categoryIdOf, type CatalogLeaf } from "../derived/derived";
+import { useRows } from "../data/data";
+import { categoryIdOf, pickedCategoryFilter, type CatalogLeaf } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
+import type { Side } from "../rules/rules";
 import type { CategoryEditorSubject } from "./CategoryEditorDialog";
 
-interface QuickActionLabels {
-  stepUp: string;
-  stepDown: string;
-  edit: string;
+interface StepAction<Row> {
+  apply: (row: Row, delta: StepDelta) => void;
+  upLabel: string;
+  downLabel: string;
+}
+
+interface EditAction<Row> {
+  label: string;
+  isAllowed?: (row: Row) => boolean;
 }
 
 interface CatalogTreeRows<Row> {
   rowById: ReadonlyMap<string, Row>;
-  step: (row: Row, delta: StepDelta) => void;
   open: (row: Row) => void;
-  canEdit: (row: Row) => boolean;
-  labels: QuickActionLabels;
+  step?: StepAction<Row>;
+  edit?: EditAction<Row>;
   onCategoryEdit: (subject: CategoryEditorSubject) => void;
 }
 
@@ -36,12 +43,43 @@ export function useCategoryEntries(onCategoryEdit: (subject: CategoryEditorSubje
   ];
 }
 
-function quickActionEntries<Row>(row: Row, { step, open, canEdit, labels }: CatalogTreeRows<Row>): Entries {
-  const stepEntries = [
-    { label: labels.stepUp, icon: Plus, onSelect: () => step(row, 1) },
-    { label: labels.stepDown, icon: Minus, onSelect: () => step(row, -1) },
+function alwaysShown() {
+  return true;
+}
+
+export function useCategoryLeafFilter<Row extends { categoryId?: string }>(
+  rowById: ReadonlyMap<string, Row>,
+  pickedCategoryIds: readonly string[],
+  side: Side,
+  isRowShown: (row: Row) => boolean = alwaysShown,
+) {
+  const categories = useRows("categories");
+  const isInPickedCategories = useMemo(
+    () => pickedCategoryFilter(pickedCategoryIds, categories, side),
+    [pickedCategoryIds, categories, side],
+  );
+  return useCallback(
+    (item: TreeItem<CatalogLeaf>) => {
+      if ("items" in item) return true;
+      const row = rowById.get(item.value);
+      return row !== undefined && isRowShown(row) && isInPickedCategories(row.categoryId);
+    },
+    [rowById, isRowShown, isInPickedCategories],
+  );
+}
+
+function stepEntriesOf<Row>(row: Row, step: StepAction<Row> | undefined): Entries {
+  if (!step) return [];
+  return [
+    { label: step.upLabel, icon: Plus, onSelect: () => step.apply(row, 1) },
+    { label: step.downLabel, icon: Minus, onSelect: () => step.apply(row, -1) },
+    "-",
   ];
-  return canEdit(row) ? [...stepEntries, "-", { label: labels.edit, icon: Pencil, onSelect: () => open(row) }] : stepEntries;
+}
+
+function editEntriesOf<Row>(row: Row, edit: EditAction<Row> | undefined, open: (row: Row) => void): Entries {
+  if (!edit || edit.isAllowed?.(row) === false) return [];
+  return [{ label: edit.label, icon: Pencil, onSelect: () => open(row) }];
 }
 
 export function useCatalogTreeActions<Row>(rows: CatalogTreeRows<Row>) {
@@ -50,7 +88,7 @@ export function useCatalogTreeActions<Row>(rows: CatalogTreeRows<Row>) {
   return {
     onStep: (leaf: TreeLeaf<CatalogLeaf>, delta: StepDelta) => {
       const row = rowOf(leaf);
-      if (row) rows.step(row, delta);
+      if (row) rows.step?.apply(row, delta);
     },
     onSelect: (item: TreeItem<CatalogLeaf>) => {
       const row = rowOf(item);
@@ -60,7 +98,7 @@ export function useCatalogTreeActions<Row>(rows: CatalogTreeRows<Row>) {
       const categoryId = categoryIdOf(item);
       if (categoryId) return categoryEntries(categoryId);
       const row = rowOf(item);
-      return row ? quickActionEntries(row, rows) : [];
+      return row ? [...stepEntriesOf(row, rows.step), ...editEntriesOf(row, rows.edit, rows.open)] : [];
     },
   };
 }

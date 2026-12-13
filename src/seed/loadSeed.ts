@@ -1,4 +1,4 @@
-import { dueOnFor, publicOwnership } from "../derived/derived";
+import { bankStoreOwnership, dueOnFor, publicOwnership } from "../derived/derived";
 import type { WriterOf } from "../commands/writers";
 import type { AchievementRule } from "../rules/rules";
 import type { SeedLocale } from "../i18n/i18n";
@@ -101,7 +101,7 @@ function insertDeeds(
       repeat: deed.repeat ?? "never",
       list: deed.list ?? "plan",
       ...dueOf(deed, today),
-      ...publicOwnership,
+      ...bankStoreOwnership,
       order,
       archived: false,
       createdAt,

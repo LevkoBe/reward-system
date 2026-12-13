@@ -1,23 +1,19 @@
 import { Dices } from "lucide-react";
 import { HoverCard, ProgressRing } from "@levkobe/c7one-dev";
 import { TreeNodeRimBadge, type TreeLeaf } from "@levkobe/c7one-dev/graph";
-import type { CatalogLeaf, ItemStatus } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
-import type { Price } from "../rules/rules";
 import { achievementIcon, type AchievementBadge } from "./achievementBadge";
 import { AchievementDetails } from "./AchievementTile";
 import { IconRimBadge } from "./IconRimBadge";
 import { examplesRimMarkers } from "./ItemExamples";
 import { PriceRimMarker } from "./PriceRimMarker";
+import type { PricedLeaf } from "./pricedLeaf";
 
-export type DeedLeaf = CatalogLeaf & {
-  price: Price;
-  status: ItemStatus;
+export type DeedLeaf = PricedLeaf & {
   level: number;
   badges: AchievementBadge[];
   isFinished: boolean;
   isRolled: boolean;
-  examples?: readonly string[];
 };
 
 function AchievementMarker({ badge }: { badge: AchievementBadge }) {

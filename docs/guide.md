@@ -64,8 +64,8 @@ The header's group menu switches between groups on this device, creates a new on
 
 It also has **Export…** and **Import…** for deeds and rewards:
 
-- **Export** saves a file with **everything I can see**, **only mine**, or **the whole group, as a backup** (every table). A backup can't be imported yet.
-- **Import** reads an export and adds **everything in the file** or **only what its author made**. A player's imports arrive as their drafts. The admin's imports go straight into the catalog.
+- **Export** saves a file with **everything I can see** (your deeds, the store and the rewards), **only mine**, or **the whole group, as a backup** (every table). A file never says who pays for a deed.
+- **Import** reads an export and adds **everything in the file** or **only what its author made**. A player's imports arrive as their own unpaid deeds and draft rewards. The admin's imports go straight into the store and the catalog. Deeds that don't fit the current format are skipped.
 - Categories are matched by name. The admin's import creates missing ones; a player's import puts items in the nearest existing category.
 
 ---
@@ -81,13 +81,13 @@ The balance strip at the top shows your **Balance**, what's **Available** to spe
 | Tab | What it's for |
 | --- | --- |
 | **Backlog** | Ideas for later, sorted by *Important* and *Urgent*. Type a name into a column to add one. |
-| **Plan** | What you mean to do: one-time deeds, deeds due today, this week, this month or this year, and repeating deeds by how often they repeat. **Done** claims a deed; you can also hide it for yourself or skip it once. |
+| **Plan** | What you mean to do: one-time deeds, deeds due today, this week, this month or this year, and repeating deeds by how often they repeat. **Done** claims a deed; you can also hide it or skip it once. |
 | **Done** | Finished and hidden deeds. **Show again** brings one back. |
-| **Tree** | Every deed as a tree by category. Click a deed to claim it, right-click to take a claim back. Each node shows its level and what it has earned in the period. |
+| **Tree** | Your deeds as a tree by category. Click a deed to claim it, right-click to take a claim back. Each node shows its level and what it has earned in the period. |
+| **Store** | Deeds the bank pays for and deeds other players pay for themselves. Click one, then **Add to my deeds** to copy it into your lists. |
+| **Sponsored** | Your deeds that are in the store or waiting for the admin. **Remove from store** takes one back. |
 
-Drag a card to move it between lists. **Random deed** picks a deed for you and shows it. Doing it pays the group's random-deed bonus on top. **New deed** makes your own deed (see *Making your own*).
-
-Some deeds are assigned to one person only. A deed with a **limit** disappears once it has been done that many times.
+Every deed in your lists is your own copy: nobody else sees it, and you can move, edit, hide or delete it. A new player starts with empty lists and fills them from the store. Drag a card to move it between lists. **Random deed** picks one of your bank-paid deeds. Doing it pays the group's random-deed bonus on top. **New deed** makes your own deed (see *Making your own*).
 
 ### Spend
 
@@ -106,20 +106,20 @@ Anyone can make deeds, rewards and achievements: **New deed** on Earn, **New rew
 
 | You publish | What happens |
 | --- | --- |
-| **A deed** | It goes live for everyone at once, marked **Paid by its author**. You pay its price to whoever does it. Its **limit** caps how many completions you pay for; after that it disappears. |
+| **A deed you wrote, with a price** | It enters the store at once, marked **Paid by a player**. You pay its price to whoever takes it from the store and does it. The admin may also make the bank pay instead. |
+| **A deed you wrote, with no price** | It waits for the admin. Once approved with a price, the bank pays you for it and it enters the store. |
+| **A deed you took from the store and changed** | It waits for the admin. Once approved, the bank pays you for your version. The store keeps the original. |
 | **A reward** | It goes live for everyone at once. Orders come to your Inbox, and the coins come to you when you **Deliver**. |
 | **An achievement** | It waits for the admin's approval. |
-| **A change to a group item** | Your edited copy waits for the admin's approval. Until then you see your version. |
+| **A change to a group reward** | Your edited copy waits for the admin's approval. Until then you see your version. |
 
-You set the price of your own deeds and rewards. You can't claim pay for your own deed or buy your own reward. **Withdraw** takes a published item back to a draft.
-
-If the admin approves one of your deeds, the **bank** pays for it from then on, and its claims go to the admin instead of you.
+Changing a deed's name, examples or coin stops its payment until it is approved again; moving it between lists doesn't. A deed you took from the store keeps the payer it had then, even if the store entry changes later. You can't claim pay for your own deed or buy your own reward. **Withdraw** takes a published item back to a draft.
 
 ### Inbox
 
 Everything that waits for you:
 
-- **Done, you pay:** someone did your deed. **Pay** sends them its price, or **Reject**. Pay is greyed out if you don't have the coins.
+- **Done, you pay:** someone did a deed they took from your store offer. **Pay** sends them its price, or **Reject**. Pay is greyed out if you don't have the coins.
 - **Order for your reward:** **Deliver** once you've given it, which takes the buyer's coins and gives them to you, or **Reject**.
 
 The coins move once the admin's app settles the payment, usually within seconds when the admin is online.
@@ -172,15 +172,19 @@ The coins move once the admin's app settles the offer.
 
 ## Part 3: The admin
 
-The admin's pages are **Group, Leaderboard, Stats, Log, Profile, Inbox**.
+The admin's pages are **Inbox, Earn, Spend, Group, Leaderboard, Stats, Log, Profile**.
+
+### Earn and Spend
+
+The store and the reward catalog as the players see them, for editing only. Click a bank deed or a group reward to edit it, or use **New deed** and **New reward**. Deeds that players pay for themselves open read-only.
 
 ### Inbox
 
 | Entry | What you do |
 | --- | --- |
-| **Done** | A claim on a group deed. **Pay** (the bank pays it) or **Reject**. A random-deed bonus shows as a badge. |
+| **Done** | A claim on a deed the bank pays for. **Pay** (the bank pays it) or **Reject**. A random-deed bonus shows as a badge. |
 | **Order** | An order for a group reward. **Approve**, then **Deliver** once it's given, or **Reject**. |
-| **New or edited deed, reward or achievement** | Something a player published. Set the price and **Approve**, or **Decline**. Approving a player's live deed makes the bank pay for it, including claims already waiting. |
+| **New or edited deed, reward or achievement** | Something a player published. Set the price and **Approve**, or **Decline**. Approving a deed makes the bank pay that player for it, including claims already waiting. A deed the player wrote also enters the store; an edited copy from the store, marked as such, doesn't. |
 
 Players' own rewards never reach you: their authors deliver them.
 
@@ -189,7 +193,7 @@ Players' own rewards never reach you: their authors deliver them.
 | Tool | What you do there |
 | --- | --- |
 | **Achievements and grants** | Automatic achievements are earned by rules. Grant the manual ones to a player, one level at a time. |
-| **Catalog** | Earn and Spend trees. Add and edit categories, deeds and rewards, and drag rows to reorder or move them. Archive what you no longer want offered. |
+| **Catalog** | Earn (the store) and Spend trees. Add and edit categories, deeds and rewards, and drag rows to reorder or move them. Archive what you no longer want offered. |
 | **Members** | Add members, set roles, invite by email (shared groups). |
 | **Settings** | Group name, currency name, exchange rate and money name (the Spend page shows an approximate real-money value), level scale, admin PIN, and the random-deed bonus. |
 
@@ -199,8 +203,6 @@ Players' own rewards never reach you: their authors deliver them.
 | --- | --- |
 | Repeat | **Never** for a one-time deed, or daily, weekly, monthly, yearly |
 | Due by | Makes a one-time deed a planned one, shown under its due period |
-| Goal | A target for the period, shown on the node |
-| Limit | How many completions it pays for in all; then it disappears |
 | Coin | What one completion pays |
 
 ### A reward
@@ -209,7 +211,6 @@ Players' own rewards never reach you: their authors deliver them.
 | --- | --- |
 | Cost and coin | The price |
 | Required achievement and level | Locked until the player reaches that achievement level |
-| Limit | How many can be sold; then it's sold out |
 
 ### Judging bets
 

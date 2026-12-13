@@ -40,14 +40,14 @@ export type ClaimCause = (typeof claimCauses)[number];
 export const stages = ["private", "published", "sponsored", "public"] as const;
 export type Stage = (typeof stages)[number];
 
+export const deedOrigins = ["written", "store"] as const;
+export type DeedOrigin = (typeof deedOrigins)[number];
+
+export const deedPayers = ["nobody", "bank", "sponsor"] as const;
+export type DeedPayer = (typeof deedPayers)[number];
+
 export const ownedItemTables = ["deeds", "rewards", "achievements"] as const;
 export type OwnedItemTable = (typeof ownedItemTables)[number];
-
-export const isSponsorableByTable: Record<OwnedItemTable, boolean> = {
-  deeds: true,
-  rewards: true,
-  achievements: false,
-};
 
 export const isAdoptableByBankByTable: Record<OwnedItemTable, boolean> = {
   deeds: true,

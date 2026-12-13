@@ -3,7 +3,8 @@ import { noCoins } from "../rules/rules";
 import { EarnRecords } from "./EarnRecords";
 import { ExchangeRecords } from "./ExchangeRecords";
 import { rewardPriceOf } from "./itemPrices";
-import { claimsOnPublicDeeds, type Publications } from "./Publications";
+import { deedSponsorIdOf } from "./deedOwnership";
+import { sponsorIdOf } from "./Publications";
 import { rowById } from "./rowMath";
 import { SpendRecords } from "./SpendRecords";
 import { sponsorIdByRequest, withTrustedSponsorReviews } from "./sponsorship";
@@ -14,8 +15,7 @@ export interface EarnRows {
   reviews: readonly Review[];
   sponsorReviews: readonly SponsorReview[];
   rolls: readonly Roll[];
-  deeds: readonly Deed[];
-  publications: Publications;
+  fundedDeeds: readonly Deed[];
 }
 
 export interface SpendRows {
@@ -27,17 +27,16 @@ export interface SpendRows {
   exchanges: readonly Exchange[];
 }
 
-export function earnRecordsOf({ claims, ledger, reviews, sponsorReviews, rolls, deeds, publications }: EarnRows): EarnRecords {
-  const claimsOnTargets = claimsOnPublicDeeds(claims, publications);
-  const deedById = rowById(deeds);
-  const sponsorIdByClaimId = sponsorIdByRequest(claimsOnTargets, (claim) => deedById.get(claim.deedId));
+export function earnRecordsOf({ claims, ledger, reviews, sponsorReviews, rolls, fundedDeeds }: EarnRows): EarnRecords {
+  const deedById = rowById(fundedDeeds);
+  const sponsorIdByClaimId = sponsorIdByRequest(claims, (claim) => deedById.get(claim.deedId), deedSponsorIdOf);
   const trustedReviews = withTrustedSponsorReviews(reviews, sponsorReviews, sponsorIdByClaimId);
-  return new EarnRecords(claimsOnTargets, ledger, trustedReviews, rolls, sponsorIdByClaimId);
+  return new EarnRecords(claims, ledger, trustedReviews, rolls, sponsorIdByClaimId);
 }
 
 export function spendRecordsOf({ orders, ledger, reviews, sponsorReviews, rewards, exchanges }: SpendRows): SpendRecords {
   const rewardById = rowById(rewards);
-  const sponsorIdByOrderId = sponsorIdByRequest(orders, (order) => rewardById.get(order.rewardId));
+  const sponsorIdByOrderId = sponsorIdByRequest(orders, (order) => rewardById.get(order.rewardId), sponsorIdOf);
   const trustedReviews = withTrustedSponsorReviews(reviews, sponsorReviews, sponsorIdByOrderId);
   const priceOf = (rewardId: string) => {
     const reward = rewardById.get(rewardId);

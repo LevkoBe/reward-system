@@ -1,6 +1,7 @@
 import { useMemo } from "react";
-import { useRows, useTable, type Claim, type Deed } from "../data/data";
+import { useTable, type Claim, type Deed } from "../data/data";
 import { useEarnRecords } from "./useEarnRecords";
+import { useFundedDeeds } from "./useFundedDeeds";
 import { useRollBonus } from "./useRollBonus";
 import {
   claim,
@@ -15,7 +16,7 @@ import {
 
 export function useEarnCommands() {
   const records = useEarnRecords();
-  const deeds = useRows("deeds");
+  const deeds = useFundedDeeds();
   const claims = useTable("claims");
   const ledger = useTable("ledger");
   const reviews = useTable("reviews");

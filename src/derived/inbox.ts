@@ -1,15 +1,20 @@
 import type { Achievement, Claim, Deed, Member, Order, Reward } from "../data/data";
 import type { OwnedItemTable } from "../rules/rules";
 import type { EarnRecords } from "./EarnRecords";
-import { isMentor, isPublic, type Publications } from "./Publications";
+import { isBankFunded } from "./deedOwnership";
+import { isMentor, isPublic, type OwnedItem, type Publications } from "./Publications";
 import { rowById } from "./rowMath";
 import type { SpendRecords } from "./SpendRecords";
 
 type ItemOf = { deeds: Deed; rewards: Reward; achievements: Achievement };
 type OwnedRow = ItemOf[OwnedItemTable];
 
+type PublicationEntry = {
+  [Table in OwnedItemTable]: { kind: "publication"; table: Table; item: ItemOf[Table]; replaced?: ItemOf[Table] };
+}[OwnedItemTable];
+
 export type InboxEntry = { id: string } & (
-  | { kind: "publication"; table: OwnedItemTable; item: OwnedRow; replaced?: OwnedRow }
+  | PublicationEntry
   | { kind: "claim"; claim: Claim; deed: Deed }
   | { kind: "order"; order: Order; reward: Reward; isApproved: boolean }
   | { kind: "sponsoredClaim"; claim: Claim; deed: Deed }
@@ -23,19 +28,23 @@ export interface InboxSources {
   spendRecords: SpendRecords;
 }
 
+function replacedItemOf<Row extends OwnedItem>(item: OwnedItem, rowById: ReadonlyMap<string, Row>): Row | undefined {
+  return item.replacesId === undefined ? undefined : rowById.get(item.replacesId);
+}
+
 function publicationEntries({ itemsByTable, publications }: InboxSources): InboxEntry[] {
   return (Object.keys(itemsByTable) as OwnedItemTable[]).flatMap((table) => {
     const rows: readonly OwnedRow[] = itemsByTable[table];
     const byId = rowById<OwnedRow>(rows);
     return rows
       .filter((row) => publications.isAwaitingDecision(row, table))
-      .map((item): InboxEntry => ({
+      .map((item) => ({
         id: `${table}:${item.id}`,
         kind: "publication",
         table,
         item,
-        replaced: item.replacesId === undefined ? undefined : byId.get(item.replacesId),
-      }));
+        replaced: replacedItemOf(item, byId),
+      }) as InboxEntry);
   });
 }
 
@@ -46,7 +55,7 @@ function claimEntries({ itemsByTable, earnRecords }: InboxSources, member: Membe
     const sponsorId = earnRecords.sponsorIdOf(claim.id);
     if (!deed) return [];
     if (sponsorId === member.id) return [{ id: claim.id, kind: "sponsoredClaim", claim, deed }];
-    return isMentor(member) && isPublic(deed) ? [{ id: claim.id, kind: "claim", claim, deed }] : [];
+    return isMentor(member) && isBankFunded(deed) ? [{ id: claim.id, kind: "claim", claim, deed }] : [];
   });
 }
 

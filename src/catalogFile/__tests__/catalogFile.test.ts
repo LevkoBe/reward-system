@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deedRow, memoryTable, rewardRow } from "../../commands/__tests__/memoryGroup";
+import { deedRow, memoryTable, rewardRow, storeDeedRow } from "../../commands/__tests__/memoryGroup";
 import type { Achievement, Category, Deed, Member, Reward } from "../../data/data";
 import { catalogFileOf, importCatalog, parseCatalogFile, type CatalogRows } from "../catalogFile";
 
@@ -24,8 +24,8 @@ function sourceRows(): CatalogRows {
     categories: sourceCategories,
     achievements: [hero],
     deeds: [
-      deedRow({ id: "dishes", name: "Dishes", categoryId: "kitchen", examples: ["Plates", "Pans"] }),
-      deedRow({ id: "annsDeed", name: "Ann's run", categoryId: "chores", ownerId: "ann", stage: "sponsored" as Deed["stage"] }),
+      storeDeedRow({ id: "dishes", name: "Dishes", categoryId: "kitchen", examples: ["Plates", "Pans"] }),
+      deedRow({ id: "annsDeed", name: "Ann's run", categoryId: "chores", ownerId: "ann", stage: "sponsored", origin: "written", payer: "nobody" }),
     ],
     rewards: [rewardRow({ id: "cake", name: "Cake", categoryId: "treats", gateAchievementId: "hero", gateLevel: 2, examples: ["Cupcake"] })],
   };
@@ -64,7 +64,8 @@ describe("catalog file", () => {
     expect(kitchen.parentId).toBe(chores.id);
     const dishes = group.rows.deeds.find((deed) => deed.name === "Dishes")!;
     expect(dishes.categoryId).toBe(kitchen.id);
-    expect(dishes.stage).toBe("public");
+    expect(dishes).toMatchObject({ stage: "public", payer: "bank" });
+    expect(dishes.ownerId).toBeUndefined();
     expect(group.rows.rewards[0]).toMatchObject({ name: "Cake", gateAchievementId: "hero2", gateLevel: 2, stage: "public" });
   });
 
@@ -73,7 +74,7 @@ describe("catalog file", () => {
     importCatalog(group.tables, roundTrip(mentor, false), group.rows, bob, "all");
     expect(group.rows.categories).toHaveLength(2);
     const dishes = group.rows.deeds.find((deed) => deed.name === "Dishes")!;
-    expect(dishes).toMatchObject({ categoryId: "c", ownerId: "bob", stage: "private" });
+    expect(dishes).toMatchObject({ categoryId: "c", ownerId: "bob", stage: "private", origin: "written", payer: "nobody" });
     expect(group.rows.rewards[0]).toMatchObject({ categoryId: "s", gateAchievementId: undefined, gateLevel: undefined, ownerId: "bob" });
   });
 
@@ -89,6 +90,21 @@ describe("catalog file", () => {
     importCatalog(group.tables, roundTrip(mentor, false), group.rows, mentor, "all");
     expect(group.rows.deeds.find((deed) => deed.name === "Dishes")?.examples).toEqual(["Plates", "Pans"]);
     expect(group.rows.rewards[0].examples).toEqual(["Cupcake"]);
+  });
+
+  it("leaves out who pays and where a copy came from", () => {
+    const file = roundTrip(ann, true);
+    for (const fieldName of ["ownerId", "stage", "origin", "payer", "sponsorId"])
+      expect(file.deeds[0].content).not.toHaveProperty(fieldName);
+  });
+
+  it("skips a deed whose content no longer fits the deed's shape", () => {
+    const file = roundTrip(mentor, false);
+    Object.assign(file.deeds[0].content, { coin: "diamond" });
+    const group = emptyGroup();
+    const counts = importCatalog(group.tables, file, group.rows, mentor, "all");
+    expect(counts.deeds).toBe(1);
+    expect(group.rows.deeds.map((deed) => deed.name)).toEqual(["Ann's run"]);
   });
 
   it("drops the goal and limit an older file still carries", () => {

@@ -20,10 +20,12 @@ function withLeafTitle({ item, actionProps }: TreeNodeProps<MaybeFinishedLeaf>) 
   };
 }
 
-export function TitledCircle(props: TreeNodeProps<MaybeFinishedLeaf>) {
+function TitledCircle(props: TreeNodeProps<MaybeFinishedLeaf>) {
   return <TreeNodeCircle {...props} actionProps={withLeafTitle(props)} />;
 }
 
-export function TitledRow(props: TreeNodeProps<MaybeFinishedLeaf>) {
+function TitledRow(props: TreeNodeProps<MaybeFinishedLeaf>) {
   return <TreeNodeRow {...props} actionProps={withLeafTitle(props)} />;
 }
+
+export const titledTreeNodes = { circle: TitledCircle, row: TitledRow };

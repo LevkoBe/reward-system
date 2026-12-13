@@ -2,12 +2,13 @@ import { useRef, type RefObject } from "react";
 import { Send, Trash2, Undo2 } from "lucide-react";
 import { Box, Button, Icon, Modal } from "@levkobe/c7one-dev";
 import {
+  draftOf,
+  dropDeedFunding,
   now,
   planIfDecided,
   usePublicationCommands,
   usePublications,
 } from "../commands/commands";
-import { draftOf } from "../commands/publicationCommands";
 import {
   NewRecordForm,
   RecordEditForm,
@@ -18,7 +19,16 @@ import {
   type Member,
   type Reward,
 } from "../data/data";
-import { isMentor, isPublic, nextOrder, ownershipFor, type ItemStatus } from "../derived/derived";
+import {
+  deedOwnershipFor,
+  hasAgreedTermsChanged,
+  isMentor,
+  isPublic,
+  nextOrder,
+  ownershipFor,
+  type ItemStatus,
+  type Publications,
+} from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import type { OwnedItemTable } from "../rules/rules";
 import { useCurrentMember } from "../session/session";
@@ -37,6 +47,10 @@ export type ItemEditorSubject =
 
 function isWithdrawable(status: ItemStatus): boolean {
   return status === "awaiting" || status === "sponsored";
+}
+
+function editorStatusOf(publications: Publications, table: CatalogItemTable, item: Item): ItemStatus {
+  return table === "deeds" ? publications.deedStatusOf(item as Deed) : publications.statusOf(item);
 }
 
 export function ItemActions({ table, item, onDone }: { table: OwnedItemTable; item: Deed | Reward | Achievement; onDone?: () => void }) {
@@ -97,7 +111,7 @@ function EditorActionBar({ table, subject, member, intent, onDone }: ActionBarPr
   const { unpublish } = usePublicationCommands(table);
   const writer = useTable(table);
   const editedItem = subject.purpose === "edit" ? subject.item : undefined;
-  const status = editedItem ? publications.statusOf(editedItem) : "draft";
+  const status = editedItem ? editorStatusOf(publications, table, editedItem) : "draft";
   const isOwnItem = editedItem !== undefined && !isPublic(editedItem);
   const canPublish = !isMentor(member) && status !== "awaiting";
   const closeAfter = (action: () => void) => () => {
@@ -133,12 +147,23 @@ function EditorActionBar({ table, subject, member, intent, onDone }: ActionBarPr
   );
 }
 
-function useSaveThenPublish(table: CatalogItemTable, intent: RefObject<SaveIntent>, onDone: () => void) {
-  const { publish, unpublish } = usePublicationCommands(table);
+function useDeedAfterSave() {
   const deeds = useTable("deeds");
+  return (savedDeed: Deed, deedBefore: Deed | undefined) => {
+    planIfDecided(deeds, savedDeed);
+    const isOwnDeed = !isPublic(savedDeed);
+    if (isOwnDeed && deedBefore && hasAgreedTermsChanged(deedBefore, savedDeed)) dropDeedFunding(deeds, savedDeed);
+  };
+}
+
+function useSaveThenPublish(table: CatalogItemTable, subject: ItemEditorSubject | undefined, intent: RefObject<SaveIntent>, onDone: () => void) {
+  const { publish, unpublish } = usePublicationCommands(table);
+  const deedAfterSave = useDeedAfterSave();
+  const deedRows = useRows("deeds");
+  const rowBefore = subject?.purpose === "edit" ? deedRows.find((deed) => deed.id === subject.item.id) : undefined;
   return (row: Item) => {
-    if (table === "deeds") planIfDecided(deeds, row as Deed);
-    if (!isPublic(row)) unpublish(row);
+    if (table === "deeds") deedAfterSave(row as Deed, rowBefore);
+    else if (!isPublic(row)) unpublish(row);
     if (intent.current === "publish" && !isPublic(row)) publish({ ...row, stage: "private" });
     onDone();
   };
@@ -149,12 +174,10 @@ const formParts = { submit: null, formId: itemFormId } as const;
 function DeedForm({ subject, member, onSaved }: ItemFormProps) {
   const deeds = useRows("deeds");
   if (subject.purpose === "create") {
-    const defaults = { repeat: "never", list: "plan", coin: "bronze", order: nextOrder(deeds), archived: false, createdAt: now(), ...ownershipFor(member), ...subject.defaults } as const;
+    const defaults = { repeat: "never", list: "plan", coin: "bronze", order: nextOrder(deeds), archived: false, createdAt: now(), ...deedOwnershipFor(member), ...subject.defaults } as const;
     return <NewRecordForm table="deeds" fields={deedFields} defaults={defaults} onSaved={onSaved} {...formParts} />;
   }
   const { item } = subject;
-  if (isPublic(item) && !isMentor(member))
-    return <NewRecordForm table="deeds" fields={deedFields} defaults={draftOf(item, member.id)} onSaved={onSaved} {...formParts} />;
   return <RecordEditForm table="deeds" id={item.id} fields={deedFields} onSaved={onSaved} {...formParts} />;
 }
 
@@ -172,8 +195,8 @@ function RewardForm({ subject, member, onSaved }: ItemFormProps) {
 
 const formByTable = { deeds: DeedForm, rewards: RewardForm };
 
-function EditedItemStatus({ item }: { item: Item }) {
-  return <StatusTag status={usePublications().statusOf(item)} />;
+function EditedItemStatus({ table, item }: { table: CatalogItemTable; item: Item }) {
+  return <StatusTag status={editorStatusOf(usePublications(), table, item)} />;
 }
 
 interface ItemEditorDialogProps {
@@ -186,7 +209,7 @@ export function ItemEditorDialog({ table, subject, onClose }: ItemEditorDialogPr
   const { t } = useI18n();
   const member = useCurrentMember();
   const intent = useRef<SaveIntent>("save");
-  const finishSave = useSaveThenPublish(table, intent, onClose);
+  const finishSave = useSaveThenPublish(table, subject, intent, onClose);
   const ItemForm = formByTable[table];
   const title = subject?.purpose === "edit" ? t(`item.edit.${table}`) : t(`create.${table}`);
   const isReady = subject !== undefined && member !== undefined;
@@ -200,7 +223,7 @@ export function ItemEditorDialog({ table, subject, onClose }: ItemEditorDialogPr
     >
       {isReady && (
         <Box flow="column" width="fill" className="gap-3">
-          {subject.purpose === "edit" && <EditedItemStatus item={subject.item} />}
+          {subject.purpose === "edit" && <EditedItemStatus table={table} item={subject.item} />}
           <ItemForm subject={subject} member={member} onSaved={finishSave} />
         </Box>
       )}

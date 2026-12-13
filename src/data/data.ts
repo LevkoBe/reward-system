@@ -31,7 +31,6 @@ export type {
   Offer,
   Acceptance,
   Publication,
-  HiddenDeed,
   Campaign,
   SponsorReview,
   Exchange,

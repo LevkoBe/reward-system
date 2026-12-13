@@ -42,15 +42,24 @@ export {
   Publications,
   isPublic,
   isSponsored,
+  isOffered,
   isEditableBy,
   isMentor,
   ownershipFor,
   privateOwnership,
   publicOwnership,
   targetIdOf,
-  claimsOnPublicDeeds,
 } from "./Publications";
 export type { OwnedItem, ItemStatus } from "./Publications";
+export {
+  bankStoreOwnership,
+  writtenDeedOwnership,
+  deedOwnershipFor,
+  worksheetOf,
+  isBankFunded,
+  storeFundingOf,
+  hasAgreedTermsChanged,
+} from "./deedOwnership";
 export { dueOnFor, periodDueBy, isOverdue } from "./duePeriods";
 export { kindOf, isBacklogQuadrant, isInBacklog, isRepeatable, isRepeatingInPlan } from "./deedKind";
 export { currentPeriodStartOf, standingOf } from "./deedStanding";

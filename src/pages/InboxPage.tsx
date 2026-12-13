@@ -27,6 +27,7 @@ import {
   itemPriceOf,
   useEarnCommands,
   useEarnRecords,
+  useFundedDeeds,
   usePublicationCommands,
   useRollBonus,
   usePublications,
@@ -115,11 +116,12 @@ function PublicationRow({ entry }: RowProps<"publication">) {
   const [price, setPrice] = useState(() => itemPriceOf(entry.table, entry.replaced ?? entry.item));
   const owner = entry.item.ownerId ? nameById.get(entry.item.ownerId) ?? "" : "";
   const edits = entry.replaced ? ` · ${t("inbox.edits", { name: entry.replaced.name })}` : "";
+  const fromStore = entry.table === "deeds" && entry.item.origin === "store" ? ` · ${t("inbox.fromStore")}` : "";
   return (
     <Surface
       elevated
       title={entry.item.name}
-      description={`${t(`inbox.kind.${entry.table}`)} · ${owner}${edits}`}
+      description={`${t(`inbox.kind.${entry.table}`)} · ${owner}${edits}${fromStore}`}
       footer={
         <Box flow="row" width="fill" className="inline-flex items-center gap-2">
           <PriceInput
@@ -276,7 +278,7 @@ function keyOf(entry: InboxEntry): string {
 }
 
 function useInbox(member: Member) {
-  const deeds = useRows("deeds");
+  const deeds = useFundedDeeds();
   const rewards = useRows("rewards");
   const achievements = useRows("achievements");
   const publications = usePublications();

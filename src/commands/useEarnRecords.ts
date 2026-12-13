@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useRows } from "../data/data";
 import { earnRecordsOf, type EarnRecords } from "../derived/derived";
-import { usePublications } from "./usePublications";
+import { useFundedDeeds } from "./useFundedDeeds";
 
 export function useEarnRecords(): EarnRecords {
   const claims = useRows("claims");
@@ -9,10 +9,9 @@ export function useEarnRecords(): EarnRecords {
   const reviews = useRows("reviews");
   const sponsorReviews = useRows("sponsorReviews");
   const rolls = useRows("rolls");
-  const deeds = useRows("deeds");
-  const publications = usePublications();
+  const fundedDeeds = useFundedDeeds();
   return useMemo(
-    () => earnRecordsOf({ claims, ledger, reviews, sponsorReviews, rolls, deeds, publications }),
-    [claims, ledger, reviews, sponsorReviews, rolls, deeds, publications],
+    () => earnRecordsOf({ claims, ledger, reviews, sponsorReviews, rolls, fundedDeeds }),
+    [claims, ledger, reviews, sponsorReviews, rolls, fundedDeeds],
   );
 }

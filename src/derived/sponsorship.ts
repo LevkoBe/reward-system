@@ -4,7 +4,6 @@ import { ledgerAmountOf } from "./balance";
 import type { EarnRecords } from "./EarnRecords";
 import { claimPriceOf, rewardPriceOf } from "./itemPrices";
 import type { OwedEntry } from "./owedEntry";
-import { sponsorIdOf, type OwnedItem } from "./Publications";
 import { rowById } from "./rowMath";
 import type { SpendRecords } from "./SpendRecords";
 
@@ -17,14 +16,15 @@ export function sponsorPaymentKey(requestId: string): string {
   return `sponsor:${requestId}`;
 }
 
-export function sponsorIdByRequest<Item extends OwnedItem, Asked extends Request>(
+export function sponsorIdByRequest<Item, Asked extends Request>(
   requests: readonly Asked[],
   itemOf: (request: Asked) => Item | undefined,
+  sponsorIdOfItem: (item: Item) => string | undefined,
 ): Map<string, string> {
   return new Map(
     requests.flatMap((request) => {
       const item = itemOf(request);
-      const sponsorId = item && sponsorIdOf(item);
+      const sponsorId = item && sponsorIdOfItem(item);
       return sponsorId === undefined || sponsorId === request.memberId ? [] : [[request.id, sponsorId] as const];
     }),
   );

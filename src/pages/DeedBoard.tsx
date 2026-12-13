@@ -13,7 +13,6 @@ import {
   isRepeatingInPlan,
   orderAtIndex,
   sortedCards,
-  targetIdOf,
   type DeedCard,
   type DeedColumn,
   type ItemStatus,
@@ -26,13 +25,13 @@ import { signedCount } from "./signedCount";
 import { useMemberEarnings } from "./useMemberEarnings";
 
 export function useDeedCards(memberId: string, categoryIds: readonly string[], sort: DeedSort): DeedCard[] {
-  const { deedsInView, standingOfDeed, records } = useMemberEarnings(memberId);
+  const { worksheet, standingOfDeed, records } = useMemberEarnings(memberId);
   const categories = useRows("categories");
   const cards = useMemo(() => {
     const isInPickedCategories = pickedCategoryFilter(categoryIds, categories, "earn");
-    const isShown = (deed: Deed) => !deed.archived && isInPickedCategories(deed.categoryId);
-    return deedCards(deedsInView.filter(isShown), standingOfDeed, new Date());
-  }, [deedsInView, standingOfDeed, categoryIds, categories]);
+    const isShown = (deed: Deed) => isInPickedCategories(deed.categoryId);
+    return deedCards(worksheet.filter(isShown), standingOfDeed, new Date());
+  }, [worksheet, standingOfDeed, categoryIds, categories]);
   return useMemo(
     () => sortedCards(cards, sort, sort === "recentlyDone" ? records.latestStepAtByDeedId(memberId) : new Map()),
     [cards, sort, records, memberId],
@@ -277,8 +276,8 @@ export function DeedBoard({ memberId, cards, sort, columns, onOpen, onCreate }: 
   const faceOf = (card: DeedCard): CardFace => {
     const { completions, pending } = metricsOf(card);
     const stats = { completions, pending, level: levelOfCompletions(completions) };
-    const isRolled = targetIdOf(card) === rolledDeedId;
-    return { card, status: publications.statusOf(card), today, stats, isRolled };
+    const isRolled = card.id === rolledDeedId;
+    return { card, status: publications.deedStatusOf(card), today, stats, isRolled };
   };
 
   return (

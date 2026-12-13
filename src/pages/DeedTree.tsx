@@ -1,21 +1,16 @@
 import { useCallback, useMemo } from "react";
 import { EmptyMessage, type Entries } from "@levkobe/c7one-dev";
-import {
-  TreeView,
-  type TreeItem,
-  type TreeLayout,
-  type TreeViewSlots,
-} from "@levkobe/c7one-dev/graph";
+import { TreeView, type TreeLayout } from "@levkobe/c7one-dev/graph";
 import { useEarnCommands, useMemberAchievements, usePublications } from "../commands/commands";
 import { useRows, type Deed } from "../data/data";
-import { catalogEntries, deedPriceOf, isEditableBy, kindOf, pickedCategoryFilter, targetIdOf } from "../derived/derived";
+import { catalogEntries, deedPriceOf, kindOf } from "../derived/derived";
 import type { DeedKind, EarnMode } from "../rules/rules";
 import { useI18n } from "../i18n/i18n";
 import { achievementBadgeOf } from "./achievementBadge";
 import type { CategoryEditorSubject } from "./CategoryEditorDialog";
-import { useCatalogTreeActions, useCatalogTreeAmounts } from "./catalogTreeActions";
+import { useCatalogTreeActions, useCatalogTreeAmounts, useCategoryLeafFilter } from "./catalogTreeActions";
 import { deedRimMarkers, type DeedLeaf } from "./deedRimMarkers";
-import { TitledCircle, TitledRow } from "./titledTreeNodes";
+import { titledTreeNodes } from "./titledTreeNodes";
 import { useNodeTone } from "../look/look";
 import { useMemberEarnings } from "./useMemberEarnings";
 
@@ -28,11 +23,6 @@ interface DeedTreeProps {
   onOpen: (deed: Deed) => void;
   onCategoryEdit: (subject: CategoryEditorSubject) => void;
 }
-
-const deedTreeNodes: Partial<TreeViewSlots<DeedLeaf>> = {
-  circle: TitledCircle,
-  row: TitledRow,
-};
 
 export function DeedTree({
   memberId,
@@ -62,10 +52,10 @@ export function DeedTree({
         examples: deed.examples,
         title: tn("earn.completions", completions),
         price: deedPriceOf(deed),
-        status: publications.statusOf(deed),
+        status: publications.deedStatusOf(deed),
         level: levelOfCompletions(completions),
         isFinished: doneIds.has(deed.id),
-        isRolled: targetIdOf(deed) === rolledDeedId,
+        isRolled: deed.id === rolledDeedId,
         badges: achievements
           .linkedTo(deed)
           .map((achievement) =>
@@ -91,29 +81,23 @@ export function DeedTree({
     tn,
   ]);
 
-  const isInPickedCategories = useMemo(
-    () => pickedCategoryFilter(categoryIds, categories, "earn"),
-    [categoryIds, categories],
+  const isOfPickedKind = useCallback(
+    (deed: Deed) => kinds.length === 0 || kinds.includes(kindOf(deed)),
+    [kinds],
   );
-  const isShown = useCallback(
-    (item: TreeItem<DeedLeaf>) => {
-      if ("items" in item) return true;
-      const deed = deedById.get(item.value);
-      if (!deed) return false;
-      const isOfKind = kinds.length === 0 || kinds.includes(kindOf(deed));
-      return isOfKind && isInPickedCategories(deed.categoryId);
-    },
-    [deedById, kinds, isInPickedCategories],
-  );
+  const isShown = useCategoryLeafFilter(deedById, categoryIds, "earn", isOfPickedKind);
 
   const nodeTone = useNodeTone(deedById);
   const amounts = useCatalogTreeAmounts("done", t("earn.done"));
   const treeActions = useCatalogTreeActions<Deed>({
     rowById: deedById,
-    step: (deed, delta) => claim(memberId, deed, delta),
     open: onOpen,
-    canEdit: (deed) => isEditableBy(deed, memberId),
-    labels: { stepUp: t("plan.claimOnce"), stepDown: t("plan.unclaimOnce"), edit: t("item.edit.deeds") },
+    step: {
+      apply: (deed, delta) => claim(memberId, deed, delta),
+      upLabel: t("plan.claimOnce"),
+      downLabel: t("plan.unclaimOnce"),
+    },
+    edit: { label: t("item.edit.deeds") },
     onCategoryEdit,
   });
 
@@ -132,7 +116,7 @@ export function DeedTree({
       nodeTone={nodeTone}
       {...treeActions}
       storageKey={`reward-system:tree:${layout}:${memberId}`}
-      slots={deedTreeNodes}
+      slots={titledTreeNodes}
     />
   );
 }

@@ -12,6 +12,8 @@ import {
 import { deedEvents } from "./deedEvents";
 import { deedPriceOf } from "./itemPrices";
 import { isPublic } from "./Publications";
+import { isBankFunded } from "./deedOwnership";
+import { groupedBy } from "./rowMath";
 import type { EarnRecords } from "./EarnRecords";
 import type { OfferRecords } from "./OfferRecords";
 import { ledgerAmountOf } from "./balance";
@@ -122,27 +124,26 @@ export function owedBonuses(
   { members, catalog, records, offers, ledger }: GroupProgress,
   now: Date,
 ): OwedEntry[] {
-  const habits = catalog.deeds.filter(
-    (deed) => isRepeatable(deed) && isPublic(deed),
-  );
   const automatic = catalog.achievements.filter(
     (achievement) => !isGrantedByAdmin(achievement) && isPublic(achievement),
   );
+  const ledgerByMemberId = groupedBy(ledger, (entry) => entry.memberId);
+  const deedsByOwnerId = groupedBy(catalog.deeds, (deed) => deed.ownerId);
   return members
     .filter((member) => member.role === "player")
     .flatMap((member) => {
-      const memberLedger = ledger.filter(
-        (entry) => entry.memberId === member.id,
-      );
+      const memberLedger = ledgerByMemberId.get(member.id) ?? [];
+      const memberCatalog = { ...catalog, deeds: deedsByOwnerId.get(member.id) ?? [] };
+      const habits = memberCatalog.deeds.filter((deed) => isRepeatable(deed) && isBankFunded(deed));
       const events = deedEvents(
         records.claimsInState("approved", member.id),
-        catalog,
+        memberCatalog,
       );
       const betsWon = offers.betWinsOf(member.id).length;
       const achievements = new MemberAchievements(
         events,
         betsWon,
-        catalog,
+        memberCatalog,
         memberLedger,
         now,
       );

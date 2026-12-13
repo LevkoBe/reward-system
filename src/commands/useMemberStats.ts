@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useRows } from "../data/data";
-import { MemberStats } from "../derived/derived";
+import { MemberStats, worksheetOf } from "../derived/derived";
 import { useEarnRecords } from "./useEarnRecords";
 
 export function useMemberStats(memberId: string): MemberStats {
@@ -14,7 +14,7 @@ export function useMemberStats(memberId: string): MemberStats {
         memberId,
         ledger,
         records.claimsInState("approved", memberId),
-        { categories, deeds },
+        { categories, deeds: worksheetOf(deeds, memberId) },
         new Date(),
       ),
     [memberId, ledger, records, categories, deeds],

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { claim, effectsOfMove, planIfDecided, skip, unskip } from "../../commands/commands";
+import { claim, effectsOfMove, hideDeed, placeDeed, planIfDecided, skip, unhideDeed, unskip } from "../../commands/commands";
 import { deedRow, memoryGroup, memoryTable } from "../../commands/__tests__/memoryGroup";
 import type { Deed } from "../../data/data";
 import { deedCards, kindOf, orderAtIndex, placementFor, sortedCards, standingOf, type DeedCard, type DeedStanding } from "../derived";
@@ -10,13 +10,13 @@ const nextMonday = new Date(2026, 11, 14, 10);
 
 type ClaimStep = 1 | -1 | "skip";
 
-function standingsAt(now: Date, deeds: Deed[], claims: [Deed, ClaimStep, Date][], hiddenIds: string[] = []): DeedStanding[] {
+function standingsAt(now: Date, deeds: Deed[], claims: [Deed, ClaimStep, Date][]): DeedStanding[] {
   const group = memoryGroup();
   for (const [deed, step, at] of claims) {
     if (step === "skip") skip(group.tables, "ann", deed, at.toISOString());
     else claim(group.tables, group.records(), "ann", deed, step, at.toISOString());
   }
-  const context = { memberId: "ann", records: group.records(), hiddenIds: new Set(hiddenIds), now };
+  const context = { memberId: "ann", records: group.records(), now };
   return deeds.map((deed) => standingOf(deed, context));
 }
 
@@ -66,8 +66,8 @@ describe("standingOf", () => {
   });
 
   it("puts a hidden Deed in Hidden whatever its claims", () => {
-    const quest = deedRow({ repeat: "never" });
-    expect(standingsAt(wednesday, [quest], [[quest, 1, wednesday]], [quest.id])).toEqual(["hidden"]);
+    const quest = deedRow({ repeat: "never", archived: true });
+    expect(standingsAt(wednesday, [quest], [[quest, 1, wednesday]])).toEqual(["hidden"]);
   });
 });
 
@@ -77,7 +77,7 @@ describe("skipping a repeatable Deed", () => {
     const daily = deedRow({ repeat: "day" });
     claim(group.tables, group.records(), "ann", daily, 1, new Date(2026, 11, 1, 10).toISOString());
     skip(group.tables, "ann", daily, wednesday.toISOString());
-    const context = { memberId: "ann", records: group.records(), hiddenIds: new Set<string>(), now: wednesday };
+    const context = { memberId: "ann", records: group.records(), now: wednesday };
     expect(group.claims.map((row) => row.sign)).toEqual([1, -1]);
     expect(standingOf(daily, context)).toBe("skipped");
   });
@@ -175,7 +175,7 @@ describe("a skipped repeatable Deed on the board", () => {
   function columnsAt(now: Date, daily: Deed, steps: ((group: ReturnType<typeof memoryGroup>) => void)[]) {
     const group = memoryGroup();
     for (const step of steps) step(group);
-    const context = { memberId: "ann", records: group.records(), hiddenIds: new Set<string>(), now };
+    const context = { memberId: "ann", records: group.records(), now };
     return deedCards([daily], (deed) => standingOf(deed, context), now).map((card) => card.column);
   }
 
@@ -192,6 +192,41 @@ describe("a skipped repeatable Deed on the board", () => {
     const unskipNow = (group: ReturnType<typeof memoryGroup>) => unskip(group.tables, group.records(), "ann", daily, wednesday);
     expect(columnsAt(wednesday, daily, [skipNow, unskipNow])).toEqual(["repeatable:day"]);
     expect(columnsAt(wednesday, daily, [skipNow, unskipNow, skipNow])).toEqual(["skipped"]);
+  });
+});
+
+describe("moving a Deed on the board", () => {
+  function boardOf(deed: Deed) {
+    const deeds = [deed];
+    const table = memoryTable(deeds);
+    const columnNow = () => deedCards(deeds, (shown) => (shown.archived ? "hidden" : "open"), wednesday)[0].column;
+    return { deeds, table, columnNow };
+  }
+
+  it("re-places the member's own row both ways, never adding a copy", () => {
+    const board = boardOf(deedRow({ repeat: "never" }));
+    placeDeed(board.table, board.deeds[0], "repeatable:week", 0, wednesday);
+    expect(board.deeds).toHaveLength(1);
+    expect(board.columnNow()).toBe("repeatable:week");
+    placeDeed(board.table, board.deeds[0], "one-time", 0, wednesday);
+    expect(board.deeds).toHaveLength(1);
+    expect(board.columnNow()).toBe("one-time");
+  });
+
+  it("hides a Deed into Hidden and shows it back in its list", () => {
+    const board = boardOf(deedRow({ repeat: "never" }));
+    hideDeed(board.table, board.deeds[0]);
+    expect(board.columnNow()).toBe("hidden");
+    unhideDeed(board.table, board.deeds[0]);
+    expect(board.columnNow()).toBe("one-time");
+    hideDeed(board.table, board.deeds[0]);
+    expect(board.columnNow()).toBe("hidden");
+  });
+
+  it("keeps the bank paying for a copy moved to another list", () => {
+    const board = boardOf(deedRow({ repeat: "never", payer: "bank" }));
+    placeDeed(board.table, board.deeds[0], "repeatable:day", 0, wednesday);
+    expect(board.deeds[0]).toMatchObject({ payer: "bank", repeat: "day" });
   });
 });
 

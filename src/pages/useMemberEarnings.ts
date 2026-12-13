@@ -1,30 +1,28 @@
 import { useCallback, useMemo } from "react";
 import { levelOf } from "@levkobe/c7one-dev/progression";
-import { useEarnRecords, useHiddenDeedIds, useItemsInView } from "../commands/commands";
+import { useEarnRecords, useWorksheet } from "../commands/commands";
 import { useRows, type Deed } from "../data/data";
-import { isInBacklog, standingOf, visibleDeeds, type StandingContext } from "../derived/derived";
+import { isInBacklog, rowById, standingOf, visibleDeeds, type StandingContext } from "../derived/derived";
 import type { EarnMode } from "../rules/rules";
 
 export function useMemberEarnings(memberId: string, mode: EarnMode = "all") {
   const records = useEarnRecords();
-  const hiddenIds = useHiddenDeedIds(memberId);
-  const deeds = useRows("deeds");
-  const deedsInView = useItemsInView("deeds", memberId);
+  const worksheet = useWorksheet(memberId);
   const [settings] = useRows("settings");
   const levelScale = settings?.levelScale ?? "fibonacci";
-  const deedById = useMemo(() => new Map(deeds.map((deed) => [deed.id, deed])), [deeds]);
+  const deedById = useMemo(() => rowById(worksheet), [worksheet]);
   const standingContext = useMemo<StandingContext>(
-    () => ({ memberId, records, hiddenIds, now: new Date() }),
-    [memberId, records, hiddenIds],
+    () => ({ memberId, records, now: new Date() }),
+    [memberId, records],
   );
   return {
     records,
     deedById,
-    deedsInView,
+    worksheet,
     standingOfDeed: useCallback((deed: Deed) => standingOf(deed, standingContext), [standingContext]),
     visible: useMemo(
-      () => visibleDeeds(deedsInView.filter((deed) => !isInBacklog(deed)), memberId, records, hiddenIds),
-      [deedsInView, memberId, records, hiddenIds],
+      () => visibleDeeds(worksheet.filter((deed) => !isInBacklog(deed)), memberId, records),
+      [worksheet, memberId, records],
     ),
     metricsOf: useCallback(
       (deed: Deed) => records.deedMetrics(deed, memberId, mode),

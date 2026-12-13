@@ -1,12 +1,11 @@
 import type { Claim, Deed } from "../data/data";
 import {
   claimPriceOf,
+  isBankFunded,
   currentPeriodStartOf,
-  isPublic,
   ledgerAmountOf,
   rollBonusKey,
   rollBonusOf,
-  targetIdOf,
   type EarnRecords,
 } from "../derived/derived";
 import { noCoins, type ClaimCause, type Price } from "../rules/rules";
@@ -29,7 +28,7 @@ export interface ReviewDetails {
 }
 
 function stepCauseOf(records: EarnRecords, memberId: string, deed: Deed, delta: StepSign): ClaimCause {
-  const isRolledDeed = records.liveRoll(memberId)?.deedId === targetIdOf(deed);
+  const isRolledDeed = records.liveRoll(memberId)?.deedId === deed.id;
   return delta > 0 && isRolledDeed ? "roll" : "step";
 }
 
@@ -41,11 +40,11 @@ export function claim(
   delta: StepSign,
   at = now(),
 ): void {
-  const opposite = records.newestPendingClaim(memberId, targetIdOf(deed), -delta);
+  const opposite = records.newestPendingClaim(memberId, deed.id, -delta);
   if (opposite) tables.claims.remove(opposite.id);
   else {
     const cause = stepCauseOf(records, memberId, deed, delta);
-    tables.claims.insert({ memberId, deedId: targetIdOf(deed), sign: delta, cause, at });
+    tables.claims.insert({ memberId, deedId: deed.id, sign: delta, cause, at });
   }
 }
 
@@ -58,22 +57,22 @@ export function roll(
   at = now(),
 ): Deed | undefined {
   const previousDeedId = records.newestRoll(memberId)?.deedId;
-  const freshDeeds = candidateDeeds.filter((deed) => targetIdOf(deed) !== previousDeedId);
+  const freshDeeds = candidateDeeds.filter((deed) => deed.id !== previousDeedId);
   const pool = freshDeeds.length > 0 ? freshDeeds : candidateDeeds;
   if (pool.length === 0) return undefined;
   const rolledDeed = pool[Math.floor(randomFraction() * pool.length)];
-  tables.rolls.insert({ memberId, deedId: targetIdOf(rolledDeed), at });
+  tables.rolls.insert({ memberId, deedId: rolledDeed.id, at });
   return rolledDeed;
 }
 
 export function skip(tables: EarnTables, memberId: string, deed: Deed, at = now()): void {
-  tables.claims.insert({ memberId, deedId: targetIdOf(deed), sign: -1, cause: "skip", at });
+  tables.claims.insert({ memberId, deedId: deed.id, sign: -1, cause: "skip", at });
 }
 
 export function unskip(tables: EarnTables, records: EarnRecords, memberId: string, deed: Deed, today = new Date()): void {
   if (deed.repeat === "never") return;
   const periodStart = currentPeriodStartOf(deed.repeat, today);
-  for (const skipClaim of records.skipClaimsSince(memberId, targetIdOf(deed), periodStart)) tables.claims.remove(skipClaim.id);
+  for (const skipClaim of records.skipClaimsSince(memberId, deed.id, periodStart)) tables.claims.remove(skipClaim.id);
 }
 
 export function justify(
@@ -95,7 +94,7 @@ export function review(
     tables.reviews.insert({ requestId: reviewedClaim.id, verdict, note, at });
     return;
   }
-  if (!isPublic(deed)) return;
+  if (!isBankFunded(deed)) return;
   tables.ledger.insert({
     memberId: reviewedClaim.memberId,
     type: "earn",

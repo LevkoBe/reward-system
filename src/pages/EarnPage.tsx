@@ -1,20 +1,20 @@
 import { useState, type ComponentProps } from "react";
-import { Box, MultiSelect, Select, SlideTabs } from "@levkobe/c7one-dev";
+import { Body, Box, MultiSelect, Select, SlideTabs } from "@levkobe/c7one-dev";
 import { DragArea } from "@levkobe/c7one-dev/dnd";
 import type { Deed } from "../data/data";
-import { isEditableBy } from "../derived/derived";
+import { isMentor, isPublic } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import { deedKinds, deedSorts, earnModes, type BacklogQuadrant, type DeedKind, type DeedSort, type EarnMode } from "../rules/rules";
 import { useCurrentMember } from "../session/session";
 import { BalanceStrip } from "./BalanceStrip";
-import { useCategoryEditor } from "./CategoryEditorDialog";
 import { CategoryMultiSelect } from "./CategorySelect";
-import { CreateButton } from "./CreateButton";
 import { DeedTree } from "./DeedTree";
 import { FilterBar } from "./FilterBar";
-import { ItemEditorDialog, type ItemEditorSubject } from "./ItemEditor";
 import { RandomDeedButton } from "./RandomDeedButton";
-import { usePlanCommands } from "../commands/commands";
+import { usePlanCommands, useStoreCommands } from "../commands/commands";
+import { SponsoredTab } from "./SponsoredTab";
+import { StoreDeedDialog, StoreTree } from "./StoreTree";
+import { useCatalogEditing } from "./useCatalogEditing";
 import {
   DeedBoard,
   useBacklogColumns,
@@ -25,8 +25,10 @@ import {
 
 const treeTab = "tree";
 function DeedBoardTab(boardProps: ComponentProps<typeof DeedBoard>) {
+  const { t } = useI18n();
   return (
-    <Box flow="column" width="fill" height="fill" className="p-4">
+    <Box flow="column" width="fill" height="fill" className="gap-2 p-4">
+      {boardProps.cards.length === 0 && <Body className="text-fg-muted">{t("earn.worksheetEmpty")}</Body>}
       <DeedBoard {...boardProps} />
     </Box>
   );
@@ -108,9 +110,9 @@ function MemberEarnPage({ memberId }: { memberId: string }) {
   const [categoryIds, setCategoryIds] = useState<string[]>([]);
   const [kinds, setKinds] = useState<DeedKind[]>([]);
   const [tab, setTab] = useState("backlog");
-  const [editorSubject, setEditorSubject] = useState<ItemEditorSubject>();
-  const { editCategory, newCategoryButton, categoryEditorDialog } = useCategoryEditor("earn");
-  const openDeed = (deed: Deed) => isEditableBy(deed, memberId) && setEditorSubject({ purpose: "edit", item: deed });
+  const [openStoreDeed, setOpenStoreDeed] = useState<Deed>();
+  const { editItem: openDeed, editCategory, createButtons, editorDialogs } = useCatalogEditing("earn");
+  const { addFromStore } = useStoreCommands(memberId);
   const cards = useDeedCards(memberId, categoryIds, sort);
   const boardProps = { memberId, cards, sort, onOpen: openDeed };
   const { createBacklogDeed } = usePlanCommands(memberId);
@@ -125,8 +127,7 @@ function MemberEarnPage({ memberId }: { memberId: string }) {
         actions={
           <>
             <RandomDeedButton memberId={memberId} cards={cards} />
-            {newCategoryButton}
-            <CreateButton label={t("create.deeds")} onClick={() => setEditorSubject({ purpose: "create" })} />
+            {createButtons}
           </>
         }
       >
@@ -185,16 +186,46 @@ function MemberEarnPage({ memberId }: { memberId: string }) {
               label: t("earn.done"),
               content: <DeedBoardTab {...boardProps} columns={doneColumns} />,
             },
+            {
+              value: "store",
+              label: t("earn.store"),
+              content: (
+                <StoreTree memberId={memberId} categoryIds={categoryIds} onOpen={setOpenStoreDeed} onCategoryEdit={editCategory} />
+              ),
+            },
+            {
+              value: "sponsored",
+              label: t("earn.sponsored"),
+              content: <SponsoredTab memberId={memberId} onOpen={openDeed} />,
+            },
           ]}
         />
       </DragArea>
-      <ItemEditorDialog table="deeds" subject={editorSubject} onClose={() => setEditorSubject(undefined)} />
-      {categoryEditorDialog}
+      <StoreDeedDialog storeDeed={openStoreDeed} onAdd={addFromStore} onClose={() => setOpenStoreDeed(undefined)} />
+      {editorDialogs}
+    </Box>
+  );
+}
+
+function MentorEarnPage({ memberId }: { memberId: string }) {
+  const [categoryIds, setCategoryIds] = useState<string[]>([]);
+  const [sponsoredDeed, setSponsoredDeed] = useState<Deed>();
+  const { editItem, editCategory, createButtons, editorDialogs } = useCatalogEditing("earn");
+  const openStoreDeed = (deed: Deed) => (isPublic(deed) ? editItem(deed) : setSponsoredDeed(deed));
+  return (
+    <Box flow="column" width="fill" height="fill">
+      <FilterBar actions={createButtons}>
+        <CategoryMultiSelect side="earn" values={categoryIds} onValuesChange={setCategoryIds} />
+      </FilterBar>
+      <StoreTree memberId={memberId} categoryIds={categoryIds} onOpen={openStoreDeed} onCategoryEdit={editCategory} />
+      <StoreDeedDialog storeDeed={sponsoredDeed} onClose={() => setSponsoredDeed(undefined)} />
+      {editorDialogs}
     </Box>
   );
 }
 
 export function EarnPage() {
   const member = useCurrentMember();
-  return member ? <MemberEarnPage memberId={member.id} /> : null;
+  if (!member) return null;
+  return isMentor(member) ? <MentorEarnPage memberId={member.id} /> : <MemberEarnPage memberId={member.id} />;
 }

@@ -15,6 +15,7 @@ import {
   deedPriceOf,
   isPublic,
   nextOrder,
+  bankStoreOwnership,
   publicOwnership,
   rewardPriceOf,
   categoryIdOf,
@@ -77,7 +78,7 @@ function NewItemForm({ side, order }: { side: Side; order: number }) {
     <NewRecordForm
       table="deeds"
       fields={deedFields}
-      defaults={{ order, archived: false, createdAt: now(), ...publicOwnership }}
+      defaults={{ order, archived: false, createdAt: now(), ...bankStoreOwnership }}
     />
   ) : (
     <NewRecordForm

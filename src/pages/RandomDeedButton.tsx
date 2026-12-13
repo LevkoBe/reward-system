@@ -4,7 +4,7 @@ import { DynamicIcon, type IconName } from "lucide-react/dynamic";
 import { Body, Box, Button, Icon, Item, Modal } from "@levkobe/c7one-dev";
 import { useEarnCommands, useRollBonus } from "../commands/commands";
 import { useRows, type Deed } from "../data/data";
-import { deedPriceOf, isPublic, type DeedCard } from "../derived/derived";
+import { deedPriceOf, isBankFunded, type DeedCard } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import { useCategoryColors } from "../look/look";
 import { CoinBadge } from "./CoinBadge";
@@ -12,7 +12,7 @@ import { ExamplesList } from "./ItemExamples";
 import { useCoins } from "./useCoins";
 
 function isRollable(card: DeedCard): boolean {
-  return card.standing === "open" && isPublic(card);
+  return card.standing === "open" && isBankFunded(card);
 }
 
 function RolledDeed({ deed }: { deed: Deed }) {

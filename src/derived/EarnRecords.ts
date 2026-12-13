@@ -1,7 +1,6 @@
 import { periodWindow, sumInPeriod } from "@levkobe/c7one-dev/progression";
 import type { Claim, Deed, LedgerEntry, Review, Roll } from "../data/data";
 import { multipliedPrice, periodOptions, type EarnMode, type Price } from "../rules/rules";
-import { targetIdOf } from "./Publications";
 import { RequestLog } from "./RequestLog";
 import { Purse } from "./Purse";
 import { latestByAt, sum } from "./rowMath";
@@ -128,7 +127,7 @@ export class EarnRecords {
     mode: EarnMode = "all",
     now: Date = new Date(),
   ): DeedMetrics {
-    const claims = this.claimsOf(memberId, targetIdOf(deed));
+    const claims = this.claimsOf(memberId, deed.id);
     const approvedSteps = claims.filter(
       (claim) => isStep(claim) && this.requestState(claim.id) === "approved",
     );

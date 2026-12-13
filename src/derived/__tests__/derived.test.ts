@@ -52,13 +52,11 @@ describe("visibleDeeds", () => {
     expect(visibleDeeds([quest], ann, group.records()).open).toEqual([quest]);
   });
 
-  it("leaves out archived Deeds and the Deeds a member hid", () => {
+  it("leaves out the Deeds a member hid", () => {
     const group = memoryGroup();
-    const archived = deedRow({ archived: true });
-    const hidden = deedRow();
+    const hidden = deedRow({ archived: true });
     const shown = deedRow();
-    expect(visibleDeeds([archived, hidden, shown], ann, group.records(), new Set([hidden.id])).open).toEqual([shown]);
-    expect(visibleDeeds([hidden], bob, group.records()).open).toEqual([hidden]);
+    expect(visibleDeeds([hidden, shown], ann, group.records()).open).toEqual([shown]);
   });
 });
 

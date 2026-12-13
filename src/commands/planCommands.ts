@@ -1,23 +1,18 @@
-import type { Deed, HiddenDeed } from "../data/data";
+import type { Deed } from "../data/data";
 import {
   isInBacklog,
   isPlacingColumn,
   kindOf,
   placementFor,
-  privateOwnership,
-  targetIdOf,
+  writtenDeedOwnership,
   type DeedColumn,
   type PlacingColumn,
 } from "../derived/derived";
 import type { BacklogQuadrant } from "../rules/rules";
 import type { StepSign } from "./earnCommands";
-import { saveDraft } from "./publicationCommands";
 import { now, type WriterOf } from "./writers";
 
-export interface PlanTables {
-  deeds: Pick<WriterOf<"deeds">, "insert" | "update">;
-  hiddenDeeds: Pick<WriterOf<"hiddenDeeds">, "insert" | "remove">;
-}
+type DeedWriter = Pick<WriterOf<"deeds">, "insert" | "update">;
 
 export interface MoveEffects {
   unhides: boolean;
@@ -48,19 +43,19 @@ export function effectsOfMove(from: DeedColumn, to: DeedColumn): MoveEffects {
 }
 
 export function createBacklogDeed(
-  tables: PlanTables,
+  deeds: DeedWriter,
   memberId: string,
   name: string,
   quadrant: BacklogQuadrant,
   order: number,
   at = now(),
 ): Deed {
-  return tables.deeds.insert({
+  return deeds.insert({
     name,
     coin: "bronze",
     repeat: "never",
     list: quadrant,
-    ...privateOwnership(memberId),
+    ...writtenDeedOwnership(memberId),
     order,
     archived: false,
     createdAt: at,
@@ -71,23 +66,14 @@ export function planIfDecided(deeds: Pick<WriterOf<"deeds">, "update">, deed: De
   if (isInBacklog(deed) && kindOf(deed) !== "one-time") deeds.update(deed.id, { list: "plan" });
 }
 
-export function placeDeed(
-  tables: PlanTables,
-  memberId: string,
-  deed: Deed,
-  column: PlacingColumn,
-  order: number,
-  today = new Date(),
-): void {
-  saveDraft(tables.deeds, deed, { ...placementFor(column, today), order }, memberId);
+export function placeDeed(deeds: DeedWriter, deed: Deed, column: PlacingColumn, order: number, today = new Date()): void {
+  deeds.update(deed.id, { ...placementFor(column, today), order });
 }
 
-export function hideDeed(tables: PlanTables, memberId: string, deed: Deed): void {
-  tables.hiddenDeeds.insert({ memberId, deedId: targetIdOf(deed) });
+export function hideDeed(deeds: DeedWriter, deed: Deed): void {
+  deeds.update(deed.id, { archived: true });
 }
 
-export function unhideDeed(tables: PlanTables, hiddenRows: readonly HiddenDeed[], memberId: string, deed: Deed): void {
-  const deedId = targetIdOf(deed);
-  for (const row of hiddenRows)
-    if (row.memberId === memberId && row.deedId === deedId) tables.hiddenDeeds.remove(row.id);
+export function unhideDeed(deeds: DeedWriter, deed: Deed): void {
+  deeds.update(deed.id, { archived: false });
 }

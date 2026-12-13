@@ -1,5 +1,5 @@
-import { deedCoinOf, deedPriceOf, privateOwnership, publicOwnership, type OwnedItem } from "../derived/derived";
-import { isSponsorableByTable, type CoinKind, type DeedCoin, type OwnedItemTable, type Price, type Stage } from "../rules/rules";
+import { bankStoreOwnership, deedCoinOf, deedPriceOf, isOffered, privateOwnership, publicOwnership, type OwnedItem } from "../derived/derived";
+import { type CoinKind, type DeedCoin, type OwnedItemTable, type Price, type Stage } from "../rules/rules";
 import { now, type WriterOf } from "./writers";
 
 export type ItemRow = OwnedItem & Record<string, unknown>;
@@ -38,6 +38,9 @@ export function contentOf({
   stage: _stage,
   replacesId: _replacesId,
   revision: _revision,
+  origin: _origin,
+  payer: _payer,
+  sponsorId: _sponsorId,
   ...content
 }: ItemRow): ItemChanges {
   return content;
@@ -51,29 +54,23 @@ export function draftOf(publicItem: ItemRow, memberId: string): ItemChanges {
   };
 }
 
-export function saveDraft(
-  items: ItemWriter,
-  item: ItemRow,
-  changes: ItemChanges,
-  memberId: string,
-): void {
-  if (item.stage === "public")
-    items.insert({ ...draftOf(item, memberId), ...changes });
-  else items.update(item.id, { ...changes, stage: "private" });
-}
-
-function publishedStageOf(itemTable: OwnedItemTable, item: ItemRow): Stage {
-  const isNewItem = item.replacesId === undefined;
-  return isNewItem && isSponsorableByTable[itemTable] ? "sponsored" : "published";
-}
+const publishedStageByTable: Record<OwnedItemTable, (item: ItemRow) => Stage> = {
+  deeds: (deed) => (deed.origin === "written" && deed.coin !== "none" ? "sponsored" : "published"),
+  rewards: (reward) => (reward.replacesId === undefined ? "sponsored" : "published"),
+  achievements: () => "published",
+};
 
 export function publish(items: ItemWriter, itemTable: OwnedItemTable, item: ItemRow): void {
   if (item.stage === "private")
-    items.update(item.id, { stage: publishedStageOf(itemTable, item), revision: item.revision + 1 });
+    items.update(item.id, { stage: publishedStageByTable[itemTable](item), revision: item.revision + 1 });
+}
+
+export function dropDeedFunding(items: ItemWriter, deed: ItemRow): void {
+  items.update(deed.id, { stage: "private", payer: "nobody", sponsorId: undefined, revision: deed.revision + 1 });
 }
 
 export function unpublish(items: ItemWriter, item: ItemRow): void {
-  if (item.stage === "published" || item.stage === "sponsored") items.update(item.id, { stage: "private" });
+  if (isOffered(item)) items.update(item.id, { stage: "private" });
 }
 
 function publicIdAfterApproval(
@@ -87,6 +84,24 @@ function publicIdAfterApproval(
   return item.replacesId;
 }
 
+function storeEntryIdAfterApproval(
+  items: ItemWriter,
+  deed: ItemRow,
+  publicContent: ItemChanges,
+): string | undefined {
+  if (deed.origin !== "written") return undefined;
+  const storeEntry = { ...publicContent, list: "plan", dueOn: undefined, archived: false, ...bankStoreOwnership };
+  return items.insert(storeEntry).id;
+}
+
+type PublicIdAfterApproval = (items: ItemWriter, item: ItemRow, publicContent: ItemChanges) => string | undefined;
+
+const publicIdAfterApprovalByTable: Record<OwnedItemTable, PublicIdAfterApproval> = {
+  deeds: storeEntryIdAfterApproval,
+  rewards: publicIdAfterApproval,
+  achievements: publicIdAfterApproval,
+};
+
 export function approvePublication(
   tables: PublicationTables,
   itemTable: OwnedItemTable,
@@ -95,13 +110,14 @@ export function approvePublication(
   at = now(),
 ): void {
   const publicContent = { ...contentOf(item), ...priceFieldsOf(itemTable, price) };
-  const publicId = publicIdAfterApproval(tables.items, item, publicContent);
+  const publicId = publicIdAfterApprovalByTable[itemTable](tables.items, item, publicContent);
   tables.publications.insert({
     itemTable,
     itemId: item.id,
     revision: item.revision,
     verdict: "approved",
     publicId,
+    price,
     at,
   });
 }

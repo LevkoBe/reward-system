@@ -30,10 +30,16 @@ export { useSettle } from "./useSettle";
 export { useGrant } from "./useGrant";
 export { usePublications } from "./usePublications";
 export { useItemsInView } from "./useItemsInView";
+export { useFundedDeeds } from "./useFundedDeeds";
+export { useWorksheet } from "./useWorksheet";
+export { useStoreDeeds } from "./useStoreDeeds";
+export { useStoreCommands } from "./useStoreCommands";
+export { addFromStore } from "./storeCommands";
 export {
   publish,
   unpublish,
-  saveDraft,
+  draftOf,
+  dropDeedFunding,
   approvePublication,
   declinePublication,
   countFieldByTable,
@@ -50,8 +56,7 @@ export { useOfferCommands } from "./useOfferCommands";
 export { useCatalogDrop } from "./useBoardCommands";
 export { usePlanCommands } from "./usePlanCommands";
 export { createBacklogDeed, effectsOfMove, hideDeed, placeDeed, planIfDecided, unhideDeed } from "./planCommands";
-export type { MoveEffects, PlanTables } from "./planCommands";
-export { useHiddenDeedIds } from "./useHiddenDeedIds";
+export type { MoveEffects } from "./planCommands";
 export { addTargets, forceEvent, planCampaign, settleHome } from "./kingdomCommands";
 export type { KingdomTables } from "./kingdomCommands";
 export { useKingdomCommands } from "./useKingdomCommands";

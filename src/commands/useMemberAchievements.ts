@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useRows } from "../data/data";
-import { deedEvents, MemberAchievements } from "../derived/derived";
+import { deedEvents, MemberAchievements, worksheetOf } from "../derived/derived";
 import { useEarnRecords } from "./useEarnRecords";
 import { useItemsInView } from "./useItemsInView";
 import { useOfferRecords } from "./useOfferRecords";
@@ -13,7 +13,7 @@ export function useMemberAchievements(memberId: string): MemberAchievements {
   const achievements = useItemsInView("achievements", memberId);
   const ledger = useRows("ledger");
   return useMemo(() => {
-    const catalog = { categories, deeds, achievements };
+    const catalog = { categories, deeds: worksheetOf(deeds, memberId), achievements };
     const events = deedEvents(
       records.claimsInState("approved", memberId),
       catalog,

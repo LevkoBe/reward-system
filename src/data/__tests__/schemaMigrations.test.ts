@@ -5,6 +5,23 @@ function migrated(tableName: "deeds" | "rewards" | "achievements" | "claims" | "
   return schema[tableName].options.migrate!(storedRow, storedVersion);
 }
 
+const storeFunding = { origin: "written", payer: "bank" };
+
+describe("splitting deeds into the store and each player's own", () => {
+  it("keeps an ownerless deed as a bank-paid store entry", () => {
+    expect(migrated("deeds", { id: "p", stage: "public", revision: 0, list: "plan", repeat: "day", coin: "gold" }, 8)).toMatchObject({
+      origin: "written",
+      payer: "bank",
+    });
+  });
+
+  it("makes an owned deed the owner's own unpaid deed and cuts its link to the deed it edited", () => {
+    const draft = migrated("deeds", { id: "d", ownerId: "m1", stage: "private", revision: 1, replacesId: "p", list: "plan", repeat: "day", coin: "gold" }, 8);
+    expect(draft).toMatchObject({ ownerId: "m1", origin: "written", payer: "nobody" });
+    expect(draft).not.toHaveProperty("replacesId");
+  });
+});
+
 describe("migrating catalog rows to public items", () => {
   it("makes stored deeds, rewards and achievements public, dropping the sponsorship fields", () => {
     for (const tableName of ["deeds", "rewards", "achievements"] as const) {
@@ -27,16 +44,16 @@ describe("migrating catalog rows to public items", () => {
 
   it("maps the old kinds to a list and a repeat, dropping kind, position, prerequisite and assignee", () => {
     const habit = migrated("deeds", { id: "h", kind: "habit", goalPeriod: "week", prerequisiteId: "p", assigneeId: "m" }, 4);
-    expect(habit).toEqual({ id: "h", list: "plan", repeat: "week", coin: "bronze" });
+    expect(habit).toEqual({ id: "h", list: "plan", repeat: "week", coin: "bronze", ...storeFunding });
     expect(migrated("deeds", { id: "d", kind: "habit" }, 4)).toMatchObject({ repeat: "day" });
-    expect(migrated("deeds", { id: "n", kind: "note", x: 10, y: 20 }, 4)).toEqual({ id: "n", list: "important-not-urgent", repeat: "never", coin: "bronze" });
-    expect(migrated("deeds", { id: "s", kind: "scheduled", dueOn: "2026-12-31" }, 4)).toEqual({ id: "s", list: "plan", repeat: "never", dueOn: "2026-12-31", coin: "bronze" });
-    expect(migrated("deeds", { id: "o", kind: "one-time", dueOn: "2026-12-31" }, 4)).toEqual({ id: "o", list: "plan", repeat: "never", coin: "bronze" });
+    expect(migrated("deeds", { id: "n", kind: "note", x: 10, y: 20 }, 4)).toEqual({ id: "n", list: "important-not-urgent", repeat: "never", coin: "bronze", ...storeFunding });
+    expect(migrated("deeds", { id: "s", kind: "scheduled", dueOn: "2026-12-31" }, 4)).toEqual({ id: "s", list: "plan", repeat: "never", dueOn: "2026-12-31", coin: "bronze", ...storeFunding });
+    expect(migrated("deeds", { id: "o", kind: "one-time", dueOn: "2026-12-31" }, 4)).toEqual({ id: "o", list: "plan", repeat: "never", coin: "bronze", ...storeFunding });
   });
 
   it("leaves rows at the current version alone", () => {
-    const row = { id: "x", stage: "private", revision: 2, ownerId: "m1", list: "plan", repeat: "never", coin: "gold" };
-    expect(migrated("deeds", row, 8)).toEqual(row);
+    const row = { id: "x", stage: "private", revision: 2, ownerId: "m1", origin: "store", payer: "sponsor", sponsorId: "m2", list: "plan", repeat: "never", coin: "gold" };
+    expect(migrated("deeds", row, 9)).toEqual(row);
   });
 
   it("moves a version-5 backlog deed into the default backlog quadrant and leaves a planned one alone", () => {
@@ -52,7 +69,7 @@ describe("migrating catalog rows to public items", () => {
 describe("removing goals and limits", () => {
   it("drops the goal and limit of a stored deed and the limit of a stored reward", () => {
     const deed = migrated("deeds", { id: "d", list: "plan", repeat: "day", coin: "gold", goal: 3, limit: 5 }, 7);
-    expect(deed).toEqual({ id: "d", list: "plan", repeat: "day", coin: "gold" });
+    expect(deed).toEqual({ id: "d", list: "plan", repeat: "day", coin: "gold", ...storeFunding });
     const reward = migrated("rewards", { id: "r", cost: 2, coin: "silver", limit: 1 }, 5);
     expect(reward).toEqual({ id: "r", cost: 2, coin: "silver" });
   });

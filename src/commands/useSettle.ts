@@ -3,6 +3,7 @@ import { useDataStatus, useRows, useTable } from "../data/data";
 import { owedBonuses, owedSponsorPayments, type OwedEntry } from "../derived/derived";
 import { settle } from "./progressCommands";
 import { useEarnRecords } from "./useEarnRecords";
+import { useFundedDeeds } from "./useFundedDeeds";
 import { useOfferRecords } from "./useOfferRecords";
 import { useSpendRecords } from "./useSpendRecords";
 
@@ -21,7 +22,7 @@ export function useSettle(isSettling: boolean): void {
   const offers = useOfferRecords();
   const members = useRows("members");
   const categories = useRows("categories");
-  const deeds = useRows("deeds");
+  const deeds = useFundedDeeds();
   const rewards = useRows("rewards");
   const achievements = useRows("achievements");
   const ledger = useRows("ledger");
