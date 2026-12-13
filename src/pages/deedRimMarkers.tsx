@@ -7,6 +7,7 @@ import type { Price } from "../rules/rules";
 import { achievementIcon, type AchievementBadge } from "./achievementBadge";
 import { AchievementDetails } from "./AchievementTile";
 import { IconRimBadge } from "./IconRimBadge";
+import { examplesRimMarkers } from "./ItemExamples";
 import { PriceRimMarker } from "./PriceRimMarker";
 
 export type DeedLeaf = CatalogLeaf & {
@@ -16,6 +17,7 @@ export type DeedLeaf = CatalogLeaf & {
   badges: AchievementBadge[];
   isFinished: boolean;
   isRolled: boolean;
+  examples?: readonly string[];
 };
 
 function AchievementMarker({ badge }: { badge: AchievementBadge }) {
@@ -58,6 +60,7 @@ export function deedRimMarkers(leaf: TreeLeaf<DeedLeaf>) {
     <LevelBadge key="level" level={leaf.level} />,
     <PriceRimMarker key="price" price={leaf.price} status={leaf.status} />,
     ...(leaf.isRolled ? [<RolledMarker key="rolled" />] : []),
+    ...examplesRimMarkers(leaf.examples),
     ...leaf.badges.map((badge) => (
       <AchievementMarker key={badge.achievementId} badge={badge} />
     )),

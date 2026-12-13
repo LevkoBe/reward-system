@@ -24,10 +24,10 @@ function sourceRows(): CatalogRows {
     categories: sourceCategories,
     achievements: [hero],
     deeds: [
-      deedRow({ id: "dishes", name: "Dishes", categoryId: "kitchen" }),
+      deedRow({ id: "dishes", name: "Dishes", categoryId: "kitchen", examples: ["Plates", "Pans"] }),
       deedRow({ id: "annsDeed", name: "Ann's run", categoryId: "chores", ownerId: "ann", stage: "sponsored" as Deed["stage"] }),
     ],
-    rewards: [rewardRow({ id: "cake", name: "Cake", categoryId: "treats", gateAchievementId: "hero", gateLevel: 2 })],
+    rewards: [rewardRow({ id: "cake", name: "Cake", categoryId: "treats", gateAchievementId: "hero", gateLevel: 2, examples: ["Cupcake"] })],
   };
 }
 
@@ -82,6 +82,13 @@ describe("catalog file", () => {
     const counts = importCatalog(group.tables, roundTrip(ann, false), group.rows, mentor, "exportersOwn");
     expect(counts).toEqual({ deeds: 1, rewards: 0 });
     expect(group.rows.deeds.map((deed) => deed.name)).toEqual(["Ann's run"]);
+  });
+
+  it("carries each deed's and reward's examples into the importing group", () => {
+    const group = emptyGroup();
+    importCatalog(group.tables, roundTrip(mentor, false), group.rows, mentor, "all");
+    expect(group.rows.deeds.find((deed) => deed.name === "Dishes")?.examples).toEqual(["Plates", "Pans"]);
+    expect(group.rows.rewards[0].examples).toEqual(["Cupcake"]);
   });
 
   it("drops the goal and limit an older file still carries", () => {

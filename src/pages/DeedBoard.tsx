@@ -21,6 +21,7 @@ import {
 import { useI18n } from "../i18n/i18n";
 import { periods, type DeedSort } from "../rules/rules";
 import { DeedPriceBadge } from "./DeedPriceBadge";
+import { NameWithExamples } from "./ItemExamples";
 import { signedCount } from "./signedCount";
 import { useMemberEarnings } from "./useMemberEarnings";
 
@@ -167,7 +168,7 @@ function CardBody({ face }: { face: CardFace }) {
   return (
     <Box flow="column" width="fill" className={cn("gap-1", isSkipped && "opacity-50")}>
       <Unit as="span" className={cn("text-sm font-medium", isSkipped && "line-through")}>
-        {face.card.name}
+        <NameWithExamples name={face.card.name} examples={face.card.examples} />
       </Unit>
       <Box flow="row" width="fill" className="inline-flex flex-wrap items-center gap-2 text-xs">
         <DeedPriceBadge price={deedPriceOf(face.card)} status={face.status} />

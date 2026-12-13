@@ -103,6 +103,16 @@ describe("publishing and the mentor's decision", () => {
     expect(group.view(ann).map((deed) => deed.id)).toEqual([shared.id]);
   });
 
+  it("keeps a draft's examples when the mentor approves it into the public item", () => {
+    const shared = deedRow({ name: "Small chore", examples: ["Sweep"] });
+    const group = catalogGroup([shared]);
+    saveDraft(group.deedTable, shared, { examples: ["Sweep", "Clear the table"] }, ann);
+    expect(group.deeds[1].examples).toEqual(["Sweep", "Clear the table"]);
+    publish(group.deedTable, "deeds", group.deeds[1]);
+    approvePublication(group.publicationTables, "deeds", group.deeds[1], { count: 1, coin: "silver" }, nextTime());
+    expect(group.deeds[0].examples).toEqual(["Sweep", "Clear the table"]);
+  });
+
   it("a sponsored deed the bank declines stays live and paid by its author, until it's edited and published again", () => {
     const mine = ownDeed();
     const group = catalogGroup([mine]);

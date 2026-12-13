@@ -26,15 +26,16 @@ import { useCatalogTreeActions, useCatalogTreeAmounts } from "./catalogTreeActio
 import { TitledCircle, TitledRow } from "./titledTreeNodes";
 import { useNodeTone } from "../look/look";
 import type { Price } from "../rules/rules";
+import { examplesRimMarkers } from "./ItemExamples";
 import { PriceRimMarker } from "./PriceRimMarker";
 import { useCoins } from "./useCoins";
 
-type RewardLeaf = CatalogLeaf & { price: Price; status: ItemStatus };
+type RewardLeaf = CatalogLeaf & { price: Price; status: ItemStatus; examples?: readonly string[] };
 
 const rewardTreeNodes: Partial<TreeViewSlots<RewardLeaf>> = { circle: TitledCircle, row: TitledRow };
 
 function rewardRimMarkers(leaf: TreeLeaf<RewardLeaf>) {
-  return [<PriceRimMarker key="price" price={leaf.price} status={leaf.status} />];
+  return [<PriceRimMarker key="price" price={leaf.price} status={leaf.status} />, ...examplesRimMarkers(leaf.examples)];
 }
 
 interface RewardTreeProps {
@@ -74,7 +75,12 @@ export function RewardTree({ memberId, categoryId, onOpen, onCategoryEdit }: Rew
         level: reward.gateLevel ?? "",
       });
     const leafOf = (reward: Reward): RewardLeaf => {
-      const pricedLeaf = { value: reward.id, price: rewardPriceOf(reward), status: publications.statusOf(reward) };
+      const pricedLeaf = {
+        value: reward.id,
+        price: rewardPriceOf(reward),
+        status: publications.statusOf(reward),
+        examples: reward.examples,
+      };
       if (!isUnlocked(reward, levelOfAchievement)) {
         return { ...pricedLeaf, label: lockedLabel(reward), icon: Lock, disabled: true };
       }

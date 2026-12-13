@@ -170,6 +170,7 @@ export const schema = defineSchema({
   deeds: table(
     {
       name: field.text(),
+      examples: field.textList().optional(),
       categoryId: field.ref("categories").where(isOnSide("earn")).optional(),
       coin: field.choice(deedCoins),
       repeat: field.choice(repeats),
@@ -192,6 +193,7 @@ export const schema = defineSchema({
   rewards: table(
     {
       name: field.text(),
+      examples: field.textList().optional(),
       categoryId: field.ref("categories").where(isOnSide("spend")),
       cost: field.number(),
       coin: field.choice(coinKinds),

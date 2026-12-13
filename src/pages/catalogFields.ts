@@ -3,6 +3,7 @@ import type { Side } from "../rules/rules";
 export const categoryFields = ["name", "parentId", "icon", "color"] as const;
 export const deedFields = [
   "name",
+  "examples",
   "categoryId",
   "repeat",
   "dueOn",
@@ -10,6 +11,7 @@ export const deedFields = [
 ] as const;
 export const rewardFields = [
   "name",
+  "examples",
   "categoryId",
   "gateAchievementId",
   "gateLevel",

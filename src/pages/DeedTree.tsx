@@ -59,6 +59,7 @@ export function DeedTree({
       return {
         value: deed.id,
         label: deed.name,
+        examples: deed.examples,
         title: tn("earn.completions", completions),
         price: deedPriceOf(deed),
         status: publications.statusOf(deed),

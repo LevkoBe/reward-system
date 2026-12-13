@@ -1,10 +1,8 @@
 # Plans
 
-- [ ] clicking "X" doesn't hide deeds from repeatable list, even though they should only reappear the next day, NOT immediately after "dissolving"
-- [ ] add option "None" to payment. Especially good to mark that the person who created the item doesn't want to pay for it
-- [ ] show the price if any present (currently "draft" doesn't show it)
-- [ ] move items from "backlog" whenever their "fate" is decided (deadline or repetition is set)
-- [ ] add sorting for lists (price, alphabet, recency, etc)
+- [ ] Add time estimate field
+- [ ] Replace "Link" for tasks having examples with some other visualization or none - to remove size difference of cards
+- [ ] think of the list view on tree subtab. Looks bad
 
 # When I have no other changes to make
 
