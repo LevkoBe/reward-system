@@ -30,11 +30,13 @@ import {
   type Publications,
 } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
-import type { OwnedItemTable } from "../rules/rules";
+import { newDeedDefaults, type OwnedItemTable } from "../rules/rules";
 import { useCurrentMember } from "../session/session";
 import {
-  deedFields,
+  deedFormKindOf,
+  newDeedFormKindFor,
   rewardFields,
+  useDeedFields,
   type CatalogItemTable,
 } from "./catalogFields";
 import { StatusTag } from "./StatusTag";
@@ -171,14 +173,31 @@ function useSaveThenPublish(table: CatalogItemTable, subject: ItemEditorSubject 
 
 const formParts = { submit: null, formId: itemFormId } as const;
 
-function DeedForm({ subject, member, onSaved }: ItemFormProps) {
+function NewDeedForm({ member, defaults, onSaved }: { member: Member; defaults?: Partial<Deed>; onSaved: (row: Item) => void }) {
   const deeds = useRows("deeds");
-  if (subject.purpose === "create") {
-    const defaults = { repeat: "never", list: "plan", coin: "bronze", order: nextOrder(deeds), archived: false, createdAt: now(), ...deedOwnershipFor(member), ...subject.defaults } as const;
-    return <NewRecordForm table="deeds" fields={deedFields} defaults={defaults} onSaved={onSaved} {...formParts} />;
-  }
-  const { item } = subject;
-  return <RecordEditForm table="deeds" id={item.id} fields={deedFields} onSaved={onSaved} {...formParts} />;
+  const fields = useDeedFields(newDeedFormKindFor(member));
+  const newDeed = {
+    repeat: "never",
+    list: "plan",
+    coin: "bronze",
+    ...newDeedDefaults,
+    order: nextOrder(deeds),
+    archived: false,
+    createdAt: now(),
+    ...deedOwnershipFor(member),
+    ...defaults,
+  } as const;
+  return <NewRecordForm table="deeds" fields={fields} defaults={newDeed} onSaved={onSaved} {...formParts} />;
+}
+
+function DeedEditForm({ deed, onSaved }: { deed: Deed; onSaved: (row: Item) => void }) {
+  const fields = useDeedFields(deedFormKindOf(deed));
+  return <RecordEditForm table="deeds" id={deed.id} fields={fields} onSaved={onSaved} {...formParts} />;
+}
+
+function DeedForm({ subject, member, onSaved }: ItemFormProps) {
+  if (subject.purpose === "create") return <NewDeedForm member={member} defaults={subject.defaults} onSaved={onSaved} />;
+  return <DeedEditForm deed={subject.item as Deed} onSaved={onSaved} />;
 }
 
 function RewardForm({ subject, member, onSaved }: ItemFormProps) {

@@ -23,11 +23,11 @@ import {
   type CatalogNode,
 } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
-import { copperValueOfPrice, type Side } from "../rules/rules";
+import { copperValueOfPrice, newDeedDefaults, type Side } from "../rules/rules";
 import {
   itemTableBySide,
-  deedFields,
   rewardFields,
+  useDeedFields,
   type CatalogItemTable,
 } from "./catalogFields";
 import { CatalogRowDialog } from "./CatalogRowDialog";
@@ -74,11 +74,12 @@ function leafOf(row: CatalogRow): CatalogLeaf {
 }
 
 function NewItemForm({ side, order }: { side: Side; order: number }) {
+  const deedFields = useDeedFields("bank");
   return side === "earn" ? (
     <NewRecordForm
       table="deeds"
       fields={deedFields}
-      defaults={{ order, archived: false, createdAt: now(), ...bankStoreOwnership }}
+      defaults={{ order, archived: false, createdAt: now(), ...newDeedDefaults, ...bankStoreOwnership }}
     />
   ) : (
     <NewRecordForm

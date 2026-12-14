@@ -80,7 +80,20 @@ function migratedDeed(storedRow: StoredRow, storedVersion: number): StoredRow {
   const quadranted = storedVersion < 6 ? withBacklogQuadrant(listed) : listed;
   const coined = storedVersion < 7 ? withCoinFromBills(quadranted) : quadranted;
   const withoutGoal = storedVersion < 8 ? withoutFields("goal", "limit")(coined) : coined;
-  return storedVersion < 9 ? withFundingOfOwner(withoutGoal) : withoutGoal;
+  const funded = storedVersion < 9 ? withFundingOfOwner(withoutGoal) : withoutGoal;
+  const sponsored = storedVersion < 10 ? withSponsoring(funded) : funded;
+  return storedVersion < 11 ? withEstimateInMinutes(sponsored) : sponsored;
+}
+
+function withSponsoring(storedRow: StoredRow): StoredRow {
+  return { sponsoring: storedRow.stage === "sponsored", ...storedRow };
+}
+
+const minutesPerOldEstimateUnit: Record<string, number> = { minute: 1, hour: 60, day: 24 * 60 };
+
+function withEstimateInMinutes({ estimate, estimateUnit, ...storedRow }: StoredRow): StoredRow {
+  if (typeof estimate !== "number") return storedRow;
+  return { ...storedRow, estimate: estimate * (minutesPerOldEstimateUnit[String(estimateUnit)] ?? 1) };
 }
 
 function withFundingOfOwner({ replacesId: _replacesId, ...storedRow }: StoredRow): StoredRow {
@@ -194,13 +207,16 @@ export const schema = defineSchema({
       coin: field.choice(deedCoins),
       repeat: field.choice(repeats),
       dueOn: field.date().optional(),
+      estimate: field.duration().optional(),
+      sponsoring: field.boolean(),
       list: field.choice(deedLists),
       ...deedOwnership,
+      authorId: field.ref("members").optional(),
       order: field.number(),
       archived: field.boolean(),
       createdAt: field.datetime().optional(),
     },
-    { labelField: "name", ownedBy: "ownerId", version: 9, migrate: migratedDeed },
+    { labelField: "name", ownedBy: "ownerId", version: 11, migrate: migratedDeed },
   ),
   rewards: table(
     {

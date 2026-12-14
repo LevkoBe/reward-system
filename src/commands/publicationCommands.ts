@@ -41,6 +41,8 @@ export function contentOf({
   origin: _origin,
   payer: _payer,
   sponsorId: _sponsorId,
+  sponsoring: _sponsoring,
+  authorId: _authorId,
   ...content
 }: ItemRow): ItemChanges {
   return content;
@@ -55,7 +57,7 @@ export function draftOf(publicItem: ItemRow, memberId: string): ItemChanges {
 }
 
 const publishedStageByTable: Record<OwnedItemTable, (item: ItemRow) => Stage> = {
-  deeds: (deed) => (deed.origin === "written" && deed.coin !== "none" ? "sponsored" : "published"),
+  deeds: (deed) => (deed.origin === "written" && deed.sponsoring === true && deed.coin !== "none" ? "sponsored" : "published"),
   rewards: (reward) => (reward.replacesId === undefined ? "sponsored" : "published"),
   achievements: () => "published",
 };
@@ -90,7 +92,15 @@ function storeEntryIdAfterApproval(
   publicContent: ItemChanges,
 ): string | undefined {
   if (deed.origin !== "written") return undefined;
-  const storeEntry = { ...publicContent, list: "plan", dueOn: undefined, archived: false, ...bankStoreOwnership };
+  const storeEntry = {
+    ...publicContent,
+    list: "plan",
+    dueOn: undefined,
+    archived: false,
+    sponsoring: false,
+    ...bankStoreOwnership,
+    authorId: deed.ownerId,
+  };
   return items.insert(storeEntry).id;
 }
 

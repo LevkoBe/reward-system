@@ -20,6 +20,7 @@ import {
 import { useI18n } from "../i18n/i18n";
 import { periods, type DeedSort } from "../rules/rules";
 import { DeedPriceBadge } from "./DeedPriceBadge";
+import { EstimateMark } from "./EstimateMark";
 import { NameWithExamples } from "./ItemExamples";
 import { signedCount } from "./signedCount";
 import { useMemberEarnings } from "./useMemberEarnings";
@@ -172,6 +173,7 @@ function CardBody({ face }: { face: CardFace }) {
       <Box flow="row" width="fill" className="inline-flex flex-wrap items-center gap-2 text-xs">
         <DeedPriceBadge price={deedPriceOf(face.card)} status={face.status} />
         <KindMarkers deed={face.card} today={face.today} />
+        <EstimateMark deed={face.card} />
         {face.isRolled && <RolledMarker />}
         <CardStatsRow stats={face.stats} />
       </Box>

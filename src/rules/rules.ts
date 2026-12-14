@@ -46,6 +46,8 @@ export type DeedOrigin = (typeof deedOrigins)[number];
 export const deedPayers = ["nobody", "bank", "sponsor"] as const;
 export type DeedPayer = (typeof deedPayers)[number];
 
+export const newDeedDefaults = { sponsoring: false } as const;
+
 export const ownedItemTables = ["deeds", "rewards", "achievements"] as const;
 export type OwnedItemTable = (typeof ownedItemTables)[number];
 

@@ -53,7 +53,7 @@ describe("each player's own deeds", () => {
 
 describe("publishing a deed and the mentor's decision", () => {
   it("offers a priced deed in the others' store, paid by its author and offered to the bank", () => {
-    const mine = writtenDeed({ name: "Wash the car" });
+    const mine = writtenDeed({ name: "Wash the car", sponsoring: true });
     const group = catalogGroup([mine]);
     publish(group.deedTable, "deeds", mine);
     expect(group.statusOf(group.deeds[0])).toBe("sponsored");
@@ -63,6 +63,21 @@ describe("publishing a deed and the mentor's decision", () => {
     expect(new Publications(group.publications).isAwaitingDecision(group.deeds[0], "deeds")).toBe(true);
   });
 
+  it("asks the bank for a priced deed its author doesn't pay for, and keeps it out of the store", () => {
+    const mine = writtenDeed({ name: "Wash the car", sponsoring: false });
+    const group = catalogGroup([mine]);
+    publish(group.deedTable, "deeds", mine);
+    expect(group.statusOf(group.deeds[0])).toBe("awaiting");
+    expect(group.store(bob)).toEqual([]);
+  });
+
+  it("asks the bank for an unpriced deed even when its author offers to pay", () => {
+    const mine = writtenDeed({ coin: "none", sponsoring: true });
+    const group = catalogGroup([mine]);
+    publish(group.deedTable, "deeds", mine);
+    expect(group.statusOf(group.deeds[0])).toBe("awaiting");
+  });
+
   it("keeps a deed published without a price out of the store until the mentor prices it", () => {
     const mine = writtenDeed({ name: "Wash the car", coin: "none" });
     const group = catalogGroup([mine]);
@@ -70,13 +85,13 @@ describe("publishing a deed and the mentor's decision", () => {
     expect(group.statusOf(group.deeds[0])).toBe("awaiting");
     expect(group.store(bob)).toEqual([]);
     approvePublication(group.publicationTables, "deeds", group.deeds[0], gold, nextTime());
-    expect(group.store(bob).map((deed) => [deed.name, deed.coin, deed.payer])).toEqual([["Wash the car", "gold", "bank"]]);
+    expect(group.store(bob).map((deed) => [deed.name, deed.coin, deed.payer, deed.authorId])).toEqual([["Wash the car", "gold", "bank", ann]]);
     expect(group.worksheet(ann).map((deed) => [deed.coin, deed.payer])).toEqual([["gold", "bank"]]);
     expect(group.statusOf(group.deeds[0])).toBe("public");
   });
 
   it("replaces the author's entry in the store with the bank's once the bank adopts a sponsored deed", () => {
-    const mine = writtenDeed({ name: "Wash the car" });
+    const mine = writtenDeed({ name: "Wash the car", sponsoring: true });
     const group = catalogGroup([mine]);
     publish(group.deedTable, "deeds", mine);
     approvePublication(group.publicationTables, "deeds", group.deeds[0], gold, nextTime());
@@ -111,7 +126,7 @@ describe("publishing a deed and the mentor's decision", () => {
   });
 
   it("keeps a sponsored deed the bank declines in the store, paid by its author", () => {
-    const mine = writtenDeed();
+    const mine = writtenDeed({ sponsoring: true });
     const group = catalogGroup([mine]);
     publish(group.deedTable, "deeds", mine);
     declinePublication(group.publicationTables, "deeds", group.deeds[0], nextTime());
@@ -130,7 +145,7 @@ describe("publishing a deed and the mentor's decision", () => {
   });
 
   it("removes a withdrawn sponsored deed from the store and keeps it on its author's list, and offers it again", () => {
-    const mine = writtenDeed();
+    const mine = writtenDeed({ sponsoring: true });
     const group = catalogGroup([mine]);
     publish(group.deedTable, "deeds", mine);
     unpublish(group.deedTable, group.deeds[0]);

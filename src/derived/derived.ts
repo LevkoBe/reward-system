@@ -59,6 +59,7 @@ export {
   isBankFunded,
   storeFundingOf,
   hasAgreedTermsChanged,
+  storeSectionsOf,
 } from "./deedOwnership";
 export { dueOnFor, periodDueBy, isOverdue } from "./duePeriods";
 export { kindOf, isBacklogQuadrant, isInBacklog, isRepeatable, isRepeatingInPlan } from "./deedKind";

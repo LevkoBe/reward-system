@@ -1,6 +1,7 @@
 import type { Deed, Member } from "../data/data";
 import type { DeedPayer } from "../rules/rules";
 import { isMentor, isPublic, privateOwnership, publicOwnership } from "./Publications";
+import { groupedBy } from "./rowMath";
 
 export const bankStoreOwnership = { ...publicOwnership, origin: "written", payer: "bank" } as const;
 
@@ -33,8 +34,24 @@ export function storeFundingOf(storeDeed: Deed): StoreFunding {
   return isPublic(storeDeed) ? { payer: "bank" } : { payer: "sponsor", sponsorId: storeDeed.ownerId };
 }
 
-const agreedDeedFields = ["name", "examples", "coin"] as const;
+const agreedDeedFields = ["name", "examples", "coin", "sponsoring"] as const;
 
 export function hasAgreedTermsChanged(before: Deed, after: Deed): boolean {
   return agreedDeedFields.some((fieldName) => JSON.stringify(before[fieldName]) !== JSON.stringify(after[fieldName]));
+}
+
+function storeSectionAuthorOf(storeDeed: Pick<Deed, "ownerId" | "stage" | "authorId">): string | undefined {
+  return isPublic(storeDeed) ? storeDeed.authorId : storeDeed.ownerId;
+}
+
+interface StoreSections {
+  commonDeeds: Deed[];
+  deedsByAuthorId: Map<string, Deed[]>;
+}
+
+export function storeSectionsOf(storeDeeds: readonly Deed[]): StoreSections {
+  return {
+    commonDeeds: storeDeeds.filter((deed) => storeSectionAuthorOf(deed) === undefined),
+    deedsByAuthorId: groupedBy(storeDeeds, storeSectionAuthorOf),
+  };
 }

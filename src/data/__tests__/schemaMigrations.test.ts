@@ -5,7 +5,28 @@ function migrated(tableName: "deeds" | "rewards" | "achievements" | "claims" | "
   return schema[tableName].options.migrate!(storedRow, storedVersion);
 }
 
-const storeFunding = { origin: "written", payer: "bank" };
+const storeFunding = { origin: "written", payer: "bank", sponsoring: false };
+
+describe("adding the time estimate and the sponsor choice", () => {
+  it("keeps an unpublished deed unsponsored and without an estimate", () => {
+    const deed = migrated("deeds", { id: "d", ownerId: "m1", stage: "private", revision: 0, origin: "written", payer: "nobody" }, 9);
+    expect(deed).toMatchObject({ sponsoring: false });
+    expect(deed).not.toHaveProperty("estimate");
+  });
+
+  it("turns an estimate stored with its unit into minutes", () => {
+    const inHours = migrated("deeds", { id: "d", stage: "private", revision: 0, estimate: 2, estimateUnit: "hour" }, 10);
+    expect(inHours).toMatchObject({ estimate: 120 });
+    expect(inHours).not.toHaveProperty("estimateUnit");
+    expect(migrated("deeds", { id: "d", stage: "private", revision: 0, estimate: 1, estimateUnit: "day" }, 10)).toMatchObject({ estimate: 1440 });
+    expect(migrated("deeds", { id: "d", stage: "private", revision: 0, estimateUnit: "minute" }, 10)).not.toHaveProperty("estimateUnit");
+  });
+
+  it("keeps a deed its author already sponsors in the store sponsored", () => {
+    const deed = migrated("deeds", { id: "d", ownerId: "m1", stage: "sponsored", revision: 1, origin: "written", payer: "nobody" }, 9);
+    expect(deed).toMatchObject({ sponsoring: true });
+  });
+});
 
 describe("splitting deeds into the store and each player's own", () => {
   it("keeps an ownerless deed as a bank-paid store entry", () => {
@@ -52,8 +73,8 @@ describe("migrating catalog rows to public items", () => {
   });
 
   it("leaves rows at the current version alone", () => {
-    const row = { id: "x", stage: "private", revision: 2, ownerId: "m1", origin: "store", payer: "sponsor", sponsorId: "m2", list: "plan", repeat: "never", coin: "gold" };
-    expect(migrated("deeds", row, 9)).toEqual(row);
+    const row = { id: "x", stage: "private", revision: 2, ownerId: "m1", origin: "store", payer: "sponsor", sponsorId: "m2", list: "plan", repeat: "never", coin: "gold", estimate: 90, sponsoring: false };
+    expect(migrated("deeds", row, 11)).toEqual(row);
   });
 
   it("moves a version-5 backlog deed into the default backlog quadrant and leaves a planned one alone", () => {

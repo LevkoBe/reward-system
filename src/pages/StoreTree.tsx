@@ -1,15 +1,17 @@
 import { useMemo } from "react";
-import { Body, Box, Button, EmptyMessage, Icon, Modal } from "@levkobe/c7one-dev";
+import { Body, Box, Button, EmptyMessage, Icon, Modal, type IconSource } from "@levkobe/c7one-dev";
 import { TreeView } from "@levkobe/c7one-dev/graph";
-import { Plus } from "lucide-react";
+import { Landmark, Plus, UserRound } from "lucide-react";
 import { usePublications, useStoreDeeds } from "../commands/commands";
 import { useRows, type Deed } from "../data/data";
-import { catalogEntries, deedPriceOf, rowById, storeFundingOf } from "../derived/derived";
+import { catalogEntries, deedPriceOf, rowById, storeFundingOf, storeSectionsOf } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import { useNodeTone } from "../look/look";
 import type { CategoryEditorSubject } from "./CategoryEditorDialog";
 import { useCatalogTreeActions, useCategoryLeafFilter } from "./catalogTreeActions";
 import { CoinBadge } from "./CoinBadge";
+import { EstimateMark } from "./EstimateMark";
+import { estimateTextOf } from "./estimateText";
 import { ExamplesList } from "./ItemExamples";
 import { pricedLeafRimMarkers, type PricedLeaf } from "./pricedLeaf";
 import { titledTreeNodes } from "./titledTreeNodes";
@@ -27,10 +29,11 @@ interface StoreTreeProps {
 }
 
 export function StoreTree({ memberId, categoryIds, onOpen, onCategoryEdit }: StoreTreeProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const categories = useRows("categories");
   const storeDeeds = useStoreDeeds(memberId);
   const publications = usePublications();
+  const nameById = useMemberNameById();
   const deedById = useMemo(() => rowById(storeDeeds), [storeDeeds]);
 
   const items = useMemo(() => {
@@ -40,9 +43,20 @@ export function StoreTree({ memberId, categoryIds, onOpen, onCategoryEdit }: Sto
       price: deedPriceOf(deed),
       status: publications.statusOf(deed),
       examples: deed.examples,
+      title: estimateTextOf(deed, locale),
     });
-    return catalogEntries(categories, "earn", storeDeeds, leafOf, t("category.uncategorized"));
-  }, [categories, storeDeeds, publications, t]);
+    const sectionOf = (label: string, icon: IconSource, deeds: readonly Deed[]) => ({
+      label,
+      icon,
+      items: catalogEntries(categories, "earn", deeds, leafOf, t("category.uncategorized")),
+    });
+    const { commonDeeds, deedsByAuthorId } = storeSectionsOf(storeDeeds);
+    const authorSections = [...deedsByAuthorId]
+      .map(([authorId, deeds]) => sectionOf(nameById.get(authorId) ?? "", UserRound, deeds))
+      .sort((left, right) => left.label.localeCompare(right.label, locale));
+    const commonSections = commonDeeds.length > 0 ? [sectionOf(t("store.common"), Landmark, commonDeeds)] : [];
+    return [...commonSections, ...authorSections];
+  }, [categories, storeDeeds, publications, nameById, locale, t]);
 
   const isShown = useCategoryLeafFilter(deedById, categoryIds, "earn");
   const nodeTone = useNodeTone(deedById);
@@ -80,6 +94,7 @@ function StoreDeedDetails({ storeDeed }: { storeDeed: Deed }) {
         <CoinBadge price={deedPriceOf(storeDeed)} />
         <Body>{payerText}</Body>
       </Box>
+      <EstimateMark deed={storeDeed} />
       {storeDeed.examples && <ExamplesList examples={storeDeed.examples} />}
     </Box>
   );

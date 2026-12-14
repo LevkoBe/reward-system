@@ -45,6 +45,7 @@ export function deedRow(overrides: Partial<Deed> = {}): Deed {
     revision: 0,
     origin: "store",
     payer: "bank",
+    sponsoring: false,
     archived: false,
     order: 0,
     ...overrides,

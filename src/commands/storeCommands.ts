@@ -9,7 +9,7 @@ export function addFromStore(
   order: number,
   at = now(),
 ): Deed {
-  const { name, examples, categoryId, coin, list, repeat } = storeDeed;
+  const { name, examples, categoryId, coin, list, repeat, estimate } = storeDeed;
   return deeds.insert({
     name,
     examples,
@@ -17,6 +17,8 @@ export function addFromStore(
     coin,
     list,
     repeat,
+    sponsoring: false,
+    estimate,
     ...privateOwnership(memberId),
     origin: "store",
     ...storeFundingOf(storeDeed),

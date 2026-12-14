@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Deed } from "../../data/data";
-import { hasAgreedTermsChanged, placementFor } from "../../derived/derived";
+import { hasAgreedTermsChanged, placementFor, storeSectionsOf } from "../../derived/derived";
 import { addFromStore } from "../commands";
 import { deedRow, memoryTable, nextTime, storeDeedRow } from "./memoryGroup";
 
@@ -28,6 +28,15 @@ describe("adding a deed from the store", () => {
       order: 4,
     });
     expect(copy.id).not.toBe(stored.id);
+  });
+
+  it("keeps the time estimate but neither the author nor the offer to pay", () => {
+    const stored = storeDeedRow({ estimate: 120, authorId: "bob" });
+    const copy = addFromStore(storeWith(stored).table, "ann", stored, 0, nextTime());
+    expect(copy).toMatchObject({ estimate: 120, sponsoring: false });
+    expect(copy.authorId).toBeUndefined();
+    const sponsored = deedRow({ ownerId: "bob", stage: "sponsored", origin: "written", payer: "nobody", sponsoring: true });
+    expect(addFromStore(storeWith(sponsored).table, "ann", sponsored, 0, nextTime()).sponsoring).toBe(false);
   });
 
   it("makes the sponsor of a player's store deed pay for the copy", () => {
@@ -58,8 +67,43 @@ describe("hasAgreedTermsChanged", () => {
     expect(hasAgreedTermsChanged(deed, { ...deed, coin: "unique" })).toBe(true);
   });
 
+  it("is true when the author starts or stops paying for it", () => {
+    expect(hasAgreedTermsChanged(deed, { ...deed, sponsoring: true })).toBe(true);
+    expect(hasAgreedTermsChanged({ ...deed, sponsoring: true }, deed)).toBe(true);
+  });
+
+  it("is false when only the time estimate changes", () => {
+    expect(hasAgreedTermsChanged(deed, { ...deed, estimate: 45 })).toBe(false);
+  });
+
   it("is false when only where the deed sits on the board changes", () => {
     const moved = { ...deed, ...placementFor("repeatable:week", new Date()), order: 7, archived: true };
     expect(hasAgreedTermsChanged(deed, moved)).toBe(false);
+  });
+});
+
+describe("store sections", () => {
+  const sectionNamesOf = (deeds: Deed[]) => {
+    const { commonDeeds, deedsByAuthorId } = storeSectionsOf(deeds);
+    return { common: commonDeeds.map((deed) => deed.name), byAuthor: Object.fromEntries([...deedsByAuthorId].map(([authorId, authored]) => [authorId, authored.map((deed) => deed.name)])) };
+  };
+
+  it("puts the mentor's entries in Common and each player's approved and sponsored deeds in that player's section", () => {
+    const deeds = [
+      storeDeedRow({ name: "Dishes" }),
+      storeDeedRow({ name: "Laundry", authorId: "ann" }),
+      deedRow({ name: "Car wash", ownerId: "ann", stage: "sponsored", origin: "written", payer: "nobody" }),
+      deedRow({ name: "Garden", ownerId: "bob", stage: "sponsored", origin: "written", payer: "nobody" }),
+    ];
+    expect(sectionNamesOf(deeds)).toEqual({ common: ["Dishes"], byAuthor: { ann: ["Laundry", "Car wash"], bob: ["Garden"] } });
+  });
+
+  it("moves an entry to Common when the mentor clears its author, and back when the author is set again", () => {
+    const deeds = [storeDeedRow({ name: "Laundry", authorId: "ann" })];
+    const table = memoryTable(deeds);
+    table.update(deeds[0].id, { authorId: undefined });
+    expect(sectionNamesOf(deeds)).toEqual({ common: ["Laundry"], byAuthor: {} });
+    table.update(deeds[0].id, { authorId: "ann" });
+    expect(sectionNamesOf(deeds)).toEqual({ common: [], byAuthor: { ann: ["Laundry"] } });
   });
 });

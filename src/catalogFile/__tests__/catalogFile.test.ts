@@ -24,7 +24,7 @@ function sourceRows(): CatalogRows {
     categories: sourceCategories,
     achievements: [hero],
     deeds: [
-      storeDeedRow({ id: "dishes", name: "Dishes", categoryId: "kitchen", examples: ["Plates", "Pans"] }),
+      storeDeedRow({ id: "dishes", name: "Dishes", categoryId: "kitchen", examples: ["Plates", "Pans"], estimate: 20, authorId: "ann" }),
       deedRow({ id: "annsDeed", name: "Ann's run", categoryId: "chores", ownerId: "ann", stage: "sponsored", origin: "written", payer: "nobody" }),
     ],
     rewards: [rewardRow({ id: "cake", name: "Cake", categoryId: "treats", gateAchievementId: "hero", gateLevel: 2, examples: ["Cupcake"] })],
@@ -94,8 +94,25 @@ describe("catalog file", () => {
 
   it("leaves out who pays and where a copy came from", () => {
     const file = roundTrip(ann, true);
-    for (const fieldName of ["ownerId", "stage", "origin", "payer", "sponsorId"])
+    for (const fieldName of ["ownerId", "stage", "origin", "payer", "sponsorId", "sponsoring", "authorId"])
       expect(file.deeds[0].content).not.toHaveProperty(fieldName);
+  });
+
+  it("carries a deed's time estimate into the importing group", () => {
+    const group = emptyGroup();
+    importCatalog(group.tables, roundTrip(mentor, false), group.rows, bob, "all");
+    expect(group.rows.deeds.find((deed) => deed.name === "Dishes")).toMatchObject({ estimate: 20, sponsoring: false });
+    expect(group.rows.deeds.find((deed) => deed.name === "Dishes")?.authorId).toBeUndefined();
+  });
+
+  it("drops only the estimate of a deed whose estimate isn't a number of minutes", () => {
+    const file = roundTrip(mentor, false);
+    Object.assign(file.deeds[0].content, { estimate: "half an hour" });
+    const group = emptyGroup();
+    importCatalog(group.tables, file, group.rows, mentor, "all");
+    const dishes = group.rows.deeds.find((deed) => deed.name === "Dishes")!;
+    expect(dishes.estimate).toBeUndefined();
+    expect(dishes.name).toBe("Dishes");
   });
 
   it("skips a deed whose content no longer fits the deed's shape", () => {

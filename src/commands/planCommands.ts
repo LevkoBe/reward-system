@@ -8,7 +8,7 @@ import {
   type DeedColumn,
   type PlacingColumn,
 } from "../derived/derived";
-import type { BacklogQuadrant } from "../rules/rules";
+import { newDeedDefaults, type BacklogQuadrant } from "../rules/rules";
 import type { StepSign } from "./earnCommands";
 import { now, type WriterOf } from "./writers";
 
@@ -55,6 +55,7 @@ export function createBacklogDeed(
     coin: "bronze",
     repeat: "never",
     list: quadrant,
+    ...newDeedDefaults,
     ...writtenDeedOwnership(memberId),
     order,
     archived: false,

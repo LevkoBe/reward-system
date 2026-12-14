@@ -84,7 +84,7 @@ The balance strip at the top shows your **Balance**, what's **Available** to spe
 | **Plan** | What you mean to do: one-time deeds, deeds due today, this week, this month or this year, and repeating deeds by how often they repeat. **Done** claims a deed; you can also hide it or skip it once. |
 | **Done** | Finished and hidden deeds. **Show again** brings one back. |
 | **Tree** | Your deeds as a tree by category. Click a deed to claim it, right-click to take a claim back. Each node shows its level and what it has earned in the period. |
-| **Store** | Deeds the bank pays for and deeds other players pay for themselves. Click one, then **Add to my deeds** to copy it into your lists. |
+| **Store** | Deeds the bank pays for and deeds other players pay for themselves. **Common** holds the admin's deeds, and each player has a section with their approved deeds and the deeds they pay for. Click one, then **Add to my deeds** to copy it into your lists. |
 | **Sponsored** | Your deeds that are in the store or waiting for the admin. **Remove from store** takes one back. |
 
 Every deed in your lists is your own copy: nobody else sees it, and you can move, edit, hide or delete it. A new player starts with empty lists and fills them from the store. Drag a card to move it between lists. **Random deed** picks one of your bank-paid deeds. Doing it pays the group's random-deed bonus on top. **New deed** makes your own deed (see *Making your own*).
@@ -106,14 +106,14 @@ Anyone can make deeds, rewards and achievements: **New deed** on Earn, **New rew
 
 | You publish | What happens |
 | --- | --- |
-| **A deed you wrote, with a price** | It enters the store at once, marked **Paid by a player**. You pay its price to whoever takes it from the store and does it. The admin may also make the bank pay instead. |
-| **A deed you wrote, with no price** | It waits for the admin. Once approved with a price, the bank pays you for it and it enters the store. |
+| **A deed you wrote, with a price and "I pay for it myself" ticked** | It enters your section of the store at once, marked **Paid by a player**. You pay its price to whoever takes it from the store and does it. The admin may also make the bank pay instead. |
+| **Any other deed you wrote** | It waits for the admin. Once approved with a price, the bank pays you for it and it enters your section of the store. |
 | **A deed you took from the store and changed** | It waits for the admin. Once approved, the bank pays you for your version. The store keeps the original. |
 | **A reward** | It goes live for everyone at once. Orders come to your Inbox, and the coins come to you when you **Deliver**. |
 | **An achievement** | It waits for the admin's approval. |
 | **A change to a group reward** | Your edited copy waits for the admin's approval. Until then you see your version. |
 
-Changing a deed's name, examples or coin stops its payment until it is approved again; moving it between lists doesn't. A deed you took from the store keeps the payer it had then, even if the store entry changes later. You can't claim pay for your own deed or buy your own reward. **Withdraw** takes a published item back to a draft.
+Changing a deed's name, examples, coin or "I pay for it myself" stops its payment until it is approved again; moving it between lists doesn't. A deed you took from the store keeps the payer it had then, even if the store entry changes later. You can't claim pay for your own deed or buy your own reward. **Withdraw** takes a published item back to a draft.
 
 ### Inbox
 
@@ -176,7 +176,7 @@ The admin's pages are **Inbox, Earn, Spend, Group, Leaderboard, Stats, Log, Prof
 
 ### Earn and Spend
 
-The store and the reward catalog as the players see them, for editing only. Click a bank deed or a group reward to edit it, or use **New deed** and **New reward**. Deeds that players pay for themselves open read-only.
+The store and the reward catalog as the players see them, for editing only. Click a bank deed or a group reward to edit it, or use **New deed** and **New reward**. Deeds that players pay for themselves open read-only. A bank deed's **Author** (under **Advanced**) picks its store section: clear it to move the deed to **Common**.
 
 ### Inbox
 
@@ -204,6 +204,14 @@ Players' own rewards never reach you: their authors deliver them.
 | Repeat | **Never** for a one-time deed, or daily, weekly, monthly, yearly |
 | Due by | Makes a one-time deed a planned one, shown under its due period |
 | Coin | What one completion pays |
+
+Under **Advanced**:
+
+| Field | Meaning |
+| --- | --- |
+| Examples | What counts as doing it |
+| Time estimate | How long it takes, in minutes, hours or days, shown on the card |
+| I pay for it myself | Publishing puts the deed in the store at your own cost instead of asking the bank |
 
 ### A reward
 

@@ -6,8 +6,8 @@ import { isEmptyCategory } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import {
   categoryFields,
-  deedFields,
   rewardFields,
+  useDeedFields,
   type CatalogItemTable,
   type CatalogTable,
 } from "./catalogFields";
@@ -70,6 +70,7 @@ function DeleteCategoryButton({ id, onDone }: RowProps) {
 
 function RowEditor({ table, id, onDone }: RowProps & { table: CatalogTable }) {
   const deeds = useTable("deeds");
+  const bankDeedFields = useDeedFields("bank");
   if (table === "categories")
     return (
       <>
@@ -88,7 +89,7 @@ function RowEditor({ table, id, onDone }: RowProps & { table: CatalogTable }) {
         <RecordEditForm
           table="deeds"
           id={id}
-          fields={deedFields}
+          fields={bankDeedFields}
           onSaved={(deed) => {
             planIfDecided(deeds, deed);
             onDone();
