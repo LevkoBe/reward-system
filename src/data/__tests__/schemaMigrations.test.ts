@@ -90,12 +90,16 @@ describe("migrating catalog rows to public items", () => {
 
   it("leaves rows at the current version alone", () => {
     const row = { id: "x", stage: "private", revision: 2, ownerId: "m1", origin: "store", payer: "sponsor", sponsorId: "m2", repeat: "never", coin: "gold", estimate: 90, requestedPayer: "bank" };
-    expect(migrated("deeds", row, 13)).toEqual(row);
+    expect(migrated("deeds", row, 14)).toEqual(row);
   });
 
   it("drops the list of a version-12 deed, so a backlog deed becomes an undated one-time deed", () => {
     expect(migrated("deeds", { id: "n", list: "important-urgent", repeat: "never" }, 12)).toEqual({ id: "n", repeat: "never" });
     expect(migrated("deeds", { id: "p", repeat: "day" }, 12)).toEqual({ id: "p", repeat: "day" });
+  });
+
+  it("drops the day a version-13 deed was scheduled for", () => {
+    expect(migrated("deeds", { id: "t", repeat: "week", doOn: "2026-12-14" }, 13)).toEqual({ id: "t", repeat: "week" });
   });
 
   it("marks every stored claim as a step", () => {

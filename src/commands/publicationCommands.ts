@@ -141,7 +141,7 @@ function storeEntryIdAfterApproval(
   previousPublicId: string | undefined,
 ): string | undefined {
   if (deed.origin !== "written") return undefined;
-  const storeContent = { ...publicContent, dueOn: undefined, doOn: undefined, archived: false, ...newDeedDefaults };
+  const storeContent = { ...publicContent, dueOn: undefined, archived: false, ...newDeedDefaults };
   if (previousPublicId !== undefined) {
     items.update(previousPublicId, storeContent);
     return previousPublicId;

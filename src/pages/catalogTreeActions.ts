@@ -25,7 +25,6 @@ interface CatalogTreeRows<Row> {
   open: (row: Row) => void;
   step?: StepAction<Row>;
   edit?: EditAction<Row>;
-  extraEntriesOf?: (row: Row) => Entries;
   onCategoryEdit: (subject: CategoryEditorSubject) => void;
 }
 
@@ -79,10 +78,6 @@ function stepEntriesOf<Row>(row: Row, step: StepAction<Row> | undefined): Entrie
   ];
 }
 
-function separatedEntriesOf<Row>(row: Row, entriesOf: ((row: Row) => Entries) | undefined): Entries {
-  return entriesOf ? [...entriesOf(row), "-"] : [];
-}
-
 function editEntriesOf<Row>(row: Row, edit: EditAction<Row> | undefined, open: (row: Row) => void): Entries {
   if (!edit || edit.isAllowed?.(row) === false) return [];
   return [{ label: edit.label, icon: Pencil, onSelect: () => open(row) }];
@@ -104,7 +99,7 @@ export function useCatalogTreeActions<Row>(rows: CatalogTreeRows<Row>) {
       const categoryId = categoryIdOf(item);
       if (categoryId) return categoryEntries(categoryId);
       const row = rowOf(item);
-      return row ? [...stepEntriesOf(row, rows.step), ...separatedEntriesOf(row, rows.extraEntriesOf), ...editEntriesOf(row, rows.edit, rows.open)] : [];
+      return row ? [...stepEntriesOf(row, rows.step), ...editEntriesOf(row, rows.edit, rows.open)] : [];
     },
   };
 }

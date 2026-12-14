@@ -16,14 +16,15 @@ import { useStoreCommands } from "../commands/commands";
 import { SponsoredTab } from "./SponsoredTab";
 import { StoreDeedDialog, StoreTree } from "./StoreTree";
 import { useCatalogEditing } from "./useCatalogEditing";
-import { DeedBoard, useDayCards, useDayColumns, usePlanCards, usePlanColumns } from "./DeedBoard";
+import { DeedBoard, useDeedCards } from "./DeedBoard";
 
 const hierarchyTab = "hierarchy";
 
-function DeedBoardTab({ emptyMessage, ...boardProps }: ComponentProps<typeof DeedBoard> & { emptyMessage: string }) {
+function DeedBoardTab(boardProps: ComponentProps<typeof DeedBoard>) {
+  const { t } = useI18n();
   return (
     <Box flow="column" width="fill" height="fill" className="gap-2 p-4">
-      {boardProps.cards.length === 0 && <Body className="text-fg-muted">{emptyMessage}</Body>}
+      {boardProps.cards.length === 0 && <Body className="text-fg-muted">{t("earn.worksheetEmpty")}</Body>}
       <DeedBoard {...boardProps} />
     </Box>
   );
@@ -107,15 +108,11 @@ function MemberEarnPage({ memberId }: { memberId: string }) {
   const { t } = useI18n();
   const [filterValues, setFilterValues] = useState(defaultEarnFilterValues);
   const { mode, sort, kinds, view } = filterValues;
-  const [tab, setTab] = useState("today");
+  const [tab, setTab] = useState("plan");
   const [openStoreDeed, setOpenStoreDeed] = useState<Deed>();
   const { editItem: openDeed, editCategory, createButtons, editorDialogs } = useCatalogEditing("earn");
   const { addFromStore } = useStoreCommands(memberId);
-  const planCards = usePlanCards(memberId, view, sort);
-  const dayCards = useDayCards(memberId, view, sort);
-  const boardProps = { memberId, sort, colorBy: view.colorBy, onOpen: openDeed };
-  const planColumns = usePlanColumns();
-  const dayColumns = useDayColumns();
+  const deedCards = useDeedCards(memberId, view, sort);
 
   return (
     <Box flow="column" width="fill" height="fill">
@@ -123,7 +120,7 @@ function MemberEarnPage({ memberId }: { memberId: string }) {
       <FilterBar
         actions={
           <>
-            <RandomDeedButton memberId={memberId} cards={planCards} />
+            <RandomDeedButton memberId={memberId} cards={deedCards} />
             {createButtons}
           </>
         }
@@ -138,14 +135,9 @@ function MemberEarnPage({ memberId }: { memberId: string }) {
           onValueChange={setTab}
           items={[
             {
-              value: "today",
-              label: t("earn.today"),
-              content: <DeedBoardTab {...boardProps} cards={dayCards} columns={dayColumns} emptyMessage={t("earn.todayEmpty")} />,
-            },
-            {
               value: "plan",
               label: t("earn.plan"),
-              content: <DeedBoardTab {...boardProps} cards={planCards} columns={planColumns} emptyMessage={t("earn.worksheetEmpty")} />,
+              content: <DeedBoardTab memberId={memberId} cards={deedCards} sort={sort} colorBy={view.colorBy} onOpen={openDeed} />,
             },
             {
               value: hierarchyTab,

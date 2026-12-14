@@ -64,14 +64,13 @@ export {
   hasAgreedTermsChanged,
   storeSectionsOf,
 } from "./deedOwnership";
-export { dueOnFor, periodDueBy, isOverdue } from "./duePeriods";
+export { dueOnFor, isOverdue } from "./duePeriods";
 export { kindOf, isRepeatable } from "./deedKind";
 export { standingOf, standingPeriodStartOf } from "./deedStanding";
 export type { DeedStanding, StandingContext } from "./deedStanding";
-export { dayColumns, deedCards, isSettled, placementFor, planColumnOf, orderAtIndex } from "./deedBoard";
-export { dayColumnOf } from "./dayColumns";
+export { deedCards, deedColumnOf, isSettled, placementFor, orderAtIndex } from "./deedBoard";
 export { sortedCards } from "./deedSort";
-export type { DayColumn, DeedCard, DeedColumn, PlanColumn } from "./deedBoard";
+export type { DeedCard, DeedColumn } from "./deedBoard";
 export { catalogDropUpdates } from "./catalogDrop";
 export type { CatalogNode } from "./catalogDrop";
 export { dateOfDayKey } from "./dateOfDayKey";

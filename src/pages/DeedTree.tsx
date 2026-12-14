@@ -14,7 +14,6 @@ import type { CatalogView } from "./catalogView";
 import { deedRimMarkers, type DeedLeaf } from "./deedRimMarkers";
 import { titledTreeNodes } from "./titledTreeNodes";
 import { useNodeTone } from "../look/look";
-import { useDayScheduleEntries } from "./useDayScheduleEntries";
 import { useCurrentStreakOf, useMemberEarnings } from "./useMemberEarnings";
 
 interface DeedTreeProps {
@@ -96,7 +95,6 @@ export function DeedTree({
 
   const nodeTone = useNodeTone(deedById, view.colorBy);
   const amounts = useCatalogTreeAmounts("done", t("earn.done"), Check);
-  const dayScheduleEntriesOf = useDayScheduleEntries(memberId);
   const treeActions = useCatalogTreeActions<Deed>({
     rowById: deedById,
     open: onOpen,
@@ -106,7 +104,6 @@ export function DeedTree({
       downLabel: t("plan.unclaimOnce"),
     },
     edit: { label: t("item.edit.deeds") },
-    extraEntriesOf: dayScheduleEntriesOf,
     onCategoryEdit,
   });
 

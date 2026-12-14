@@ -23,6 +23,27 @@ export function achievementBadgeOf(
   };
 }
 
+type UnlockableBadge = AchievementBadge & { progress: { nextAt: number } };
+
+export function isUnlockable(badge: AchievementBadge): badge is UnlockableBadge {
+  return badge.progress.nextAt !== null;
+}
+
+export function stepsToGoOf(badge: UnlockableBadge): number {
+  return badge.progress.nextAt - badge.progress.measure;
+}
+
+function isCloserToUnlocking(badge: UnlockableBadge, other: UnlockableBadge): boolean {
+  if (badge.progress.progress !== other.progress.progress) return badge.progress.progress > other.progress.progress;
+  return stepsToGoOf(badge) < stepsToGoOf(other);
+}
+
+export function closestToUnlocking(badges: readonly AchievementBadge[]): AchievementBadge | undefined {
+  const unlockableBadges = badges.filter(isUnlockable);
+  if (unlockableBadges.length === 0) return badges[0];
+  return unlockableBadges.reduce((closest, badge) => (isCloserToUnlocking(badge, closest) ? badge : closest));
+}
+
 export function achievementIcon(icon: string, className?: string) {
   return <DynamicIcon name={icon as IconName} className={className} />;
 }

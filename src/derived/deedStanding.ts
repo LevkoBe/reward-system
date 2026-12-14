@@ -19,7 +19,7 @@ export function standingPeriodStartOf(deed: Pick<Deed, "repeat">, now: Date): Da
   return deed.repeat === "never" ? undefined : currentPeriodStartOf(deed.repeat, now);
 }
 
-export function standingSince(deed: Deed, since: Date | undefined, { memberId, records }: StandingContext): DeedStanding {
+function standingSince(deed: Deed, since: Date | undefined, { memberId, records }: StandingContext): DeedStanding {
   if (records.netClaimed(memberId, deed.id, since) >= 1) return "finished";
   return records.hasSkipped(memberId, deed.id, since) ? "skipped" : "open";
 }

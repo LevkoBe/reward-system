@@ -1,21 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { claim, createDeedIn, placeDeed, skip, unscheduleDeed, unskip } from "../../commands/commands";
+import { claim, createDeedIn, placeDeed, skip, unskip } from "../../commands/commands";
 import { deedRow, memoryGroup, memoryTable } from "../../commands/__tests__/memoryGroup";
 import type { Deed } from "../../data/data";
 import {
-  dayColumnOf,
   deedCards,
+  deedColumnOf,
   kindOf,
   orderAtIndex,
   placementFor,
-  planColumnOf,
   sortedCards,
   standingOf,
   type DeedCard,
   type DeedStanding,
 } from "../derived";
 
-const tuesday = new Date(2026, 11, 8, 10);
 const wednesday = new Date(2026, 11, 9, 10);
 const thursday = new Date(2026, 11, 10, 10);
 const nextMonday = new Date(2026, 11, 14, 10);
@@ -39,10 +37,6 @@ function contextAt(now: Date, group: Group) {
 function standingsAt(now: Date, deeds: Deed[], claims: [Deed, ClaimStep, Date][]): DeedStanding[] {
   const context = contextAt(now, groupWith(claims));
   return deeds.map((deed) => standingOf(deed, context));
-}
-
-function planColumnAt(today: Date) {
-  return (deed: Deed) => planColumnOf(deed, today);
 }
 
 describe("kindOf", () => {
@@ -130,7 +124,7 @@ describe("deedCards", () => {
     const cards = deedCards(
       [finished, oneTime, dueThisWeek, skippedDaily, otherDaily],
       (deed) => standingById[deed.id] ?? "open",
-      planColumnAt(wednesday),
+      wednesday,
     );
     expect(cards.map((card) => [card.id, card.column, card.standing])).toEqual([
       [finished.id, "one-time", "finished"],
@@ -141,102 +135,64 @@ describe("deedCards", () => {
     ]);
   });
 
-  it("leaves out a Deed that has no column on this board", () => {
-    const unscheduled = deedRow({ repeat: "never" });
-    expect(deedCards([unscheduled], () => "open", () => undefined)).toEqual([]);
-  });
-
   it("gives a dropped Deed the fields of its column, which file it back into that column", () => {
     const deed = deedRow({ repeat: "never" });
     const planned = { ...deed, ...placementFor("planned:month", wednesday) };
     expect(planned).toMatchObject({ repeat: "never", dueOn: "2026-12-31" });
-    expect(planColumnOf(planned, wednesday)).toBe("planned:month");
+    expect(deedColumnOf(planned, wednesday)).toBe("planned:month");
     const repeating = { ...planned, ...placementFor("repeatable:week", wednesday) };
     expect(repeating).toMatchObject({ repeat: "week", dueOn: undefined });
-    expect(planColumnOf(repeating, wednesday)).toBe("repeatable:week");
+    expect(deedColumnOf(repeating, wednesday)).toBe("repeatable:week");
     const oneTime = { ...repeating, ...placementFor("one-time", wednesday) };
     expect(oneTime).toMatchObject({ repeat: "never", dueOn: undefined });
-    expect(planColumnOf(oneTime, wednesday)).toBe("one-time");
+    expect(deedColumnOf(oneTime, wednesday)).toBe("one-time");
   });
 
   it("orders a dropped card between its new neighbours", () => {
-    const cards = deedCards([deedRow({ repeat: "never", order: 1 }), deedRow({ repeat: "never", order: 3 })], () => "open", planColumnAt(wednesday));
+    const cards = deedCards([deedRow({ repeat: "never", order: 1 }), deedRow({ repeat: "never", order: 3 })], () => "open", wednesday);
     expect(orderAtIndex(cards, "one-time", 1, "moved")).toBe(2);
     expect(orderAtIndex(cards, "one-time", 0, "moved")).toBe(0);
     expect(orderAtIndex(cards, "one-time", 2, "moved")).toBe(4);
   });
 });
 
-describe("dayColumnOf", () => {
-  function dayColumnAt(now: Date, deed: Deed, claims: [Deed, ClaimStep, Date][] = []) {
-    return dayColumnOf(deed, contextAt(now, groupWith(claims)));
-  }
+describe("planned Today and Tomorrow", () => {
+  const dueOn = (date: string) => deedRow({ repeat: "never", dueOn: date });
 
-  it("puts a Deed picked for today in Today and one picked for tomorrow in Tomorrow", () => {
-    expect(dayColumnAt(wednesday, deedRow({ doOn: "2026-12-09" }))).toBe("today");
-    expect(dayColumnAt(wednesday, deedRow({ doOn: "2026-12-10" }))).toBe("tomorrow");
+  it("files a Deed due today or overdue under Today, one due tomorrow under Tomorrow, and a later one by its period", () => {
+    expect(deedColumnOf(dueOn("2026-12-09"), wednesday)).toBe("planned:day");
+    expect(deedColumnOf(dueOn("2026-12-01"), wednesday)).toBe("planned:day");
+    expect(deedColumnOf(dueOn("2026-12-10"), wednesday)).toBe("planned:tomorrow");
+    expect(deedColumnOf(dueOn("2026-12-11"), wednesday)).toBe("planned:week");
   });
 
-  it("leaves out a Deed picked for no day or for a later day", () => {
-    expect(dayColumnAt(wednesday, deedRow({ doOn: undefined }))).toBeUndefined();
-    expect(dayColumnAt(wednesday, deedRow({ doOn: "2026-12-12" }))).toBeUndefined();
+  it("moves a Deed due tomorrow into Today the next day", () => {
+    const deed = { ...deedRow({ repeat: "never" }), ...placementFor("planned:tomorrow", wednesday) };
+    expect(deed.dueOn).toBe("2026-12-10");
+    expect(deedColumnOf(deed, wednesday)).toBe("planned:tomorrow");
+    expect(deedColumnOf(deed, thursday)).toBe("planned:day");
   });
 
-  it("keeps a Deed picked for an earlier day in Today until it is ticked or skipped", () => {
-    const quest = deedRow({ repeat: "never", doOn: "2026-12-08" });
-    expect(dayColumnAt(wednesday, quest)).toBe("today");
-    expect(dayColumnAt(wednesday, quest, [[quest, 1, tuesday]])).toBeUndefined();
-    expect(dayColumnAt(wednesday, quest, [[quest, "skip", tuesday]])).toBeUndefined();
-  });
-
-  it("drops a daily Deed ticked on its picked day, but keeps it all that day", () => {
-    const daily = deedRow({ repeat: "day", doOn: "2026-12-09" });
-    expect(dayColumnAt(wednesday, daily, [[daily, 1, wednesday]])).toBe("today");
-    expect(dayColumnAt(thursday, daily, [[daily, 1, wednesday]])).toBeUndefined();
-  });
-
-  it("drops a Deed already done this period once its picked day has passed", () => {
-    const quest = deedRow({ repeat: "never", doOn: "2026-12-09" });
-    expect(dayColumnAt(thursday, quest, [[quest, 1, tuesday]])).toBeUndefined();
-    const weekly = deedRow({ repeat: "week", doOn: "2026-12-09" });
-    expect(dayColumnAt(thursday, weekly, [[weekly, 1, tuesday]])).toBeUndefined();
-    expect(dayColumnAt(thursday, weekly)).toBe("today");
-  });
-});
-
-describe("scheduling a Deed for a day", () => {
-  function scheduledBoardOf(deed: Deed) {
-    const deeds = [deed];
+  it("moves a Deed from Today to Tomorrow and back", () => {
+    const deeds = [deedRow({ repeat: "never" })];
     const table = memoryTable(deeds);
-    const group = memoryGroup();
-    const dayColumnNow = () => dayColumnOf(deeds[0], contextAt(wednesday, group));
-    return { deeds, table, dayColumnNow };
-  }
-
-  it("moves a Deed from Today to Tomorrow and back, keeping its plan column", () => {
-    const board = scheduledBoardOf(deedRow({ repeat: "week" }));
-    placeDeed(board.table, board.deeds[0], "today", 0, wednesday);
-    expect(board.dayColumnNow()).toBe("today");
-    placeDeed(board.table, board.deeds[0], "tomorrow", 0, wednesday);
-    expect(board.dayColumnNow()).toBe("tomorrow");
-    placeDeed(board.table, board.deeds[0], "today", 0, wednesday);
-    expect(board.dayColumnNow()).toBe("today");
-    expect(planColumnOf(board.deeds[0], wednesday)).toBe("repeatable:week");
+    placeDeed(table, deeds[0], "planned:day", 0, wednesday);
+    expect(deedColumnOf(deeds[0], wednesday)).toBe("planned:day");
+    placeDeed(table, deeds[0], "planned:tomorrow", 0, wednesday);
+    expect(deedColumnOf(deeds[0], wednesday)).toBe("planned:tomorrow");
+    placeDeed(table, deeds[0], "planned:day", 0, wednesday);
+    expect(deedColumnOf(deeds[0], wednesday)).toBe("planned:day");
   });
 
-  it("takes a Deed out of Today and schedules it again", () => {
-    const board = scheduledBoardOf(deedRow({ repeat: "never" }));
-    placeDeed(board.table, board.deeds[0], "today", 0, wednesday);
-    unscheduleDeed(board.table, board.deeds[0]);
-    expect(board.dayColumnNow()).toBeUndefined();
-    placeDeed(board.table, board.deeds[0], "tomorrow", 0, wednesday);
-    expect(board.dayColumnNow()).toBe("tomorrow");
+  it("files a Deed due tomorrow under Tomorrow even when tomorrow starts a new week", () => {
+    const sunday = new Date(2026, 11, 13, 10);
+    expect(deedColumnOf(dueOn("2026-12-14"), sunday)).toBe("planned:tomorrow");
   });
 });
 
 describe("creating a Deed in a column", () => {
   it.each([
-    ["today", { doOn: "2026-12-09", repeat: "never" }],
+    ["planned:tomorrow", { dueOn: "2026-12-10", repeat: "never" }],
     ["planned:week", { dueOn: "2026-12-13", repeat: "never" }],
     ["repeatable:month", { repeat: "month" }],
     ["one-time", { repeat: "never", dueOn: undefined }],
@@ -244,6 +200,7 @@ describe("creating a Deed in a column", () => {
     const deeds: Deed[] = [];
     const created = createDeedIn(memoryTable(deeds), "ann", "Read", column, 0, wednesday.toISOString(), wednesday);
     expect(created).toMatchObject({ name: "Read", ownerId: "ann", ...fields });
+    expect(deedColumnOf(created, wednesday)).toBe(column);
   });
 });
 
@@ -251,7 +208,7 @@ describe("moving a Deed on the board", () => {
   function boardOf(deed: Deed) {
     const deeds = [deed];
     const table = memoryTable(deeds);
-    const columnNow = () => planColumnOf(deeds[0], wednesday);
+    const columnNow = () => deedColumnOf(deeds[0], wednesday);
     return { deeds, table, columnNow };
   }
 

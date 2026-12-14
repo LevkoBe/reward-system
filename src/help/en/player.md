@@ -8,13 +8,12 @@ The balance strip at the top shows your **Balance**, what's **Available** to spe
 
 | Tab | What it's for |
 | --- | --- |
-| **Today** | The deeds you picked for today and for tomorrow. Pick a deed with the sun button on its card, or from its menu on the Hierarchy. A deed you don't finish stays in Today until you tick or skip it. In the evening, pick what you'll do tomorrow. |
-| **Plan** | All your deeds: the **Backlog** of one-time deeds, deeds due today, this week, this month or this year, and repeating deeds by how often they repeat. Fold a list by its arrow. **Done** claims a deed and **Skip** sets it aside; either way it stays in its list, dimmed at the bottom, so you can take it back. |
-| **Hierarchy** | Your deeds as a tree by category. Click a deed to claim it, right-click for more. Each node shows what it has earned (✓), what is pending, its level and its streak (a flame icon). **List** shows the same as an outline. |
+| **Plan** | All your deeds: the **Backlog** of one-time deeds, deeds due today, tomorrow, this week, this month or this year, and repeating deeds by how often they repeat. In the evening, drag what you'll do into *Tomorrow*: the next day it moves into *Today* by itself, and an overdue deed stays there too. Fold a list by its arrow. **Done** claims a deed and **Skip** sets it aside; either way it stays in its list, dimmed at the bottom, so you can take it back. |
+| **Hierarchy** | Your deeds as a tree by category. Click a deed to claim it, right-click for more. Each node shows what it has earned (✓), what is pending, its level and its streak (a flame icon). A deed shows the achievement closest to its next level; hover it, or press and hold, to see all of its achievements. **List** shows the same as an outline. |
 | **Store** | Deeds the bank pays for and deeds other players pay for themselves. **Common** holds the admin's deeds, and each player has a section with their approved deeds and the deeds they pay for. Click one, then **Add to my deeds** to copy it into your lists. |
 | **Sponsored** | Your deeds others can take from the store at your cost. **Remove from store** makes one unpaid. |
 
-Every deed in your lists is your own copy: nobody else sees it, and you can move, edit or delete it. A new player starts with empty lists and fills them from the store. Each list's title shows how many cards it holds, and **+** adds a deed straight into that list. Drag a card to move it between lists. A repeating deed you keep doing shows its current streak next to a flame. **Random deed** picks one of your bank-paid deeds. Doing it pays the group's random-deed bonus on top. **New deed** makes your own deed (see *Making your own*).
+Every deed in your lists is your own copy: nobody else sees it, and you can move, edit or delete it. A new player starts with empty lists and fills them from the store. Each list's title shows how many cards it holds, and **+** adds a deed straight into that list. Drag a card to move it between lists. A card's badges show its level and, for a repeating deed you keep doing, its current streak next to a flame. The payment icon says who pays; hover it to read more. **Random deed** picks one of your bank-paid deeds. Doing it pays the group's random-deed bonus on top. **New deed** makes your own deed (see *Making your own*).
 
 ### Spend
 

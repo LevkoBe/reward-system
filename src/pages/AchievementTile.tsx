@@ -6,11 +6,11 @@ import {
   type BadgeTileSize,
 } from "@levkobe/c7one-dev";
 import { useI18n } from "../i18n/i18n";
-import { achievementIcon, type AchievementBadge } from "./achievementBadge";
+import { achievementIcon, isUnlockable, stepsToGoOf, type AchievementBadge } from "./achievementBadge";
 
 export function AchievementDetails({ badge }: { badge: AchievementBadge }) {
   const { t, tn } = useI18n();
-  const { level, nextAt, measure } = badge.progress;
+  const { level } = badge.progress;
   return (
     <Box flow="column" className="gap-1">
       <Body className="font-heading">{badge.name}</Body>
@@ -18,9 +18,9 @@ export function AchievementDetails({ badge }: { badge: AchievementBadge }) {
         {t("achievement.level", { level, levels: badge.levels })}
       </Body>
       <Body muted>
-        {nextAt === null
-          ? t("achievement.topLevel")
-          : tn("achievement.toGo", nextAt - measure)}
+        {isUnlockable(badge)
+          ? tn("achievement.toGo", stepsToGoOf(badge))
+          : t("achievement.topLevel")}
       </Body>
     </Box>
   );

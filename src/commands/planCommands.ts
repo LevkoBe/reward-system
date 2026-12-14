@@ -17,7 +17,6 @@ export function createDeedIn(
   return deeds.insert({
     name,
     coin: "bronze",
-    repeat: "never",
     ...placementFor(column, today),
     ...newDeedDefaults,
     ...writtenDeedOwnership(memberId),
@@ -29,8 +28,4 @@ export function createDeedIn(
 
 export function placeDeed(deeds: DeedWriter, deed: Deed, column: DeedColumn, order: number, today = new Date()): void {
   deeds.update(deed.id, { ...placementFor(column, today), order });
-}
-
-export function unscheduleDeed(deeds: Pick<WriterOf<"deeds">, "update">, deed: Deed): void {
-  deeds.update(deed.id, { doOn: undefined });
 }

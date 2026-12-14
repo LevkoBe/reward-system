@@ -61,6 +61,9 @@ export const publicationVerdicts = ["approved", "rejected"] as const;
 export const periods = ["day", "week", "month", "year"] as const;
 export type Period = (typeof periods)[number];
 
+export const duePeriods = ["day", "tomorrow", "week", "month", "year"] as const;
+export type DuePeriod = (typeof duePeriods)[number];
+
 export const repeats = ["never", ...periods] as const;
 export type Repeat = (typeof repeats)[number];
 

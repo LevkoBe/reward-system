@@ -1,19 +1,15 @@
-import { addDays, dayKeyOf } from "@levkobe/c7one-dev";
 import type { Deed } from "../data/data";
-import { periods, type Period } from "../rules/rules";
+import { duePeriods, periods, type DuePeriod, type Period } from "../rules/rules";
 import { byOrder } from "./catalogOrder";
 import { kindOf } from "./deedKind";
 import type { DeedStanding } from "./deedStanding";
 import { dueOnFor, periodDueBy } from "./duePeriods";
 
-export type PlanColumn = "one-time" | `planned:${Period}` | `repeatable:${Period}`;
-export const dayColumns = ["today", "tomorrow"] as const;
-export type DayColumn = (typeof dayColumns)[number];
-export type DeedColumn = PlanColumn | DayColumn;
+export type DeedColumn = "one-time" | `planned:${DuePeriod}` | `repeatable:${Period}`;
 
 export type DeedCard = Deed & { column: DeedColumn; standing: DeedStanding };
 
-export function planColumnOf(deed: Deed, today: Date): PlanColumn {
+export function deedColumnOf(deed: Deed, today: Date): DeedColumn {
   if (deed.repeat !== "never") return `repeatable:${deed.repeat}`;
   if (kindOf(deed) === "planned") return `planned:${periodDueBy(deed.dueOn!, today)}`;
   return "one-time";
@@ -30,41 +26,32 @@ export function settledLast(cards: readonly DeedCard[]): DeedCard[] {
 export function deedCards(
   deeds: readonly Deed[],
   standingOfDeed: (deed: Deed) => DeedStanding,
-  columnOfDeed: (deed: Deed) => DeedColumn | undefined,
+  today: Date,
 ): DeedCard[] {
-  const cards = deeds.flatMap((deed) => {
-    const column = columnOfDeed(deed);
-    return column ? [{ ...deed, standing: standingOfDeed(deed), column }] : [];
-  });
-  return byOrder(cards);
+  return byOrder(deeds.map((deed) => ({ ...deed, standing: standingOfDeed(deed), column: deedColumnOf(deed, today) })));
 }
 
-type DeedPlacement = Pick<Deed, "repeat" | "dueOn" | "doOn">;
+type DeedPlacement = Pick<Deed, "repeat" | "dueOn">;
 
-function planned(period: Period, today: Date): Partial<DeedPlacement> {
-  return { repeat: "never", dueOn: dueOnFor(period, today) };
+function planned(duePeriod: DuePeriod, today: Date): DeedPlacement {
+  return { repeat: "never", dueOn: dueOnFor(duePeriod, today) };
 }
 
-function repeating(period: Period): Partial<DeedPlacement> {
+function repeating(period: Period): DeedPlacement {
   return { repeat: period, dueOn: undefined };
 }
 
-const oneTime: Partial<DeedPlacement> = { repeat: "never", dueOn: undefined };
+const oneTime: DeedPlacement = { repeat: "never", dueOn: undefined };
 
-export function dayKeyOfColumn(column: DayColumn, today: Date): string {
-  return dayKeyOf(column === "today" ? today : addDays(today, 1));
-}
-
-function placementByColumn(today: Date): Record<DeedColumn, Partial<DeedPlacement>> {
+function placementByColumn(today: Date): Record<DeedColumn, DeedPlacement> {
   return Object.fromEntries([
     ["one-time", oneTime],
-    ...periods.map((period) => [`planned:${period}`, planned(period, today)]),
+    ...duePeriods.map((duePeriod) => [`planned:${duePeriod}`, planned(duePeriod, today)]),
     ...periods.map((period) => [`repeatable:${period}`, repeating(period)]),
-    ...dayColumns.map((column) => [column, { doOn: dayKeyOfColumn(column, today) }]),
-  ]) as Record<DeedColumn, Partial<DeedPlacement>>;
+  ]) as Record<DeedColumn, DeedPlacement>;
 }
 
-export function placementFor(column: DeedColumn, today: Date): Partial<DeedPlacement> {
+export function placementFor(column: DeedColumn, today: Date): DeedPlacement {
   return placementByColumn(today)[column];
 }
 

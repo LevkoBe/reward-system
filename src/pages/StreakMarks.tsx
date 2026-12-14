@@ -1,12 +1,11 @@
 import { Flame } from "lucide-react";
 import { useI18n } from "../i18n/i18n";
-import { CountMark } from "./CountMark";
+import { IconBadge } from "./IconBadge";
 import { IconRimBadge } from "./IconRimBadge";
 
-export function StreakMark({ streak }: { streak: number }) {
+export function StreakBadge({ streak }: { streak: number }) {
   const { tn } = useI18n();
-  if (streak <= 0) return null;
-  return <CountMark icon={Flame} label={tn("earn.streak", streak)} count={streak} className="text-warning" />;
+  return <IconBadge icon={Flame} label={tn("earn.streak", streak)} variant="warning" count={streak} />;
 }
 
 function StreakRimMarker({ streak }: { streak: number }) {

@@ -112,7 +112,7 @@ describe("who pays for a player's own deed", () => {
     const group = catalogGroup([]);
     const mine = group.create({ coin: "silver" });
     approvePublication(group.publicationTables, "deeds", mine, gold, nextTime());
-    const moved = group.save(group.deeds[0], { doOn: "2026-12-15", dueOn: "2026-12-31" });
+    const moved = group.save(group.deeds[0], { dueOn: "2026-12-31" });
     expect(group.paymentOf(moved)).toBe("bank");
     const renamed = group.save(moved, { name: "Wash the car twice" });
     expect(group.paymentOf(renamed)).toBe("awaiting");
@@ -136,7 +136,7 @@ describe("who pays for a player's own deed", () => {
     const group = catalogGroup([stored]);
     const copy = group.insert(deedRow({ name: "Dishes", coin: "silver", ownerId: ann, origin: "store", payer: "sponsor", sponsorId: bob }));
     expect(group.paymentOf(copy)).toBe("sponsor");
-    const moved = group.save(copy, { doOn: "2026-12-15", dueOn: "2026-12-31" });
+    const moved = group.save(copy, { dueOn: "2026-12-31" });
     expect(group.paymentOf(moved)).toBe("sponsor");
     const changed = group.save(moved, { name: "Dishes and pans" });
     expect(group.paymentOf(changed)).toBe("awaiting");

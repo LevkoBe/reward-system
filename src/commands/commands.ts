@@ -56,7 +56,7 @@ export { useOfferRecords } from "./useOfferRecords";
 export { useOfferCommands } from "./useOfferCommands";
 export { useCatalogDrop } from "./useBoardCommands";
 export { usePlanCommands } from "./usePlanCommands";
-export { createDeedIn, placeDeed, unscheduleDeed } from "./planCommands";
+export { createDeedIn, placeDeed } from "./planCommands";
 export { addTargets, forceEvent, planCampaign, settleHome } from "./kingdomCommands";
 export type { KingdomTables } from "./kingdomCommands";
 export { useKingdomCommands } from "./useKingdomCommands";
