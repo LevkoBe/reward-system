@@ -13,6 +13,7 @@ import {
 import {
   Badge,
   Bar,
+  Body,
   Box,
   Button,
   Collection,
@@ -40,6 +41,8 @@ import { CatalogTab } from "./CatalogTab";
 import { MembersTab } from "./MembersTab";
 import { SettingsTab } from "./SettingsTab";
 import { CoinBadge } from "./CoinBadge";
+import { EstimateMark } from "./EstimateMark";
+import { ExamplesList } from "./ItemExamples";
 import { PriceInput } from "./PriceInput";
 import { useCoins } from "./useCoins";
 import { useMemberNameById } from "./useMemberNameById";
@@ -100,37 +103,73 @@ function RejectButton({ onReject }: { onReject: () => void }) {
   );
 }
 
+type PublicationRequest = "writtenDeed" | "storeCopy" | "itemEdit" | "newItem";
+
+function publicationRequestOf(entry: EntryOfKind<"publication">): PublicationRequest {
+  if (entry.table === "deeds") return entry.item.origin === "written" ? "writtenDeed" : "storeCopy";
+  return entry.replaced ? "itemEdit" : "newItem";
+}
+
+function DeedTerms({ deed }: { deed: Deed }) {
+  if (deed.estimate === undefined && deed.examples === undefined) return null;
+  return (
+    <Box flow="column" width="fill" className="gap-2">
+      <EstimateMark deed={deed} />
+      {deed.examples && <ExamplesList examples={deed.examples} />}
+    </Box>
+  );
+}
+
+function DecisionMeaning({ verb, meaning }: { verb: string; meaning: string }) {
+  return (
+    <Body size="sm" muted>
+      <Unit as="span" className="font-medium">
+        {verb}:
+      </Unit>{" "}
+      {meaning}
+    </Body>
+  );
+}
+
 function PublicationRow({ entry }: RowProps<"publication">) {
   const { t } = useI18n();
   const nameById = useMemberNameById();
   const { approve, decline } = usePublicationCommands(entry.table);
   const [price, setPrice] = useState(() => itemPriceOf(entry.table, entry.replaced ?? entry.item));
-  const owner = entry.item.ownerId ? nameById.get(entry.item.ownerId) ?? "" : "";
-  const edits = entry.replaced ? ` · ${t("inbox.edits", { name: entry.replaced.name })}` : "";
-  const fromStore = entry.table === "deeds" && entry.item.origin === "store" ? ` · ${t("inbox.fromStore")}` : "";
+  const request = publicationRequestOf(entry);
+  const sentenceValues = {
+    name: entry.item.ownerId ? nameById.get(entry.item.ownerId) ?? "" : "",
+    item: (entry.replaced ?? entry.item).name,
+  };
   return (
     <Surface
       elevated
       title={entry.item.name}
-      description={`${t(`inbox.kind.${entry.table}`)} · ${owner}${edits}${fromStore}`}
+      description={t(`inbox.ask.${request}`, sentenceValues)}
       footer={
-        <Box flow="row" width="fill" className="inline-flex items-center gap-2">
-          <PriceInput
-            price={price}
-            hasCount={countFieldByTable[entry.table] !== undefined}
-            onPriceChange={setPrice}
-          />
-          <Button tone="success" onClick={() => approve(entry.item, price)}>
-            <Icon icon={Check} />
-            {t("inbox.approve")}
-          </Button>
-          <Button variant="ghost" tone="error" onClick={() => decline(entry.item)}>
-            <Icon icon={X} />
-            {t("inbox.decline")}
-          </Button>
+        <Box flow="column" width="fill" className="gap-2">
+          <Box flow="row" width="fill" className="inline-flex flex-wrap items-center gap-2">
+            <PriceInput
+              price={price}
+              hasCount={countFieldByTable[entry.table] !== undefined}
+              onPriceChange={setPrice}
+            />
+            <Button tone="success" onClick={() => approve(entry.item, price)}>
+              <Icon icon={Check} />
+              {t("inbox.approve")}
+            </Button>
+            <Button variant="ghost" tone="error" onClick={() => decline(entry.item)}>
+              <Icon icon={X} />
+              {t("inbox.decline")}
+            </Button>
+          </Box>
+          <DecisionMeaning verb={t("inbox.approve")} meaning={t(`inbox.approveMeans.${request}`, sentenceValues)} />
+          <DecisionMeaning verb={t("inbox.decline")} meaning={t(`inbox.declineMeans.${request}`, sentenceValues)} />
         </Box>
       }
-    />
+    >
+      {entry.table === "deeds" && <DeedTerms deed={entry.item} />}
+    </Surface>
   );
 }
 

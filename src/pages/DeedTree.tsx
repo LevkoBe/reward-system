@@ -52,7 +52,7 @@ export function DeedTree({
         examples: deed.examples,
         title: tn("earn.completions", completions),
         price: deedPriceOf(deed),
-        status: publications.deedStatusOf(deed),
+        payment: publications.deedPaymentOf(deed),
         level: levelOfCompletions(completions),
         isFinished: doneIds.has(deed.id),
         isRolled: deed.id === rolledDeedId,

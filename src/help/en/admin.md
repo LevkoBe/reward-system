@@ -36,7 +36,7 @@ The header's group menu switches between groups on this device, creates a new on
 It also has **Export…** and **Import…** for deeds and rewards:
 
 - **Export** saves a file with **everything I can see** (your deeds, the store and the rewards), **only mine**, or **the whole group, as a backup** (every table). A file never says who pays for a deed.
-- **Import** reads an export and adds **everything in the file** or **only what its author made**. A player's imports arrive as their own unpaid deeds and draft rewards. The admin's imports go straight into the store and the catalog. Deeds that don't fit the current format are skipped.
+- **Import** reads an export and adds **everything in the file** or **only what its author made**. A player's imports arrive as their own deeds that ask the bank to pay, and as draft rewards. The admin's imports go straight into the store and the catalog. Deeds that don't fit the current format are skipped.
 - Categories are matched by name. The admin's import creates missing ones; a player's import puts items in the nearest existing category.
 
 ## Your pages
@@ -55,7 +55,7 @@ The app opens on the Inbox, and its tab shows how many entries wait.
 | --- | --- |
 | **Done** | A claim on a deed the bank pays for. **Pay** (the bank pays it) or **Reject**. A random-deed bonus shows as a badge. |
 | **Order** | An order for a group reward. **Approve**, then **Deliver** once it's given, or **Reject**. |
-| **New or edited deed, reward or achievement** | Something a player published. Set the price and **Approve**, or **Decline**. Approving a deed makes the bank pay that player for it, including claims already waiting. A deed the player wrote also enters the store; an edited copy from the store, marked as such, doesn't. |
+| **A request to the bank or the group** | Its first line says what the player asks: that the bank pay for a deed they wrote, that it pay for their changed copy of a store deed, or that the group take a reward or achievement. Under the buttons, the row says what **Approve** and **Decline** each do. Set the price before approving; the deed's time estimate and examples are shown to help. Approving a deed makes the bank pay that player for it, including claims already waiting, and a deed the player wrote also enters their store section. When a player changes the name, examples or coin of a deed the bank pays for, it comes back here by itself. |
 
 Players' own rewards never reach you: their authors deliver them.
 

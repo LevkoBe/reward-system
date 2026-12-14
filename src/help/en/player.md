@@ -13,7 +13,7 @@ The balance strip at the top shows your **Balance**, what's **Available** to spe
 | **Done** | Finished and hidden deeds. **Show again** brings one back. |
 | **Tree** | Your deeds as a tree by category. Click a deed to claim it, right-click to take a claim back. Each node shows its level and what it has earned in the period. **List** shows the same as an outline. |
 | **Store** | Deeds the bank pays for and deeds other players pay for themselves. **Common** holds the admin's deeds, and each player has a section with their approved deeds and the deeds they pay for. Click one, then **Add to my deeds** to copy it into your lists. |
-| **Sponsored** | Your deeds that are in the store or waiting for the admin. **Remove from store** takes one back. |
+| **Sponsored** | Your deeds others can take from the store at your cost. **Remove from store** makes one unpaid. |
 
 Every deed in your lists is your own copy: nobody else sees it, and you can move, edit, hide or delete it. A new player starts with empty lists and fills them from the store. Each list's title shows how many cards it holds. Drag a card to move it between lists. **Random deed** picks one of your bank-paid deeds. Doing it pays the group's random-deed bonus on top. **New deed** makes your own deed (see *Making your own*).
 
@@ -30,24 +30,37 @@ Placed orders and waiting exchanges are **reserved**: Available = Balance − re
 
 ### Making your own
 
-Anyone can make deeds, rewards and achievements: **New deed** on Earn, **New reward** on Spend, **New achievement** on Profile. A new item is a private **draft** until you press **Save & publish**.
+Anyone can make deeds, rewards and achievements: **New deed** on Earn, **New reward** on Spend, **New achievement** on Profile.
 
-| You publish | What happens |
+A deed you write has a **Who pays** choice, and saving it is all it takes:
+
+| Who pays | What happens |
 | --- | --- |
-| **A deed you wrote, with a price and "I pay for it myself" ticked** | It enters your section of the store at once, marked **Paid by a player**. You pay its price to whoever takes it from the store and does it. The admin may also make the bank pay instead. |
-| **Any other deed you wrote** | It waits for the admin. Once approved with a price, the bank pays you for it and it enters your section of the store. |
-| **A deed you took from the store and changed** | It waits for the admin. Once approved, the bank pays you for your version. The store keeps the original. |
-| **A reward** | It goes live for everyone at once. Orders come to your Inbox, and the coins come to you when you **Deliver**. |
-| **An achievement** | It waits for the admin's approval. |
-| **A change to a group reward** | Your edited copy waits for the admin's approval. Until then you see your version. |
+| **Bank** | The admin is asked at once. Once they approve a price, the bank pays you for each completion, including the ones already waiting, and the deed enters your section of the store. |
+| **Me** | It enters your section of the store at once. You pay its price to whoever takes it from the store and does it. |
+| **Nobody** | It stays yours and unpaid. Its completions count at once, without a review. |
+
+Every deed card shows its coin and a chip that says who pays:
+
+| Chip | Meaning |
+| --- | --- |
+| **Bank pays** | The bank pays each completion the admin approves. |
+| ***Name* pays** | You took it from that player's store section, and they pay you. |
+| **Waiting for mentor** | The bank was asked. Completions are paid once the admin approves the deed. |
+| **Declined** | The admin said no to this version. Change it to ask again, or choose **Nobody**. |
+| **You pay, in the store** | Others can take it from your store section at your cost. |
+| **Unpaid** | Nobody pays. Completions count without a review. |
+
+Changing the name, examples or coin of a deed the bank pays for asks the admin again, and it shows **Waiting for mentor** until they approve. Moving it between lists or changing its time estimate doesn't. A deed you took from the store keeps the payer it had then, even if the store entry changes later; if you change its name, examples or coin, the bank is asked to pay for your version. You can't claim pay for your own deed or buy your own reward.
 
 A deed has these fields:
 
 | Field | Meaning |
 | --- | --- |
 | Repeat | **Never** for a one-time deed, or daily, weekly, monthly, yearly |
-| Due by | Makes a one-time deed a planned one, shown under its due period |
 | Coin | What one completion pays |
+| Who pays | **Bank**, **Me** or **Nobody**, on deeds you wrote |
+| Due by | Makes a one-time deed a planned one, shown under its due period |
 
 Under **Advanced**:
 
@@ -55,9 +68,16 @@ Under **Advanced**:
 | --- | --- |
 | Examples | What counts as doing it. A card with examples shows a list icon; hover it, or press and hold, to read them. |
 | Time estimate | How long it takes, in minutes, hours or days, shown on the card |
-| I pay for it myself | Publishing puts the deed in the store at your own cost instead of asking the bank |
 
-Changing a deed's name, examples, coin or "I pay for it myself" stops its payment until it is approved again; moving it between lists doesn't. A deed you took from the store keeps the payer it had then, even if the store entry changes later. You can't claim pay for your own deed or buy your own reward. **Withdraw** takes a published item back to a draft.
+A new reward or achievement is a private **draft** until you press **Save & publish**:
+
+| You publish | What happens |
+| --- | --- |
+| **A reward** | It goes live for everyone at once. Orders come to your Inbox, and the coins come to you when you **Deliver**. |
+| **An achievement** | It waits for the admin's approval. |
+| **A change to a group reward** | Your edited copy waits for the admin's approval. Until then you see your version. |
+
+**Withdraw** takes a published reward or achievement back to a draft.
 
 ### Inbox
 

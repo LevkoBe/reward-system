@@ -1,10 +1,10 @@
 import { useMemo } from "react";
-import { Body, Box, Button, EmptyMessage, Icon, Modal, type IconSource } from "@levkobe/c7one-dev";
+import { Box, Button, EmptyMessage, Icon, Modal, type IconSource } from "@levkobe/c7one-dev";
 import { TreeView } from "@levkobe/c7one-dev/graph";
 import { Landmark, Plus, UserRound } from "lucide-react";
-import { usePublications, useStoreDeeds } from "../commands/commands";
+import { useStoreDeeds } from "../commands/commands";
 import { useRows, type Deed } from "../data/data";
-import { catalogEntries, deedPriceOf, rowById, storeFundingOf, storeSectionsOf } from "../derived/derived";
+import { catalogEntries, deedPriceOf, rowById, storePaymentOf, storeSectionsOf } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import { useNodeTone } from "../look/look";
 import type { CategoryEditorSubject } from "./CategoryEditorDialog";
@@ -13,7 +13,8 @@ import { CoinBadge } from "./CoinBadge";
 import { EstimateMark } from "./EstimateMark";
 import { estimateTextOf } from "./estimateText";
 import { ExamplesList } from "./ItemExamples";
-import { pricedLeafRimMarkers, type PricedLeaf } from "./pricedLeaf";
+import { PaymentChip } from "./PaymentChip";
+import { paidLeafRimMarkers, type PaidLeaf } from "./pricedLeaf";
 import { titledTreeNodes } from "./titledTreeNodes";
 import { useMemberNameById } from "./useMemberNameById";
 
@@ -32,16 +33,15 @@ export function StoreTree({ memberId, categoryIds, onOpen, onCategoryEdit }: Sto
   const { t, locale } = useI18n();
   const categories = useRows("categories");
   const storeDeeds = useStoreDeeds(memberId);
-  const publications = usePublications();
   const nameById = useMemberNameById();
   const deedById = useMemo(() => rowById(storeDeeds), [storeDeeds]);
 
   const items = useMemo(() => {
-    const leafOf = (deed: Deed): PricedLeaf => ({
+    const leafOf = (deed: Deed): PaidLeaf => ({
       value: deed.id,
       label: deed.name,
       price: deedPriceOf(deed),
-      status: publications.statusOf(deed),
+      payment: storePaymentOf(deed),
       examples: deed.examples,
       title: estimateTextOf(deed, locale),
     });
@@ -56,7 +56,7 @@ export function StoreTree({ memberId, categoryIds, onOpen, onCategoryEdit }: Sto
       .sort((left, right) => left.label.localeCompare(right.label, locale));
     const commonSections = commonDeeds.length > 0 ? [sectionOf(t("store.common"), Landmark, commonDeeds)] : [];
     return [...commonSections, ...authorSections];
-  }, [categories, storeDeeds, publications, nameById, locale, t]);
+  }, [categories, storeDeeds, nameById, locale, t]);
 
   const isShown = useCategoryLeafFilter(deedById, categoryIds, "earn");
   const nodeTone = useNodeTone(deedById);
@@ -64,13 +64,13 @@ export function StoreTree({ memberId, categoryIds, onOpen, onCategoryEdit }: Sto
 
   if (items.length === 0) return <EmptyMessage message={t("store.empty")} />;
   return (
-    <TreeView<PricedLeaf>
+    <TreeView<PaidLeaf>
       items={items}
       filter={isShown}
       layout="vertical"
       nodeTone={nodeTone}
       metrics={noMetrics}
-      rimMarkers={pricedLeafRimMarkers}
+      rimMarkers={paidLeafRimMarkers}
       {...treeActions}
       storageKey="reward-system:tree:store"
       slots={titledTreeNodes}
@@ -78,21 +78,12 @@ export function StoreTree({ memberId, categoryIds, onOpen, onCategoryEdit }: Sto
   );
 }
 
-function usePayerText(storeDeed: Deed): string {
-  const { t } = useI18n();
-  const nameById = useMemberNameById();
-  const funding = storeFundingOf(storeDeed);
-  if (funding.payer === "bank") return t("store.paidByBank");
-  return t("store.paidBy", { name: (funding.sponsorId && nameById.get(funding.sponsorId)) ?? "" });
-}
-
 function StoreDeedDetails({ storeDeed }: { storeDeed: Deed }) {
-  const payerText = usePayerText(storeDeed);
   return (
     <Box flow="column" width="fill" data-store-deed="" className="gap-3">
       <Box flow="row" width="fill" className="inline-flex items-center gap-2">
         <CoinBadge price={deedPriceOf(storeDeed)} />
-        <Body>{payerText}</Body>
+        <PaymentChip payment={storePaymentOf(storeDeed)} />
       </Box>
       <EstimateMark deed={storeDeed} />
       {storeDeed.examples && <ExamplesList examples={storeDeed.examples} />}

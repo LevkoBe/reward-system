@@ -33,10 +33,10 @@ describe("adding a deed from the store", () => {
   it("keeps the time estimate but neither the author nor the offer to pay", () => {
     const stored = storeDeedRow({ estimate: 120, authorId: "bob" });
     const copy = addFromStore(storeWith(stored).table, "ann", stored, 0, nextTime());
-    expect(copy).toMatchObject({ estimate: 120, sponsoring: false });
+    expect(copy).toMatchObject({ estimate: 120, requestedPayer: "bank" });
     expect(copy.authorId).toBeUndefined();
-    const sponsored = deedRow({ ownerId: "bob", stage: "sponsored", origin: "written", payer: "nobody", sponsoring: true });
-    expect(addFromStore(storeWith(sponsored).table, "ann", sponsored, 0, nextTime()).sponsoring).toBe(false);
+    const sponsored = deedRow({ ownerId: "bob", stage: "sponsored", origin: "written", payer: "nobody", requestedPayer: "owner" });
+    expect(addFromStore(storeWith(sponsored).table, "ann", sponsored, 0, nextTime()).requestedPayer).toBe("bank");
   });
 
   it("makes the sponsor of a player's store deed pay for the copy", () => {
@@ -67,9 +67,9 @@ describe("hasAgreedTermsChanged", () => {
     expect(hasAgreedTermsChanged(deed, { ...deed, coin: "unique" })).toBe(true);
   });
 
-  it("is true when the author starts or stops paying for it", () => {
-    expect(hasAgreedTermsChanged(deed, { ...deed, sponsoring: true })).toBe(true);
-    expect(hasAgreedTermsChanged({ ...deed, sponsoring: true }, deed)).toBe(true);
+  it("is true when the author changes who pays for it, in both directions", () => {
+    expect(hasAgreedTermsChanged(deed, { ...deed, requestedPayer: "owner" })).toBe(true);
+    expect(hasAgreedTermsChanged({ ...deed, requestedPayer: "owner" }, deed)).toBe(true);
   });
 
   it("is false when only the time estimate changes", () => {

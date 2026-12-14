@@ -17,7 +17,7 @@ const bob = { id: "bob", name: "Bob", role: "player" } as Member;
 
 function sponsoredGroup() {
   const deeds: Deed[] = [
-    deedRow({ id: "run", name: "Run", coin: "silver", ownerId: ann.id, stage: "sponsored", origin: "written", payer: "nobody", repeat: "never" }),
+    deedRow({ id: "run", name: "Run", coin: "silver", ownerId: ann.id, stage: "sponsored", origin: "written", payer: "nobody", requestedPayer: "owner", repeat: "never" }),
   ];
   const rewards: Reward[] = [rewardRow({ id: "cake", name: "Cake", cost: 2, coin: "bronze", ownerId: ann.id, stage: "sponsored" })];
   const claims: Claim[] = [];
@@ -83,7 +83,7 @@ describe("a deed its author sponsors", () => {
     const group = sponsoredGroup();
     group.claimOnCopy(bob);
     expect(kindsIn(group.inbox(ann))).toEqual(["sponsoredClaim"]);
-    expect(kindsIn(group.inbox(mentor))).toEqual(["publication"]);
+    expect(group.inbox(mentor)).toEqual([]);
     const [openClaim] = group.earn().openClaims(bob.id);
     reviewAsSponsor(group.tables, ann.id, openClaim.id, "approved", nextTime());
     expect(group.inbox(ann)).toEqual([]);

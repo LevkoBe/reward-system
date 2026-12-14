@@ -5,14 +5,13 @@ import type { Side } from "../rules/rules";
 
 export const categoryFields = ["name", "parentId", "icon", "color"] as const;
 
-const generalDeedFields = ["name", "categoryId", "repeat", "coin", "dueOn"] as const;
-const advancedDeedFieldsByKind = {
-  written: ["examples", "estimate", "sponsoring"],
-  store: ["examples", "estimate"],
-  bank: ["examples", "estimate", "authorId"],
+const deedFieldsByKind = {
+  written: { payment: ["requestedPayer"], advanced: ["examples", "estimate"] },
+  store: { payment: [], advanced: ["examples", "estimate"] },
+  bank: { payment: [], advanced: ["examples", "estimate", "authorId"] },
 } as const;
 
-export type DeedFormKind = keyof typeof advancedDeedFieldsByKind;
+export type DeedFormKind = keyof typeof deedFieldsByKind;
 
 export function deedFormKindOf(deed: Deed): DeedFormKind {
   return isPublic(deed) ? "bank" : deed.origin;
@@ -24,8 +23,8 @@ export function newDeedFormKindFor(member: Member): DeedFormKind {
 
 export function useDeedFields(kind: DeedFormKind) {
   const { t } = useI18n();
-  const advancedGroup = { label: t("item.advanced"), type: "fold", items: advancedDeedFieldsByKind[kind] } as const;
-  return [...generalDeedFields, advancedGroup] as const;
+  const { payment, advanced } = deedFieldsByKind[kind];
+  return ["name", "categoryId", "repeat", "coin", ...payment, "dueOn", { label: t("item.advanced"), type: "fold", items: advanced }] as const;
 }
 
 export const rewardFields = [

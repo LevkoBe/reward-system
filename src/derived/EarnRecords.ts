@@ -1,6 +1,7 @@
 import { periodWindow, sumInPeriod } from "@levkobe/c7one-dev/progression";
 import type { Claim, Deed, LedgerEntry, Review, Roll } from "../data/data";
 import { multipliedPrice, periodOptions, type EarnMode, type Price } from "../rules/rules";
+import { isCountedWithoutReview } from "./deedOwnership";
 import { RequestLog } from "./RequestLog";
 import { Purse } from "./Purse";
 import { latestByAt, sum } from "./rowMath";
@@ -128,15 +129,15 @@ export class EarnRecords {
     now: Date = new Date(),
   ): DeedMetrics {
     const claims = this.claimsOf(memberId, deed.id);
-    const approvedSteps = claims.filter(
-      (claim) => isStep(claim) && this.requestState(claim.id) === "approved",
-    );
-    const open = claims.filter((claim) => this.isOpen(claim));
-    const stepEvents = approvedSteps.map((claim) => ({ at: claim.at, amount: claim.sign, key: deed.id }));
+    const isUnreviewed = isCountedWithoutReview(deed);
+    const isCounted = (claim: Claim) => this.requestState(claim.id) === "approved" || (isUnreviewed && this.isOpen(claim));
+    const countedSteps = claims.filter((claim) => isStep(claim) && isCounted(claim));
+    const open = isUnreviewed ? [] : claims.filter((claim) => this.isOpen(claim));
+    const stepEvents = countedSteps.map((claim) => ({ at: claim.at, amount: claim.sign, key: deed.id }));
     return {
       done: sumInPeriod(stepEvents, periodWindow(mode, now, periodOptions)),
       pending: sum(open.map((claim) => claim.sign)),
-      completions: sum(approvedSteps.map((claim) => claim.sign)),
+      completions: sum(countedSteps.map((claim) => claim.sign)),
     };
   }
 

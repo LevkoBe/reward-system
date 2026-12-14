@@ -5,12 +5,27 @@ function migrated(tableName: "deeds" | "rewards" | "achievements" | "claims" | "
   return schema[tableName].options.migrate!(storedRow, storedVersion);
 }
 
-const storeFunding = { origin: "written", payer: "bank", sponsoring: false };
+const storeFunding = { origin: "written", payer: "bank", requestedPayer: "bank" };
+
+describe("choosing who pays", () => {
+  it("asks the bank for a published deed, keeps the author paying for a sponsored one and leaves a private one unpaid", () => {
+    const writtenDeed = { id: "d", ownerId: "m1", revision: 1, origin: "written", payer: "nobody" };
+    expect(migrated("deeds", { ...writtenDeed, stage: "published", sponsoring: false }, 11)).toMatchObject({ stage: "published", requestedPayer: "bank" });
+    expect(migrated("deeds", { ...writtenDeed, stage: "sponsored", sponsoring: true }, 11)).toMatchObject({ stage: "sponsored", requestedPayer: "owner" });
+    expect(migrated("deeds", { ...writtenDeed, stage: "private", sponsoring: true }, 11)).toMatchObject({ stage: "private", requestedPayer: "nobody" });
+    expect(migrated("deeds", { ...writtenDeed, stage: "published" }, 11)).not.toHaveProperty("sponsoring");
+  });
+
+  it("marks store entries and store copies as paid by the bank, which they ignore", () => {
+    expect(migrated("deeds", { id: "p", stage: "public", revision: 0, origin: "written", payer: "bank", sponsoring: false }, 11)).toMatchObject({ requestedPayer: "bank" });
+    expect(migrated("deeds", { id: "c", ownerId: "m1", stage: "private", revision: 0, origin: "store", payer: "sponsor", sponsorId: "m2" }, 11)).toMatchObject({ requestedPayer: "bank" });
+  });
+});
 
 describe("adding the time estimate and the sponsor choice", () => {
   it("keeps an unpublished deed unsponsored and without an estimate", () => {
     const deed = migrated("deeds", { id: "d", ownerId: "m1", stage: "private", revision: 0, origin: "written", payer: "nobody" }, 9);
-    expect(deed).toMatchObject({ sponsoring: false });
+    expect(deed).toMatchObject({ requestedPayer: "nobody" });
     expect(deed).not.toHaveProperty("estimate");
   });
 
@@ -24,7 +39,7 @@ describe("adding the time estimate and the sponsor choice", () => {
 
   it("keeps a deed its author already sponsors in the store sponsored", () => {
     const deed = migrated("deeds", { id: "d", ownerId: "m1", stage: "sponsored", revision: 1, origin: "written", payer: "nobody" }, 9);
-    expect(deed).toMatchObject({ sponsoring: true });
+    expect(deed).toMatchObject({ requestedPayer: "owner" });
   });
 });
 
@@ -73,8 +88,8 @@ describe("migrating catalog rows to public items", () => {
   });
 
   it("leaves rows at the current version alone", () => {
-    const row = { id: "x", stage: "private", revision: 2, ownerId: "m1", origin: "store", payer: "sponsor", sponsorId: "m2", list: "plan", repeat: "never", coin: "gold", estimate: 90, sponsoring: false };
-    expect(migrated("deeds", row, 11)).toEqual(row);
+    const row = { id: "x", stage: "private", revision: 2, ownerId: "m1", origin: "store", payer: "sponsor", sponsorId: "m2", list: "plan", repeat: "never", coin: "gold", estimate: 90, requestedPayer: "bank" };
+    expect(migrated("deeds", row, 12)).toEqual(row);
   });
 
   it("moves a version-5 backlog deed into the default backlog quadrant and leaves a planned one alone", () => {

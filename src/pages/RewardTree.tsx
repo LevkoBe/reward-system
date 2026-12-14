@@ -17,7 +17,7 @@ import type { CategoryEditorSubject } from "./CategoryEditorDialog";
 import { useCatalogTreeActions, useCatalogTreeAmounts, useCategoryLeafFilter } from "./catalogTreeActions";
 import { titledTreeNodes } from "./titledTreeNodes";
 import { useNodeTone } from "../look/look";
-import { pricedLeafRimMarkers, type PricedLeaf } from "./pricedLeaf";
+import { statusLeafRimMarkers, type StatusLeaf } from "./pricedLeaf";
 import { useCoins } from "./useCoins";
 
 interface RewardTreeProps {
@@ -54,7 +54,7 @@ export function RewardTree({ purpose, memberId, categoryId, onOpen, onCategoryEd
           )?.name ?? "",
         level: reward.gateLevel ?? "",
       });
-    const leafOf = (reward: Reward): PricedLeaf => {
+    const leafOf = (reward: Reward): StatusLeaf => {
       const pricedLeaf = {
         value: reward.id,
         price: rewardPriceOf(reward),
@@ -94,7 +94,7 @@ export function RewardTree({ purpose, memberId, categoryId, onOpen, onCategoryEd
   const isShown = useCategoryLeafFilter(rewardById, pickedCategoryIds, "spend");
 
   return (
-    <TreeView<PricedLeaf>
+    <TreeView<StatusLeaf>
       items={items}
       filter={isShown}
       layout="vertical"
@@ -105,7 +105,7 @@ export function RewardTree({ purpose, memberId, categoryId, onOpen, onCategoryEd
         records.rewardMetrics(rewardById.get(leaf.value)!, memberId)
       }
       nodeTone={nodeTone}
-      rimMarkers={pricedLeafRimMarkers}
+      rimMarkers={statusLeafRimMarkers}
       {...treeActions}
       storageKey="reward-system:tree:rewards"
       slots={titledTreeNodes}

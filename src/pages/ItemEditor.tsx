@@ -1,11 +1,11 @@
 import { useRef, type RefObject } from "react";
 import { Send, Trash2, Undo2 } from "lucide-react";
-import { Box, Button, Icon, Modal } from "@levkobe/c7one-dev";
+import { Body, Box, Button, Icon, Modal } from "@levkobe/c7one-dev";
 import {
   draftOf,
-  dropDeedFunding,
   now,
   planIfDecided,
+  settleDeedPayment,
   usePublicationCommands,
   usePublications,
 } from "../commands/commands";
@@ -21,13 +21,13 @@ import {
 } from "../data/data";
 import {
   deedOwnershipFor,
-  hasAgreedTermsChanged,
   isMentor,
   isPublic,
   nextOrder,
   ownershipFor,
+  type DeedPayment,
+  type DeedPaymentKind,
   type ItemStatus,
-  type Publications,
 } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import { newDeedDefaults, type OwnedItemTable } from "../rules/rules";
@@ -39,6 +39,7 @@ import {
   useDeedFields,
   type CatalogItemTable,
 } from "./catalogFields";
+import { PaymentChip } from "./PaymentChip";
 import { StatusTag } from "./StatusTag";
 
 type Item = Deed | Reward;
@@ -51,8 +52,13 @@ function isWithdrawable(status: ItemStatus): boolean {
   return status === "awaiting" || status === "sponsored";
 }
 
-function editorStatusOf(publications: Publications, table: CatalogItemTable, item: Item): ItemStatus {
-  return table === "deeds" ? publications.deedStatusOf(item as Deed) : publications.statusOf(item);
+const hasPublishStepByTable: Record<CatalogItemTable, boolean> = { deeds: false, rewards: true };
+
+const reaskedPaymentKinds: readonly DeedPaymentKind[] = ["bank", "sponsor", "awaiting", "declined"];
+
+function useDeedPayment(deed: Deed): DeedPayment {
+  const publications = usePublications();
+  return publications.deedPaymentOf(publications.withApprovedFunding([deed])[0]);
 }
 
 export function ItemActions({ table, item, onDone }: { table: OwnedItemTable; item: Deed | Reward | Achievement; onDone?: () => void }) {
@@ -113,9 +119,10 @@ function EditorActionBar({ table, subject, member, intent, onDone }: ActionBarPr
   const { unpublish } = usePublicationCommands(table);
   const writer = useTable(table);
   const editedItem = subject.purpose === "edit" ? subject.item : undefined;
-  const status = editedItem ? editorStatusOf(publications, table, editedItem) : "draft";
+  const hasPublishStep = hasPublishStepByTable[table];
+  const status = editedItem ? publications.statusOf(editedItem) : "draft";
   const isOwnItem = editedItem !== undefined && !isPublic(editedItem);
-  const canPublish = !isMentor(member) && status !== "awaiting";
+  const canPublish = hasPublishStep && !isMentor(member) && status !== "awaiting";
   const closeAfter = (action: () => void) => () => {
     action();
     onDone();
@@ -129,7 +136,7 @@ function EditorActionBar({ table, subject, member, intent, onDone }: ActionBarPr
         </Button>
       )}
       <Box flow="row" width="fill" className="inline-flex justify-end gap-2">
-        {editedItem && isWithdrawable(status) && (
+        {editedItem && hasPublishStep && isWithdrawable(status) && (
           <Button type="button" variant="ghost" onClick={closeAfter(() => unpublish(editedItem))}>
             <Icon icon={Undo2} />
             {t("item.withdraw")}
@@ -153,8 +160,7 @@ function useDeedAfterSave() {
   const deeds = useTable("deeds");
   return (savedDeed: Deed, deedBefore: Deed | undefined) => {
     planIfDecided(deeds, savedDeed);
-    const isOwnDeed = !isPublic(savedDeed);
-    if (isOwnDeed && deedBefore && hasAgreedTermsChanged(deedBefore, savedDeed)) dropDeedFunding(deeds, savedDeed);
+    settleDeedPayment(deeds, savedDeed, deedBefore);
   };
 }
 
@@ -214,8 +220,24 @@ function RewardForm({ subject, member, onSaved }: ItemFormProps) {
 
 const formByTable = { deeds: DeedForm, rewards: RewardForm };
 
+function EditedDeedPayment({ deed }: { deed: Deed }) {
+  const { t } = useI18n();
+  const payment = useDeedPayment(deed);
+  const isReasked = !isPublic(deed) && reaskedPaymentKinds.includes(payment.kind);
+  return (
+    <Box flow="column" width="fill" className="items-start gap-1">
+      <PaymentChip payment={payment} />
+      {isReasked && <Body size="sm" muted>{t("item.reaskHint")}</Body>}
+    </Box>
+  );
+}
+
+function EditedRewardStatus({ reward }: { reward: Reward }) {
+  return <StatusTag status={usePublications().statusOf(reward)} />;
+}
+
 function EditedItemStatus({ table, item }: { table: CatalogItemTable; item: Item }) {
-  return <StatusTag status={editorStatusOf(usePublications(), table, item)} />;
+  return table === "deeds" ? <EditedDeedPayment deed={item as Deed} /> : <EditedRewardStatus reward={item as Reward} />;
 }
 
 interface ItemEditorDialogProps {

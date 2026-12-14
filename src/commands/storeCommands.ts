@@ -1,5 +1,6 @@
 import type { Deed } from "../data/data";
 import { privateOwnership, storeFundingOf } from "../derived/derived";
+import { newDeedDefaults } from "../rules/rules";
 import { now, type WriterOf } from "./writers";
 
 export function addFromStore(
@@ -17,7 +18,7 @@ export function addFromStore(
     coin,
     list,
     repeat,
-    sponsoring: false,
+    ...newDeedDefaults,
     estimate,
     ...privateOwnership(memberId),
     origin: "store",

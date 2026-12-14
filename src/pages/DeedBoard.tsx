@@ -15,11 +15,12 @@ import {
   sortedCards,
   type DeedCard,
   type DeedColumn,
-  type ItemStatus,
+  type DeedPayment,
 } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import { periods, type DeedSort } from "../rules/rules";
 import { DeedPriceBadge } from "./DeedPriceBadge";
+import { PaymentChip } from "./PaymentChip";
 import { EstimateMark } from "./EstimateMark";
 import { ExamplesMark } from "./ItemExamples";
 import { LabelledIcon } from "./LabelledIcon";
@@ -122,7 +123,7 @@ interface CardStats {
 
 interface CardFace {
   card: DeedCard;
-  status: ItemStatus;
+  payment: DeedPayment;
   today: Date;
   stats: CardStats;
   isRolled: boolean;
@@ -164,7 +165,8 @@ function CardBody({ face }: { face: CardFace }) {
         {face.card.name}
       </Unit>
       <Box flow="row" width="fill" className="inline-flex flex-wrap items-center gap-2 text-xs">
-        <DeedPriceBadge price={deedPriceOf(face.card)} status={face.status} />
+        <DeedPriceBadge price={deedPriceOf(face.card)} />
+        <PaymentChip payment={face.payment} />
         <KindMarkers deed={face.card} today={face.today} />
         <EstimateMark deed={face.card} />
         <ExamplesMark examples={face.card.examples} />
@@ -273,7 +275,7 @@ export function DeedBoard({ memberId, cards, sort, columns, onOpen, onCreate }: 
     const { completions, pending } = metricsOf(card);
     const stats = { completions, pending, level: levelOfCompletions(completions) };
     const isRolled = card.id === rolledDeedId;
-    return { card, status: publications.deedStatusOf(card), today, stats, isRolled };
+    return { card, payment: publications.deedPaymentOf(card), today, stats, isRolled };
   };
 
   return (

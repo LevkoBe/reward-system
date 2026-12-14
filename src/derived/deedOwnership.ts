@@ -1,12 +1,13 @@
 import type { Deed, Member } from "../data/data";
-import type { DeedPayer } from "../rules/rules";
-import { isMentor, isPublic, privateOwnership, publicOwnership } from "./Publications";
+import { newDeedDefaults, stageByRequestedPayer, type DeedPayer } from "../rules/rules";
+import { isMentor, isPublic, privateOwnership, publicOwnership, unreviewedPaymentKindOf, type DeedPayment } from "./Publications";
 import { groupedBy } from "./rowMath";
 
 export const bankStoreOwnership = { ...publicOwnership, origin: "written", payer: "bank" } as const;
 
 export function writtenDeedOwnership(ownerId: string) {
-  return { ...privateOwnership(ownerId), origin: "written", payer: "nobody" } as const;
+  const stage = stageByRequestedPayer[newDeedDefaults.requestedPayer];
+  return { ...privateOwnership(ownerId), stage, origin: "written", payer: "nobody" } as const;
 }
 
 export function deedOwnershipFor(member: Member) {
@@ -25,6 +26,10 @@ export function isBankFunded(deed: Pick<Deed, "payer">): boolean {
   return deed.payer === "bank";
 }
 
+export function isCountedWithoutReview(fundedDeed: Pick<Deed, "payer" | "stage">): boolean {
+  return unreviewedPaymentKindOf(fundedDeed) !== undefined;
+}
+
 interface StoreFunding {
   payer: Extract<DeedPayer, "bank" | "sponsor">;
   sponsorId?: string;
@@ -34,7 +39,12 @@ export function storeFundingOf(storeDeed: Deed): StoreFunding {
   return isPublic(storeDeed) ? { payer: "bank" } : { payer: "sponsor", sponsorId: storeDeed.ownerId };
 }
 
-const agreedDeedFields = ["name", "examples", "coin", "sponsoring"] as const;
+export function storePaymentOf(storeDeed: Deed): DeedPayment {
+  const { payer, sponsorId } = storeFundingOf(storeDeed);
+  return { kind: payer, sponsorId };
+}
+
+const agreedDeedFields = ["name", "examples", "coin", "requestedPayer"] as const;
 
 export function hasAgreedTermsChanged(before: Deed, after: Deed): boolean {
   return agreedDeedFields.some((fieldName) => JSON.stringify(before[fieldName]) !== JSON.stringify(after[fieldName]));

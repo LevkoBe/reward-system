@@ -50,14 +50,17 @@ export {
   publicOwnership,
   targetIdOf,
 } from "./Publications";
-export type { OwnedItem, ItemStatus } from "./Publications";
+export { deedPaymentKinds } from "./Publications";
+export type { OwnedItem, ItemStatus, DeedPayment, DeedPaymentKind } from "./Publications";
 export {
   bankStoreOwnership,
   writtenDeedOwnership,
   deedOwnershipFor,
   worksheetOf,
   isBankFunded,
+  isCountedWithoutReview,
   storeFundingOf,
+  storePaymentOf,
   hasAgreedTermsChanged,
   storeSectionsOf,
 } from "./deedOwnership";

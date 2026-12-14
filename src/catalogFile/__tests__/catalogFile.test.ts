@@ -69,12 +69,12 @@ describe("catalog file", () => {
     expect(group.rows.rewards[0]).toMatchObject({ name: "Cake", gateAchievementId: "hero2", gateLevel: 2, stage: "public" });
   });
 
-  it("imports into a player's group as their drafts, never creating categories", () => {
+  it("imports into a player's group as their own deeds asking the bank to pay, never creating categories", () => {
     const group = emptyGroup([categoryRow("c", "Chores", "earn"), categoryRow("s", "Sweets", "spend")]);
     importCatalog(group.tables, roundTrip(mentor, false), group.rows, bob, "all");
     expect(group.rows.categories).toHaveLength(2);
     const dishes = group.rows.deeds.find((deed) => deed.name === "Dishes")!;
-    expect(dishes).toMatchObject({ categoryId: "c", ownerId: "bob", stage: "private", origin: "written", payer: "nobody" });
+    expect(dishes).toMatchObject({ categoryId: "c", ownerId: "bob", stage: "published", origin: "written", payer: "nobody", requestedPayer: "bank" });
     expect(group.rows.rewards[0]).toMatchObject({ categoryId: "s", gateAchievementId: undefined, gateLevel: undefined, ownerId: "bob" });
   });
 
@@ -94,14 +94,14 @@ describe("catalog file", () => {
 
   it("leaves out who pays and where a copy came from", () => {
     const file = roundTrip(ann, true);
-    for (const fieldName of ["ownerId", "stage", "origin", "payer", "sponsorId", "sponsoring", "authorId"])
+    for (const fieldName of ["ownerId", "stage", "origin", "payer", "sponsorId", "requestedPayer", "authorId"])
       expect(file.deeds[0].content).not.toHaveProperty(fieldName);
   });
 
   it("carries a deed's time estimate into the importing group", () => {
     const group = emptyGroup();
     importCatalog(group.tables, roundTrip(mentor, false), group.rows, bob, "all");
-    expect(group.rows.deeds.find((deed) => deed.name === "Dishes")).toMatchObject({ estimate: 20, sponsoring: false });
+    expect(group.rows.deeds.find((deed) => deed.name === "Dishes")).toMatchObject({ estimate: 20, requestedPayer: "bank" });
     expect(group.rows.deeds.find((deed) => deed.name === "Dishes")?.authorId).toBeUndefined();
   });
 

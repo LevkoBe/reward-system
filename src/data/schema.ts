@@ -17,6 +17,7 @@ import {
   ownedItemTables,
   publicationVerdicts,
   repeats,
+  requestedPayers,
   sponsorVerdicts,
   roles,
   sides,
@@ -82,7 +83,20 @@ function migratedDeed(storedRow: StoredRow, storedVersion: number): StoredRow {
   const withoutGoal = storedVersion < 8 ? withoutFields("goal", "limit")(coined) : coined;
   const funded = storedVersion < 9 ? withFundingOfOwner(withoutGoal) : withoutGoal;
   const sponsored = storedVersion < 10 ? withSponsoring(funded) : funded;
-  return storedVersion < 11 ? withEstimateInMinutes(sponsored) : sponsored;
+  const estimated = storedVersion < 11 ? withEstimateInMinutes(sponsored) : sponsored;
+  return storedVersion < 12 ? withRequestedPayer(estimated) : estimated;
+}
+
+const requestedPayerByOwnDeedStage: Record<string, string> = {
+  published: "bank",
+  sponsored: "owner",
+  private: "nobody",
+};
+
+function withRequestedPayer({ sponsoring: _sponsoring, ...storedRow }: StoredRow): StoredRow {
+  const isOwnWrittenDeed = storedRow.origin === "written" && storedRow.ownerId !== undefined;
+  const requestedPayer = isOwnWrittenDeed ? requestedPayerByOwnDeedStage[String(storedRow.stage)] ?? "nobody" : "bank";
+  return { ...storedRow, requestedPayer };
 }
 
 function withSponsoring(storedRow: StoredRow): StoredRow {
@@ -208,7 +222,7 @@ export const schema = defineSchema({
       repeat: field.choice(repeats),
       dueOn: field.date().optional(),
       estimate: field.duration().optional(),
-      sponsoring: field.boolean(),
+      requestedPayer: field.choice(requestedPayers),
       list: field.choice(deedLists),
       ...deedOwnership,
       authorId: field.ref("members").optional(),
@@ -216,7 +230,7 @@ export const schema = defineSchema({
       archived: field.boolean(),
       createdAt: field.datetime().optional(),
     },
-    { labelField: "name", ownedBy: "ownerId", version: 11, migrate: migratedDeed },
+    { labelField: "name", ownedBy: "ownerId", version: 12, migrate: migratedDeed },
   ),
   rewards: table(
     {

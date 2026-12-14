@@ -116,6 +116,20 @@ describe("catalogEntries and metrics", () => {
   });
 });
 
+describe("deedMetrics of a deed nobody reviews", () => {
+  it("counts completions of an unpaid or self-paid deed as done at once, and keeps a deed waiting for the mentor pending", () => {
+    const group = memoryGroup();
+    const unpaid = deedRow({ ownerId: ann, origin: "written", payer: "nobody", stage: "private", requestedPayer: "nobody" });
+    const selfPaid = deedRow({ ownerId: ann, origin: "written", payer: "nobody", stage: "sponsored", requestedPayer: "owner" });
+    const awaiting = deedRow({ ownerId: ann, origin: "written", payer: "nobody", stage: "published", requestedPayer: "bank" });
+    for (const deed of [unpaid, selfPaid, awaiting]) claim(group.tables, group.records(), ann, deed, 1, nextTime());
+    const records = group.records();
+    expect(records.deedMetrics(unpaid, ann)).toEqual({ done: 1, pending: 0, completions: 1 });
+    expect(records.deedMetrics(selfPaid, ann)).toEqual({ done: 1, pending: 0, completions: 1 });
+    expect(records.deedMetrics(awaiting, ann)).toEqual({ done: 0, pending: 1, completions: 0 });
+  });
+});
+
 describe("deedMetrics dated by completion", () => {
   it("counts an approval in the period the Deed was completed in", () => {
     const group = memoryGroup();

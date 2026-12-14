@@ -46,13 +46,22 @@ export type DeedOrigin = (typeof deedOrigins)[number];
 export const deedPayers = ["nobody", "bank", "sponsor"] as const;
 export type DeedPayer = (typeof deedPayers)[number];
 
-export const newDeedDefaults = { sponsoring: false } as const;
+export const requestedPayers = ["bank", "owner", "nobody"] as const;
+export type RequestedPayer = (typeof requestedPayers)[number];
+
+export const stageByRequestedPayer: Record<RequestedPayer, Stage> = {
+  bank: "published",
+  owner: "sponsored",
+  nobody: "private",
+};
+
+export const newDeedDefaults = { requestedPayer: "bank" } as const;
 
 export const ownedItemTables = ["deeds", "rewards", "achievements"] as const;
 export type OwnedItemTable = (typeof ownedItemTables)[number];
 
 export const isAdoptableByBankByTable: Record<OwnedItemTable, boolean> = {
-  deeds: true,
+  deeds: false,
   rewards: false,
   achievements: true,
 };

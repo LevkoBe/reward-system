@@ -13,12 +13,26 @@ export interface OwnedItem {
 
 export type ItemStatus = "public" | "sponsored" | "draft" | "awaiting" | "declined";
 
+export const deedPaymentKinds = ["bank", "sponsor", "awaiting", "declined", "offered", "unpaid"] as const;
+export type DeedPaymentKind = (typeof deedPaymentKinds)[number];
+
+export interface DeedPayment {
+  kind: DeedPaymentKind;
+  sponsorId?: string;
+}
+
 export function isPublic(item: { stage: Stage }): boolean {
   return item.stage === "public";
 }
 
 export function isSponsored(item: { stage: Stage }): boolean {
   return item.stage === "sponsored";
+}
+
+const unreviewedPaymentKindByStage: Partial<Record<Stage, DeedPaymentKind>> = { private: "unpaid", sponsored: "offered" };
+
+export function unreviewedPaymentKindOf(fundedDeed: Pick<Deed, "payer" | "stage">): DeedPaymentKind | undefined {
+  return fundedDeed.payer === "nobody" ? unreviewedPaymentKindByStage[fundedDeed.stage] : undefined;
 }
 
 export function isOffered(item: { stage: Stage }): boolean {
@@ -60,12 +74,13 @@ export function targetIdOf(item: OwnedItem): string {
 }
 
 export class Publications {
-  private readonly everApprovedIds: Set<string>;
+  private readonly latestApprovalById: Map<string, Publication>;
   private readonly latestDecisionByRevisionKey: Map<string, Publication>;
 
   constructor(publications: readonly Publication[]) {
-    this.everApprovedIds = new Set(
-      publications.filter((publication) => publication.verdict === "approved").map((publication) => publication.itemId),
+    const approvals = publications.filter((publication) => publication.verdict === "approved");
+    this.latestApprovalById = new Map(
+      [...groupedBy(approvals, (approval) => approval.itemId)].map(([itemId, itemApprovals]) => [itemId, latestByAt(itemApprovals)!]),
     );
     const decisionsByRevisionKey = groupedBy(publications, (publication) => revisionKeyOf(publication.itemId, publication.revision));
     this.latestDecisionByRevisionKey = new Map(
@@ -74,7 +89,7 @@ export class Publications {
   }
 
   wasEverApproved(item: OwnedItem): boolean {
-    return this.everApprovedIds.has(item.id);
+    return this.latestApprovalById.has(item.id);
   }
 
   statusOf(item: OwnedItem): ItemStatus {
@@ -109,10 +124,16 @@ export class Publications {
     return deeds.filter((deed) => isBankEntry(deed) || isSponsoredByOther(deed));
   }
 
-  deedStatusOf(fundedDeed: Deed): ItemStatus {
-    if (fundedDeed.payer === "bank") return "public";
-    if (fundedDeed.stage === "private" && fundedDeed.payer === "sponsor") return "sponsored";
-    return this.statusOf(fundedDeed);
+  deedPaymentOf(fundedDeed: Deed): DeedPayment {
+    if (fundedDeed.payer === "bank") return { kind: "bank" };
+    if (fundedDeed.payer === "sponsor") return { kind: "sponsor", sponsorId: fundedDeed.sponsorId };
+    const unreviewedKind = unreviewedPaymentKindOf(fundedDeed);
+    if (unreviewedKind) return { kind: unreviewedKind };
+    return { kind: this.latestDecision(fundedDeed)?.verdict === "rejected" ? "declined" : "awaiting" };
+  }
+
+  publicIdOf(item: OwnedItem): string | undefined {
+    return this.latestApprovalById.get(item.id)?.publicId;
   }
 
   inViewOf<Item extends OwnedItem>(items: readonly Item[], memberId: string): Item[] {
