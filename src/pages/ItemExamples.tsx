@@ -19,9 +19,19 @@ export function ExamplesList({ examples }: { examples: readonly string[] }) {
   );
 }
 
-export function NameWithExamples({ name, examples = [] }: { name: string; examples?: readonly string[] }) {
-  if (examples.length === 0) return name;
-  return <HoverCard trigger={name} content={<ExamplesList examples={examples} />} />;
+export function ExamplesMark({ examples = [] }: { examples?: readonly string[] }) {
+  const { t } = useI18n();
+  if (examples.length === 0) return null;
+  return (
+    <HoverCard
+      trigger={
+        <Unit as="span" role="img" aria-label={t("item.examples")} className="inline-flex text-fg-muted">
+          <Icon icon={List} className="size-3.5" />
+        </Unit>
+      }
+      content={<ExamplesList examples={examples} />}
+    />
+  );
 }
 
 export function ExamplesRimMarker({ examples }: { examples: readonly string[] }) {

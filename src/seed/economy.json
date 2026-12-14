@@ -1,0 +1,6 @@
+{
+  "exchangeRate": 15,
+  "levelScale": "fibonacci",
+  "currencyName": {"en": "Belevons", "uk": "Белевони"},
+  "moneyName": {"en": "UAH", "uk": "грн"}
+}

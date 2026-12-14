@@ -6,6 +6,7 @@ import {
   Form,
   Select,
   Surface,
+  type FormEntries,
   type FormItem,
 } from "@levkobe/c7one-dev";
 import {
@@ -13,7 +14,8 @@ import {
   SignInButton,
   useConnection,
 } from "@levkobe/c7one-dev/data-sheets";
-import { seedLocales, useI18n, type SeedLocale } from "../i18n/i18n";
+import { seedLocaleOf, seedLocales, useI18n } from "../i18n/i18n";
+import { deedPacks, rewardPacks, type SeedPack } from "../seed/seed";
 import { groupKinds, type GroupKind } from "./deviceData";
 import {
   canShareGroups,
@@ -34,8 +36,31 @@ interface SetupFormProps {
   onCreated: () => void;
 }
 
-function asSeedLocale(locale: string): SeedLocale {
-  return seedLocales.find((seedLocale) => seedLocale === locale) ?? "en";
+const seedPacks: readonly SeedPack<unknown>[] = [...deedPacks, ...rewardPacks];
+
+function packFieldNameOf(pack: SeedPack<unknown>): string {
+  return `pack:${pack.id}`;
+}
+
+function setupOf(values: Record<string, unknown>): GroupSetup {
+  const packIds = seedPacks.filter((pack) => values[packFieldNameOf(pack)] === true).map(({ id }) => id);
+  return { ...(values as Omit<GroupSetup, "packIds">), packIds };
+}
+
+function usePackGroups(): FormEntries {
+  const { t, locale } = useI18n();
+  const seedLocale = seedLocaleOf(locale);
+  const packCheckboxesOf = (packs: readonly SeedPack<unknown>[]) =>
+    packs.map((pack) => ({
+      name: packFieldNameOf(pack),
+      type: "checkbox" as const,
+      label: pack.title[seedLocale],
+      props: { defaultChecked: true },
+    }));
+  return [
+    { label: t("firstRun.deedPacks"), items: packCheckboxesOf(deedPacks) },
+    { label: t("firstRun.rewardPacks"), items: packCheckboxesOf(rewardPacks) },
+  ];
 }
 
 function useSetupItems() {
@@ -51,7 +76,7 @@ function useSetupItems() {
       type: "select",
       label: t("firstRun.seedLanguage"),
       description: t("firstRun.seedLanguageHint"),
-      props: { items: languageItems, defaultValue: asSeedLocale(locale) },
+      props: { items: languageItems, defaultValue: seedLocaleOf(locale) },
     },
     { name: "adminName", label: t("firstRun.adminName"), validate: true },
     {
@@ -74,10 +99,10 @@ function LocalSetupForm({ place, onCreated }: SetupFormProps) {
   } as const satisfies FormItem;
   return (
     <Form
-      items={[...useSetupItems(), pinItem]}
+      items={[...useSetupItems(), pinItem, ...usePackGroups()]}
       submit={t("firstRun.create")}
       onSubmit={(values) => {
-        createGroup(values as GroupSetup, place);
+        createGroup(setupOf(values), place);
         onCreated();
       }}
     />
@@ -89,7 +114,7 @@ function SharedSetupForm({ place, onCreated }: SetupFormProps) {
   const source = useSheetsSource();
   const { email } = useConnection();
   const createGroup = useGroupCreation();
-  const items = useSetupItems();
+  const items = [...useSetupItems(), ...usePackGroups()];
   const [failure, setFailure] = useState<string>();
 
   if (!source || !email) {
@@ -116,7 +141,7 @@ function SharedSetupForm({ place, onCreated }: SetupFormProps) {
       <Form
         items={items}
         submit={t("firstRun.create")}
-        onSubmit={(values) => void create(values as GroupSetup)}
+        onSubmit={(values) => void create(setupOf(values))}
       />
       {failure && <Body className="text-error">{failure}</Body>}
     </Box>

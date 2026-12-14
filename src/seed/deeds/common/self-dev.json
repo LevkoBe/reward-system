@@ -1,0 +1,32 @@
+{
+  "title": {"en": "Self-development", "uk": "Саморозвиток"},
+  "items": [
+    {
+      "name": {
+        "en": "Handle frustration without a meltdown",
+        "uk": "Впоратися з роздратуванням без істерики"
+      },
+      "category": "selfDev",
+      "repeat": "day",
+      "coin": "silver"
+    },
+    {
+      "name": {
+        "en": "Resolve a conflict without adult help",
+        "uk": "Розв'язати конфлікт без допомоги дорослих"
+      },
+      "category": "selfDev",
+      "repeat": "day",
+      "coin": "gold"
+    },
+    {
+      "name": {
+        "en": "Own a mistake and apologize unprompted",
+        "uk": "Визнати помилку й вибачитися без нагадування"
+      },
+      "category": "selfDev",
+      "repeat": "day",
+      "coin": "silver"
+    }
+  ]
+}

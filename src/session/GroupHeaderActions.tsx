@@ -4,6 +4,7 @@ import { SignInButton } from "@levkobe/c7one-dev/data-sheets";
 import type { GroupKind } from "./deviceData";
 import { seedLocales } from "../i18n/i18n";
 import { GroupSwitch } from "./GroupSwitch";
+import { HelpButton } from "./HelpButton";
 import { ProfileSwitch } from "./ProfileSwitch";
 import { SyncStatus } from "./SyncStatus";
 import { useGroups } from "./useGroups";
@@ -31,6 +32,7 @@ export function GroupHeaderActions() {
       <MemberActions />
       <LocaleSelect locales={seedLocales} />
       <RandomizeButton variant="ghost" size="sm" />
+      <HelpButton />
     </>
   );
 }

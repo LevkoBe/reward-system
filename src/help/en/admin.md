@@ -1,0 +1,106 @@
+## Starting a group
+
+### Choose where the group lives
+
+On first launch the app shows **Create a group**. Pick **Where the group lives**:
+
+- **On this device:** everything stays in this browser. The whole family uses one phone or computer and switches profiles in the header. Nothing to set up.
+- **Shared through Google Sheets:** the data lives in a spreadsheet in your Google Drive, and everyone uses their own device. Sign in with the Google account that will own the spreadsheet. This option appears only if the owner did the setup (see `docs/setup.md`).
+
+### Fill in the form
+
+| Field | Meaning |
+| --- | --- |
+| Group name | Shown in the header, for example "Family" |
+| Catalog language | The language of the starting deeds, rewards and achievements (English or Ukrainian). You can edit them all later. |
+| Admin name | Your name in the group |
+| Admin PIN | Asked when someone switches to the admin profile on a shared device. Leave it empty for no PIN. |
+| Players | One name per line |
+| Starter deeds, Starter rewards | The ready-made packs to start with. Untick the ones you don't want. |
+
+**Create group** fills the catalog with the picked packs, the categories they use, and the achievements.
+
+### Invite members (shared groups)
+
+1. **Inbox → ⋮ → Members.** Add a member if they aren't listed yet.
+2. Choose **Invite** on their row and enter their Google email.
+3. Send them the **join link** that appears.
+4. They open the link and sign in with that same Google account. The app finds their member by email.
+
+Their email must also be on the owner's list of Google test users (see `docs/setup.md` §3).
+
+### The group menu
+
+The header's group menu switches between groups on this device, creates a new one, and renames or deletes the current one. Deleting a local group erases its data. Deleting a shared group only removes it from this device; the spreadsheet stays in the admin's Drive.
+
+It also has **Export…** and **Import…** for deeds and rewards:
+
+- **Export** saves a file with **everything I can see** (your deeds, the store and the rewards), **only mine**, or **the whole group, as a backup** (every table). A file never says who pays for a deed.
+- **Import** reads an export and adds **everything in the file** or **only what its author made**. A player's imports arrive as their own unpaid deeds and draft rewards. The admin's imports go straight into the store and the catalog. Deeds that don't fit the current format are skipped.
+- Categories are matched by name. The admin's import creates missing ones; a player's import puts items in the nearest existing category.
+
+## Your pages
+
+The admin's pages are **Inbox, Earn, Spend, Group, Leaderboard, Stats, Log, Profile**.
+
+### Earn and Spend
+
+The store and the reward catalog as the players see them, for editing only. Click a bank deed or a group reward to edit it, or use **New deed** and **New reward**. Deeds that players pay for themselves open read-only. A bank deed's **Author** (under **Advanced**) picks its store section: clear it to move the deed to **Common**.
+
+### Inbox
+
+The app opens on the Inbox, and its tab shows how many entries wait.
+
+| Entry | What you do |
+| --- | --- |
+| **Done** | A claim on a deed the bank pays for. **Pay** (the bank pays it) or **Reject**. A random-deed bonus shows as a badge. |
+| **Order** | An order for a group reward. **Approve**, then **Deliver** once it's given, or **Reject**. |
+| **New or edited deed, reward or achievement** | Something a player published. Set the price and **Approve**, or **Decline**. Approving a deed makes the bank pay that player for it, including claims already waiting. A deed the player wrote also enters the store; an edited copy from the store, marked as such, doesn't. |
+
+Players' own rewards never reach you: their authors deliver them.
+
+### Tools (⋮ on the Inbox)
+
+| Tool | What you do there |
+| --- | --- |
+| **Achievements and grants** | Automatic achievements are earned by rules. Grant the manual ones to a player, one level at a time. |
+| **Catalog** | Earn (the store) and Spend trees. Add and edit categories, deeds and rewards, and drag rows to reorder or move them. Archive what you no longer want offered. |
+| **Members** | Add members, set roles, invite by email (shared groups). |
+| **Settings** | Group name, currency name, exchange rate and money name (the Spend page shows an approximate real-money value), level scale, admin PIN, and the random-deed bonus. |
+
+### Writing a good deed
+
+| Field | Meaning |
+| --- | --- |
+| Repeat | **Never** for a one-time deed, or daily, weekly, monthly, yearly |
+| Due by | Makes a one-time deed a planned one, shown under its due period |
+| Coin | What one completion pays |
+
+Under **Advanced**:
+
+| Field | Meaning |
+| --- | --- |
+| Examples | What counts as doing it |
+| Time estimate | How long it takes, in minutes, hours or days, shown on the card |
+| Author | The player whose store section shows the deed; empty puts it in **Common** |
+
+### A reward
+
+| Field | Meaning |
+| --- | --- |
+| Cost and coin | The price |
+| Required achievement and level | Locked until the player reaches that achievement level |
+
+### Judging bets
+
+When both players have staked, the bet appears on the **Group** page under **Bets to judge**. Press "*name* won".
+
+### Automatic payouts
+
+The admin's app writes these by itself, so open the app now and then in a shared group:
+
+- **Streak bonuses:** when a habit's best streak reaches 3, 5, 8, 13, 21… days, the player gets coins of the deed's kind, as many as the bonus level.
+- **Achievement bonuses:** each new level of an automatic achievement pays its bonus.
+- **Transfers:** accepted gifts, trades, loans, repayments and judged bets.
+- **Player payments:** what players pay for their own deeds and get for their own rewards.
+- **Exchanges:** coins players swap in their wallets.

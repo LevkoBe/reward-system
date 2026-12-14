@@ -242,7 +242,7 @@ The header holds the group switcher (`Select` over known groups on this device),
 
 ## 9. Seed data
 
-Ported from rs2, in `seed/en.ts` and `seed/uk.ts`:
+Ported from rs2, as JSON in `seed/`: `categories.json`, `achievements.json` and `economy.json`, plus one pack file per group of deeds (`seed/deeds/**`) and rewards (`seed/rewards/**`). Every text holds both languages.
 
 | Table        | From rs2                   | Changes                                                                                                                                                                 |
 | ------------ | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -252,7 +252,7 @@ Ported from rs2, in `seed/en.ts` and `seed/uk.ts`:
 | Achievements | the Achievements table     | Folded into tiered rules (§6); icons from `badges-example.png`, matched to lucide names                                                                                 |
 | Settings     | Exchange rate section      | `currencyName: "Belevons"`, `exchangeRate: 15`, `moneyName: "UAH"`, `levelScale: "fibonacci"`                                                                           |
 
-Creating a group loads the seed; the admin edits from there.
+Creating a group loads the packs the admin ticks, with the categories they and the achievements use; the admin edits from there. A new pack file shows up in the form without code changes.
 
 ## 10. Providers
 

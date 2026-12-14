@@ -1,0 +1,65 @@
+[
+  {
+    "key": "chores",
+    "side": "earn",
+    "icon": "spray-can",
+    "name": {"en": "Chores", "uk": "Хатні справи"}
+  },
+  {"key": "quests", "side": "earn", "icon": "scroll", "name": {"en": "Quests", "uk": "Квести"}},
+  {
+    "key": "challenges",
+    "side": "earn",
+    "icon": "swords",
+    "name": {"en": "Challenges", "uk": "Виклики"}
+  },
+  {
+    "key": "learning",
+    "side": "earn",
+    "icon": "book-open",
+    "name": {"en": "Learning", "uk": "Навчання"}
+  },
+  {"key": "habits", "side": "earn", "icon": "repeat", "name": {"en": "Habits", "uk": "Звички"}},
+  {
+    "key": "milestones",
+    "side": "earn",
+    "icon": "milestone",
+    "name": {"en": "Milestones", "uk": "Віхи"}
+  },
+  {
+    "key": "selfDev",
+    "side": "earn",
+    "icon": "sprout",
+    "name": {"en": "Self-Dev", "uk": "Саморозвиток"}
+  },
+  {"key": "treats", "side": "spend", "icon": "cookie", "name": {"en": "Treats", "uk": "Смаколики"}},
+  {
+    "key": "sportsOutdoor",
+    "side": "spend",
+    "icon": "bike",
+    "name": {"en": "Sports & Outdoor", "uk": "Спорт і природа"}
+  },
+  {
+    "key": "playFighting",
+    "side": "spend",
+    "icon": "sword",
+    "name": {"en": "Play-Fighting", "uk": "Ігрові бої"}
+  },
+  {
+    "key": "devicesTech",
+    "side": "spend",
+    "icon": "smartphone",
+    "name": {"en": "Devices & Tech", "uk": "Пристрої й техніка"}
+  },
+  {
+    "key": "promotions",
+    "side": "spend",
+    "icon": "tag",
+    "name": {"en": "Promotions", "uk": "Відзнаки"}
+  },
+  {
+    "key": "control",
+    "side": "spend",
+    "icon": "sliders-horizontal",
+    "name": {"en": "Control", "uk": "Контроль"}
+  }
+]

@@ -1,0 +1,80 @@
+{
+  "title": {"en": "Everyday", "uk": "Щоденне"},
+  "items": [
+    {
+      "name": {"en": "Complete an assigned chore", "uk": "Виконати доручену хатню справу"},
+      "category": "chores",
+      "repeat": "day",
+      "coin": "bronze"
+    },
+    {
+      "name": {"en": "Do a chore nobody assigned", "uk": "Зробити справу, яку ніхто не доручав"},
+      "category": "chores",
+      "repeat": "day",
+      "coin": "bronze"
+    },
+    {
+      "name": {"en": "Complete an assigned quest", "uk": "Виконати доручений квест"},
+      "category": "quests",
+      "coin": "gold"
+    },
+    {
+      "name": {"en": "Win an active game or challenge", "uk": "Виграти гру чи виклик"},
+      "category": "challenges",
+      "repeat": "day",
+      "coin": "silver"
+    },
+    {
+      "name": {"en": "Finish something scary to try", "uk": "Довести до кінця те, що лякало"},
+      "category": "challenges",
+      "coin": "gold"
+    },
+    {
+      "name": {"en": "Do the thing you kept avoiding", "uk": "Зробити те, що довго відкладав"},
+      "category": "challenges",
+      "coin": "gold"
+    },
+    {
+      "name": {"en": "Exercise session", "uk": "Тренування"},
+      "category": "habits",
+      "repeat": "day",
+      "coin": "bronze"
+    },
+    {
+      "name": {"en": "Rise early", "uk": "Рано встати"},
+      "category": "habits",
+      "repeat": "day",
+      "coin": "copper"
+    },
+    {
+      "name": {"en": "Brush teeth morning and evening", "uk": "Почистити зуби вранці й увечері"},
+      "category": "habits",
+      "repeat": "day",
+      "coin": "copper"
+    },
+    {
+      "name": {"en": "Retry after failing", "uk": "Спробувати знову після невдачі"},
+      "category": "habits",
+      "repeat": "day",
+      "coin": "silver"
+    },
+    {
+      "name": {"en": "Take out the trash", "uk": "Винести сміття"},
+      "category": "chores",
+      "coin": "bronze",
+      "due": "week"
+    },
+    {
+      "name": {"en": "Tidy your room", "uk": "Прибрати у своїй кімнаті"},
+      "category": "chores",
+      "coin": "gold",
+      "due": "week"
+    },
+    {
+      "name": {"en": "Build a birdhouse", "uk": "Змайструвати шпаківню"},
+      "category": "quests",
+      "list": "important-not-urgent",
+      "coin": "unique"
+    }
+  ]
+}

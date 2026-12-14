@@ -1,0 +1,48 @@
+{
+  "title": {"en": "Sports and outdoor", "uk": "Спорт і природа"},
+  "items": [
+    {
+      "name": {"en": "Frisbee", "uk": "Фрісбі"},
+      "category": "sportsOutdoor",
+      "cost": 3,
+      "coin": "silver"
+    },
+    {"name": {"en": "Ball", "uk": "М'яч"}, "category": "sportsOutdoor", "cost": 2, "coin": "gold"},
+    {
+      "name": {"en": "Badminton set", "uk": "Набір для бадмінтону"},
+      "category": "sportsOutdoor",
+      "cost": 3,
+      "coin": "gold"
+    },
+    {
+      "name": {"en": "Swim goggles", "uk": "Окуляри для плавання"},
+      "category": "sportsOutdoor",
+      "cost": 4,
+      "coin": "silver"
+    },
+    {
+      "name": {"en": "Swim fins or snorkel set", "uk": "Ласти чи набір для снорклінгу"},
+      "category": "sportsOutdoor",
+      "cost": 1,
+      "coin": "unique"
+    },
+    {
+      "name": {"en": "Tennis racket", "uk": "Тенісна ракетка"},
+      "category": "sportsOutdoor",
+      "cost": 4,
+      "coin": "gold"
+    },
+    {
+      "name": {"en": "Bike accessory or upgrade", "uk": "Аксесуар чи апгрейд для велосипеда"},
+      "category": "sportsOutdoor",
+      "cost": 4,
+      "coin": "gold"
+    },
+    {
+      "name": {"en": "Skateboard or scooter accessory", "uk": "Аксесуар для скейта чи самоката"},
+      "category": "sportsOutdoor",
+      "cost": 4,
+      "coin": "gold"
+    }
+  ]
+}

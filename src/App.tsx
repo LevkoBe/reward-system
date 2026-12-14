@@ -1,9 +1,9 @@
-import { createElement } from "react";
-import { AppShell, Pages, Unit } from "@levkobe/c7one-dev";
+import { createElement, useEffect, useState } from "react";
+import { AppShell, Pages, Unit, useHashRoute } from "@levkobe/c7one-dev";
 import { useIdeaConversion, useSettle } from "./commands/commands";
 import type { Member } from "./data/data";
 import { useI18n } from "./i18n/i18n";
-import { defaultPageByRole, Loading, pageByValue, pageValuesByRole } from "./pages/pages";
+import { defaultPageByRole, Loading, pageByValue, pageValuesByRole, useInbox, type PageValue } from "./pages/pages";
 import {
   GroupHeaderActions,
   GroupSession,
@@ -16,11 +16,24 @@ import {
 
 function ignoreUnknownRoute() {}
 
+function useInboxOpenedOnArrival(waitingCount: number, pageValues: readonly PageValue[]) {
+  const [, navigate] = useHashRoute();
+  const [opensInbox] = useState(waitingCount > 0 && pageValues.includes("inbox"));
+  useEffect(() => {
+    if (opensInbox) navigate("inbox");
+  }, [opensInbox, navigate]);
+}
+
 function MemberPages({ member }: { member: Member }) {
   const { t } = useI18n();
-  const pageItems = pageValuesByRole[member.role].map((page) => ({
+  const waitingCount = useInbox(member).entries.length;
+  const pageValues = pageValuesByRole[member.role];
+  useInboxOpenedOnArrival(waitingCount, pageValues);
+  const labelOf = (page: PageValue) =>
+    page === "inbox" && waitingCount > 0 ? t("page.inboxCount", { count: waitingCount }) : t(`page.${page}`);
+  const pageItems = pageValues.map((page) => ({
     value: page,
-    label: t(`page.${page}`),
+    label: labelOf(page),
     content: createElement(pageByValue[page]),
   }));
 

@@ -1,4 +1,4 @@
-import { useMemo, useState, type ComponentType, type ReactNode } from "react";
+import { useState, type ComponentType, type ReactNode } from "react";
 import {
   Award,
   Check,
@@ -26,17 +26,13 @@ import {
   countFieldByTable,
   itemPriceOf,
   useEarnCommands,
-  useEarnRecords,
-  useFundedDeeds,
   usePublicationCommands,
   useRollBonus,
-  usePublications,
   useSpendCommands,
-  useSpendRecords,
   useSponsorCommands,
 } from "../commands/commands";
-import { useRows, type Claim, type Deed, type Member } from "../data/data";
-import { claimPriceOf, inboxOf, isMentor, Purse, rewardPriceOf, rollBonusOf, type InboxEntry } from "../derived/derived";
+import { type Claim, type Deed, type Member } from "../data/data";
+import { claimPriceOf, isMentor, Purse, rewardPriceOf, rollBonusOf, type InboxEntry } from "../derived/derived";
 import { useCurrentMember } from "../session/session";
 import type { Price } from "../rules/rules";
 import { useI18n } from "../i18n/i18n";
@@ -48,13 +44,9 @@ import { CoinBadge } from "./CoinBadge";
 import { PriceInput } from "./PriceInput";
 import { useCoins } from "./useCoins";
 import { useMemberNameById } from "./useMemberNameById";
+import { useInbox, type InboxRowContext } from "./useInbox";
 
 type EntryOfKind<Kind extends InboxEntry["kind"]> = Extract<InboxEntry, { kind: Kind }>;
-
-interface InboxRowContext {
-  member: Member;
-  available: Purse;
-}
 
 type RowProps<Kind extends InboxEntry["kind"]> = { entry: EntryOfKind<Kind>; context: InboxRowContext };
 
@@ -275,22 +267,6 @@ function InboxRow<Kind extends InboxEntry["kind"]>({ entry, context }: RowProps<
 
 function keyOf(entry: InboxEntry): string {
   return `${entry.kind}:${entry.id}`;
-}
-
-function useInbox(member: Member) {
-  const deeds = useFundedDeeds();
-  const rewards = useRows("rewards");
-  const achievements = useRows("achievements");
-  const publications = usePublications();
-  const earnRecords = useEarnRecords();
-  const spendRecords = useSpendRecords();
-  return useMemo(
-    () => ({
-      entries: inboxOf({ itemsByTable: { deeds, rewards, achievements }, publications, earnRecords, spendRecords }, member),
-      context: { member, available: spendRecords.available(member.id) },
-    }),
-    [deeds, rewards, achievements, publications, earnRecords, spendRecords, member],
-  );
 }
 
 function ToolMenu({ onOpen }: { onOpen: (tool: ToolPanel) => void }) {

@@ -10,6 +10,7 @@ export interface GroupSetup {
   adminName: string;
   adminPin?: string;
   playerNames: string;
+  packIds: readonly string[];
 }
 
 function namesFromLines(text: string): string[] {
@@ -48,7 +49,7 @@ export function useGroupCreation() {
     const admin = addMember(setup.adminName, "admin", adminEmail);
     for (const playerName of namesFromLines(setup.playerNames ?? ""))
       addMember(playerName, "player");
-    loadSeed(setup.seedLanguage, { categories, achievements, deeds, rewards });
+    loadSeed(setup.seedLanguage, { categories, achievements, deeds, rewards }, setup.packIds);
     addGroup({ ...place, name: setup.groupName, currentMemberId: admin.id });
   };
 }

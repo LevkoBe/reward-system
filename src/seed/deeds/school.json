@@ -1,0 +1,51 @@
+{
+  "title": {"en": "School and skills", "uk": "Навчання й навички"},
+  "items": [
+    {
+      "name": {"en": "Teach a skill to someone else", "uk": "Навчити когось навички"},
+      "category": "learning",
+      "repeat": "day",
+      "coin": "silver"
+    },
+    {
+      "name": {"en": "Learn a new skill", "uk": "Опанувати нову навичку"},
+      "category": "learning",
+      "repeat": "day",
+      "coin": "silver"
+    },
+    {
+      "name": {
+        "en": "Homework done before being asked twice",
+        "uk": "Домашнє завдання без другого нагадування"
+      },
+      "category": "milestones",
+      "repeat": "day",
+      "coin": "bronze"
+    },
+    {
+      "name": {"en": "Bring a grade or skill back up", "uk": "Підтягнути оцінку чи навичку"},
+      "category": "milestones",
+      "coin": "gold"
+    },
+    {
+      "name": {
+        "en": "Finish a big project start to finish",
+        "uk": "Завершити великий проєкт від початку до кінця"
+      },
+      "category": "milestones",
+      "coin": "unique"
+    },
+    {
+      "name": {"en": "Practice an instrument", "uk": "Позайматися на інструменті"},
+      "category": "learning",
+      "coin": "bronze",
+      "due": "day"
+    },
+    {
+      "name": {"en": "Learn to cook a simple meal", "uk": "Навчитися готувати просту страву"},
+      "category": "learning",
+      "list": "important-not-urgent",
+      "coin": "gold"
+    }
+  ]
+}

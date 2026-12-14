@@ -1,0 +1,35 @@
+{
+  "title": {"en": "Play-fighting", "uk": "Ігрові бої"},
+  "items": [
+    {
+      "name": {"en": "Foam sword", "uk": "Поролоновий меч"},
+      "category": "playFighting",
+      "cost": 5,
+      "coin": "silver"
+    },
+    {
+      "name": {"en": "Safety glasses", "uk": "Захисні окуляри"},
+      "category": "playFighting",
+      "cost": 3,
+      "coin": "silver"
+    },
+    {
+      "name": {"en": "Blaster", "uk": "Бластер"},
+      "category": "playFighting",
+      "cost": 1,
+      "coin": "unique"
+    },
+    {
+      "name": {"en": "Blaster darts refill", "uk": "Запасні патрони для бластера"},
+      "category": "playFighting",
+      "cost": 3,
+      "coin": "silver"
+    },
+    {
+      "name": {"en": "Full blaster loadout", "uk": "Повне спорядження з бластером"},
+      "category": "playFighting",
+      "cost": 3,
+      "coin": "unique"
+    }
+  ]
+}

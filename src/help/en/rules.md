@@ -1,0 +1,17 @@
+## How the rules work
+
+- **Streaks forgive short gaps.** The number of days you may miss in a row equals the number of digits in your streak: 1 day while it's under 10 days long, 2 days from 10, 3 days from 100. Missed days don't add to the length.
+- **Levels** on deeds follow the group's level scale: Fibonacci (1, 2, 3, 5, 8, 13… approvals), doubling, or linear.
+- **Lifetime earned** counts only approved deeds and bonuses. Spending, gifts and bets never change it.
+- **Victor** counts bets won. **Trial Conqueror** counts Challenges plus bets won.
+- **Taking back a claim:** right-click removes your newest pending claim. If none is pending, it asks for an approved one to be taken back.
+
+## Troubleshooting
+
+| Problem | What to do |
+| --- | --- |
+| "isn't a member of this group" | Sign in with the exact account the admin invited. |
+| Header shows **Signed out** or **Sync error** | Sign in again from the header button. Google sessions last about an hour. |
+| **Offline** | Changes wait while the app stays open and are sent once you're back online. Don't close the app until the header shows **Synced**. |
+| A bonus, transfer, payment or exchange hasn't appeared | The admin's app writes them. Ask the admin to open the app. |
+| No "Shared through Google Sheets" option | The app was built without a Google client id; see `docs/setup.md` §4. |
