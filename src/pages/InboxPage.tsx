@@ -31,9 +31,8 @@ import {
   useSpendCommands,
   useSponsorCommands,
 } from "../commands/commands";
-import { type Claim, type Deed, type Member } from "../data/data";
+import type { Claim, Deed } from "../data/data";
 import { claimPriceOf, isMentor, Purse, rewardPriceOf, rollBonusOf, type InboxEntry } from "../derived/derived";
-import { useCurrentMember } from "../session/session";
 import type { Price } from "../rules/rules";
 import { useI18n } from "../i18n/i18n";
 import { AchievementsTab } from "./AchievementsTab";
@@ -44,7 +43,7 @@ import { CoinBadge } from "./CoinBadge";
 import { PriceInput } from "./PriceInput";
 import { useCoins } from "./useCoins";
 import { useMemberNameById } from "./useMemberNameById";
-import { useInbox, type InboxRowContext } from "./useInbox";
+import { useSharedInbox, type InboxRowContext } from "./useInbox";
 
 type EntryOfKind<Kind extends InboxEntry["kind"]> = Extract<InboxEntry, { kind: Kind }>;
 
@@ -287,9 +286,10 @@ function ToolMenu({ onOpen }: { onOpen: (tool: ToolPanel) => void }) {
   );
 }
 
-function MemberInbox({ member }: { member: Member }) {
+export function InboxPage() {
   const { t } = useI18n();
-  const { entries, context } = useInbox(member);
+  const { entries, context } = useSharedInbox();
+  const { member } = context;
   const [openTool, setOpenTool] = useState<ToolPanel>();
   const ToolPanelContent = openTool && panelByTool[openTool];
   return (
@@ -321,9 +321,4 @@ function MemberInbox({ member }: { member: Member }) {
       </Modal>
     </Box>
   );
-}
-
-export function InboxPage() {
-  const member = useCurrentMember();
-  return member ? <MemberInbox member={member} /> : null;
 }

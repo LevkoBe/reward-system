@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Check, Clock, Dices, Eye, Minus, Plus, Repeat, Undo2, X } from "lucide-react";
-import { Badge, Box, cn, Icon, IconButton, UndoableExit, Unit, type Entries, type IconSource } from "@levkobe/c7one-dev";
+import { Badge, Box, cn, Icon, IconButton, UndoableExit, Unit, type Entries } from "@levkobe/c7one-dev";
 import { Board } from "@levkobe/c7one-dev/dnd";
 import { useEarnCommands, usePlanCommands, usePublications } from "../commands/commands";
 import { useRows, type Deed } from "../data/data";
@@ -22,6 +22,7 @@ import { periods, type DeedSort } from "../rules/rules";
 import { DeedPriceBadge } from "./DeedPriceBadge";
 import { EstimateMark } from "./EstimateMark";
 import { ExamplesMark } from "./ItemExamples";
+import { LabelledIcon } from "./LabelledIcon";
 import { signedCount } from "./signedCount";
 import { useMemberEarnings } from "./useMemberEarnings";
 
@@ -99,14 +100,6 @@ export function useDoneColumns(): Entries {
       { value: "hidden", label: t("plan.hidden") },
     ],
     [t],
-  );
-}
-
-function LabelledIcon({ icon, label, className }: { icon: IconSource; label: string; className: string }) {
-  return (
-    <Unit as="span" role="img" aria-label={label} title={label} className={cn("inline-flex", className)}>
-      <Icon icon={icon} className="size-3.5" />
-    </Unit>
   );
 }
 

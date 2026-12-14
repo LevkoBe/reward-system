@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { createContext, useContext, useMemo } from "react";
 import { useEarnRecords, useFundedDeeds, usePublications, useSpendRecords } from "../commands/commands";
 import { useRows, type Member } from "../data/data";
 import { inboxOf, type Purse } from "../derived/derived";
@@ -6,6 +6,16 @@ import { inboxOf, type Purse } from "../derived/derived";
 export interface InboxRowContext {
   member: Member;
   available: Purse;
+}
+
+export type Inbox = ReturnType<typeof useInbox>;
+
+export const InboxContext = createContext<Inbox | null>(null);
+
+export function useSharedInbox(): Inbox {
+  const inbox = useContext(InboxContext);
+  if (!inbox) throw new Error("The inbox is read inside <InboxContext.Provider>.");
+  return inbox;
 }
 
 export function useInbox(member: Member) {

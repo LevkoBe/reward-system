@@ -34,7 +34,7 @@ function ruleWithIds(rule: SeedRule, categoryIdByKey: IdByKey): AchievementRule 
   return { type: rule.type, categoryId: categoryIdByKey[rule.category], levels: [...rule.levels] };
 }
 
-function categoryKeysUsedBy(items: readonly { category: string }[]): Set<string> {
+function categoryKeysNeededBy(items: readonly { category: string }[]): Set<string> {
   const achievementCategoryKeys = seedAchievements.map(({ rule }) => rule).filter(isCategoryScoped).map(({ category }) => category);
   return new Set([...items.map(({ category }) => category), ...achievementCategoryKeys]);
 }
@@ -117,7 +117,7 @@ export function loadSeed(locale: SeedLocale, tables: SeedTables, packIds: readon
   const pickedPackIds = new Set(packIds);
   const deeds = itemsOfPickedPacks(deedPacks, pickedPackIds);
   const rewards = itemsOfPickedPacks(rewardPacks, pickedPackIds);
-  const categoryIdByKey = insertCategories(locale, tables.categories, categoryKeysUsedBy([...deeds, ...rewards]));
+  const categoryIdByKey = insertCategories(locale, tables.categories, categoryKeysNeededBy([...deeds, ...rewards]));
   const achievementIdByKey = insertAchievements(locale, tables.achievements, categoryIdByKey);
   insertDeeds(locale, deeds, tables.deeds, categoryIdByKey);
   insertRewards(locale, rewards, tables.rewards, categoryIdByKey, achievementIdByKey);

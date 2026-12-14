@@ -25,4 +25,4 @@ export const pageByValue: Record<PageValue, ComponentType> = {
 export { defaultPageByRole, pageValuesByRole } from "./pageValues";
 export type { PageValue } from "./pageValues";
 export { Loading } from "./Loading";
-export { useInbox } from "./useInbox";
+export { InboxContext, useInbox } from "./useInbox";

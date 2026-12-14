@@ -63,8 +63,9 @@ function usePackGroups(): FormEntries {
   ];
 }
 
-function useSetupItems() {
+function useSetupItems(extraItems: readonly FormItem[] = []): FormEntries {
   const { t, locale } = useI18n();
+  const packGroups = usePackGroups();
   const languageItems = seedLocales.map((seedLocale) => ({
     value: seedLocale,
     label: t(`language.${seedLocale}`),
@@ -85,7 +86,9 @@ function useSetupItems() {
       label: t("firstRun.playerNames"),
       description: t("firstRun.playerNamesHint"),
     },
-  ] as const satisfies readonly FormItem[];
+    ...extraItems,
+    ...packGroups,
+  ];
 }
 
 function LocalSetupForm({ place, onCreated }: SetupFormProps) {
@@ -99,7 +102,7 @@ function LocalSetupForm({ place, onCreated }: SetupFormProps) {
   } as const satisfies FormItem;
   return (
     <Form
-      items={[...useSetupItems(), pinItem, ...usePackGroups()]}
+      items={useSetupItems([pinItem])}
       submit={t("firstRun.create")}
       onSubmit={(values) => {
         createGroup(setupOf(values), place);
@@ -114,7 +117,7 @@ function SharedSetupForm({ place, onCreated }: SetupFormProps) {
   const source = useSheetsSource();
   const { email } = useConnection();
   const createGroup = useGroupCreation();
-  const items = [...useSetupItems(), ...usePackGroups()];
+  const items = useSetupItems();
   const [failure, setFailure] = useState<string>();
 
   if (!source || !email) {

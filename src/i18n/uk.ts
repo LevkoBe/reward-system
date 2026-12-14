@@ -435,7 +435,6 @@ export const uk: Translation<typeof en, "uk"> = {
   "choice.of.categories": "Категорії",
   "page.inbox": "Вхідні",
   "page.inboxCount": "Вхідні ({count})",
-  "help.open": "Як користуватися застосунком",
   "help.title": "Як користуватися застосунком",
   "firstRun.deedPacks": "Початкові справи",
   "firstRun.rewardPacks": "Початкові нагороди",

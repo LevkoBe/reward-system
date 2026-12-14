@@ -1,11 +1,9 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { Suspense, use, useState } from "react";
 import { CircleHelp } from "lucide-react";
 import { IconButton, Modal, Spinner } from "@levkobe/c7one-dev";
 import { seedLocaleOf, useI18n, type SeedLocale } from "../i18n/i18n";
 import type { Role } from "../rules/rules";
 import { useCurrentMember } from "./useCurrentMember";
-
-const Markdown = lazy(() => import("@levkobe/c7one-dev/markdown").then(({ Markdown }) => ({ default: Markdown })));
 
 const helpTextLoaderByPath = import.meta.glob<string>("../help/*/*.md", { query: "?raw", import: "default" });
 
@@ -15,34 +13,24 @@ const helpFileNamesByRole: Record<Role, readonly string[]> = {
   npc: ["basics", "player", "rules"],
 };
 
-async function helpTextFor(role: Role, locale: SeedLocale): Promise<string> {
-  const loaders = helpFileNamesByRole[role].map((fileName) => helpTextLoaderByPath[`../help/${locale}/${fileName}.md`]);
-  const texts = await Promise.all(loaders.map((load) => load()));
-  return texts.join("\n\n");
+async function loadHelp(role: Role, locale: SeedLocale) {
+  const textLoads = helpFileNamesByRole[role].map((fileName) => helpTextLoaderByPath[`../help/${locale}/${fileName}.md`]());
+  const [{ Markdown }, ...texts] = await Promise.all([import("@levkobe/c7one-dev/markdown"), ...textLoads]);
+  return { Markdown, text: texts.join("\n\n") };
 }
 
-function useHelpText(role: Role, locale: SeedLocale): string | undefined {
-  const [loaded, setLoaded] = useState<{ key: string; text: string }>();
+const helpLoadByKey = new Map<string, ReturnType<typeof loadHelp>>();
+
+function helpLoadOf(role: Role, locale: SeedLocale): ReturnType<typeof loadHelp> {
   const key = `${role}:${locale}`;
-  useEffect(() => {
-    let isCurrent = true;
-    void helpTextFor(role, locale).then((text) => isCurrent && setLoaded({ key, text }));
-    return () => {
-      isCurrent = false;
-    };
-  }, [role, locale, key]);
-  return loaded?.key === key ? loaded.text : undefined;
+  if (!helpLoadByKey.has(key)) helpLoadByKey.set(key, loadHelp(role, locale));
+  return helpLoadByKey.get(key)!;
 }
 
 function HelpContent({ role }: { role: Role }) {
   const { locale } = useI18n();
-  const text = useHelpText(role, seedLocaleOf(locale));
-  if (text === undefined) return <Spinner />;
-  return (
-    <Suspense fallback={<Spinner />}>
-      <Markdown>{text}</Markdown>
-    </Suspense>
-  );
+  const { Markdown, text } = use(helpLoadOf(role, seedLocaleOf(locale)));
+  return <Markdown>{text}</Markdown>;
 }
 
 export function HelpButton() {
@@ -52,9 +40,13 @@ export function HelpButton() {
   if (!member) return null;
   return (
     <>
-      <IconButton icon={CircleHelp} label={t("help.open")} onClick={() => setIsOpen(true)} />
+      <IconButton icon={CircleHelp} label={t("help.title")} onClick={() => setIsOpen(true)} />
       <Modal open={isOpen} onOpenChange={setIsOpen} title={t("help.title")} maxHeight="90vh" className="overflow-y-auto">
-        {isOpen && <HelpContent role={member.role} />}
+        {isOpen && (
+          <Suspense fallback={<Spinner />}>
+            <HelpContent role={member.role} />
+          </Suspense>
+        )}
       </Modal>
     </>
   );

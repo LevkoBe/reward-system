@@ -2,6 +2,7 @@ import { List } from "lucide-react";
 import { Body, Box, HoverCard, Icon, Unit } from "@levkobe/c7one-dev";
 import { TreeNodeRimBadge } from "@levkobe/c7one-dev/graph";
 import { useI18n } from "../i18n/i18n";
+import { LabelledIcon } from "./LabelledIcon";
 
 export function ExamplesList({ examples }: { examples: readonly string[] }) {
   const { t } = useI18n();
@@ -24,11 +25,7 @@ export function ExamplesMark({ examples = [] }: { examples?: readonly string[] }
   if (examples.length === 0) return null;
   return (
     <HoverCard
-      trigger={
-        <Unit as="span" role="img" aria-label={t("item.examples")} className="inline-flex text-fg-muted">
-          <Icon icon={List} className="size-3.5" />
-        </Unit>
-      }
+      trigger={<LabelledIcon icon={List} label={t("item.examples")} className="text-fg-muted" />}
       content={<ExamplesList examples={examples} />}
     />
   );

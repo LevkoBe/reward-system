@@ -7,7 +7,7 @@ import economyFile from "./economy.json";
 
 export type LocalizedText = Record<SeedLocale, string>;
 
-export interface SeedCategory {
+interface SeedCategory {
   key: string;
   side: Side;
   icon: IconName;
@@ -29,7 +29,7 @@ export interface SeedCategoryScopedRule {
 
 export type SeedRule = Exclude<AchievementRule, CategoryScopedRule> | SeedCategoryScopedRule;
 
-export interface SeedAchievement {
+interface SeedAchievement {
   key: string;
   icon: IconName;
   rule: SeedRule;
@@ -38,7 +38,7 @@ export interface SeedAchievement {
   name: LocalizedText;
 }
 
-export interface SeedEconomy {
+interface SeedEconomy {
   exchangeRate: number;
   levelScale: LevelScale;
   currencyName: LocalizedText;

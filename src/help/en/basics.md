@@ -1,5 +1,3 @@
-# How to use the app
-
 ## The idea in one minute
 
 - Players do **Deeds** (habits, chores, quests) and **claim** them in the app.

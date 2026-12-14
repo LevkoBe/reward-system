@@ -414,7 +414,6 @@ export const en = {
   "choice.of.categories": "Categories",
   "page.inbox": "Inbox",
   "page.inboxCount": "Inbox ({count})",
-  "help.open": "How to use the app",
   "help.title": "How to use the app",
   "firstRun.deedPacks": "Starter deeds",
   "firstRun.rewardPacks": "Starter rewards",

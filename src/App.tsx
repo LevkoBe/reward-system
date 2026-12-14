@@ -3,7 +3,8 @@ import { AppShell, Pages, Unit, useHashRoute } from "@levkobe/c7one-dev";
 import { useIdeaConversion, useSettle } from "./commands/commands";
 import type { Member } from "./data/data";
 import { useI18n } from "./i18n/i18n";
-import { defaultPageByRole, Loading, pageByValue, pageValuesByRole, useInbox, type PageValue } from "./pages/pages";
+import type { Role } from "./rules/rules";
+import { defaultPageByRole, InboxContext, Loading, pageByValue, pageValuesByRole, useInbox, type PageValue } from "./pages/pages";
 import {
   GroupHeaderActions,
   GroupSession,
@@ -16,40 +17,47 @@ import {
 
 function ignoreUnknownRoute() {}
 
-function useInboxOpenedOnArrival(waitingCount: number, pageValues: readonly PageValue[]) {
-  const [, navigate] = useHashRoute();
-  const [opensInbox] = useState(waitingCount > 0 && pageValues.includes("inbox"));
+function arrivalPageOf(waitingCount: number, routePath: string, role: Role): PageValue | undefined {
+  if (waitingCount > 0 && pageValuesByRole[role].includes("inbox")) return "inbox";
+  if (routePath === "inbox") return defaultPageByRole[role];
+  return undefined;
+}
+
+function useArrivalPage(waitingCount: number, role: Role) {
+  const [routePath, navigate] = useHashRoute();
+  const [arrivalPage] = useState(() => arrivalPageOf(waitingCount, routePath, role));
   useEffect(() => {
-    if (opensInbox) navigate("inbox");
-  }, [opensInbox, navigate]);
+    if (arrivalPage) navigate(arrivalPage);
+  }, [arrivalPage, navigate]);
 }
 
 function MemberPages({ member }: { member: Member }) {
   const { t } = useI18n();
-  const waitingCount = useInbox(member).entries.length;
-  const pageValues = pageValuesByRole[member.role];
-  useInboxOpenedOnArrival(waitingCount, pageValues);
+  const inbox = useInbox(member);
+  const waitingCount = inbox.entries.length;
+  useArrivalPage(waitingCount, member.role);
   const labelOf = (page: PageValue) =>
     page === "inbox" && waitingCount > 0 ? t("page.inboxCount", { count: waitingCount }) : t(`page.${page}`);
-  const pageItems = pageValues.map((page) => ({
+  const pageItems = pageValuesByRole[member.role].map((page) => ({
     value: page,
     label: labelOf(page),
     content: createElement(pageByValue[page]),
   }));
 
   return (
-    <Pages
-      key={member.id}
-      items={pageItems}
-      defaultValue={defaultPageByRole[member.role]}
-      onUnknownRoute={ignoreUnknownRoute}
-    />
+    <InboxContext.Provider value={inbox}>
+      <Pages
+        items={pageItems}
+        defaultValue={defaultPageByRole[member.role]}
+        onUnknownRoute={ignoreUnknownRoute}
+      />
+    </InboxContext.Provider>
   );
 }
 
 function CurrentMemberPages() {
   const member = useCurrentMember();
-  return member ? <MemberPages member={member} /> : null;
+  return member ? <MemberPages key={member.id} member={member} /> : null;
 }
 
 function GroupApp() {
