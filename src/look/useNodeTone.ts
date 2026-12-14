@@ -1,13 +1,13 @@
 import { useCallback } from "react";
 import type { TreeItem } from "@levkobe/c7one-dev/graph";
-import { categoryIdOf } from "../derived/derived";
-import { useCategoryColors } from "./useCategoryColors";
+import { categoryIdOf, type CatalogItem } from "../derived/derived";
+import type { ColorBy } from "../rules/rules";
+import { useItemColor } from "./useItemColor";
 
-export function useNodeTone(rowById: ReadonlyMap<string, { categoryId?: string }>) {
-  const colors = useCategoryColors();
+export function useNodeTone(rowById: ReadonlyMap<string, CatalogItem>, colorBy: ColorBy) {
+  const colorOf = useItemColor(colorBy);
   return useCallback(
-    (item: TreeItem) =>
-      colors.colorOf("items" in item ? categoryIdOf(item) : rowById.get(item.value)?.categoryId),
-    [colors, rowById],
+    (item: TreeItem) => colorOf("items" in item ? { categoryId: categoryIdOf(item) } : (rowById.get(item.value) ?? {})),
+    [colorOf, rowById],
   );
 }

@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from "react";
-import { Lock } from "lucide-react";
+import { Lock, PackageCheck } from "lucide-react";
 import { TreeView } from "@levkobe/c7one-dev/graph";
 import {
   isPurchasable,
@@ -12,9 +12,9 @@ import {
 import { useRows, type Reward } from "../data/data";
 import { catalogEntries, isEditableBy, isUnlocked, rewardPriceOf, rowById } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
-import { anyValue } from "./anyValue";
 import type { CategoryEditorSubject } from "./CategoryEditorDialog";
-import { useCatalogTreeActions, useCatalogTreeAmounts, useCategoryLeafFilter } from "./catalogTreeActions";
+import { useCatalogLeafFilter, useCatalogTreeActions, useCatalogTreeAmounts } from "./catalogTreeActions";
+import type { CatalogView } from "./catalogView";
 import { titledTreeNodes } from "./titledTreeNodes";
 import { useNodeTone } from "../look/look";
 import { statusLeafRimMarkers, type StatusLeaf } from "./pricedLeaf";
@@ -23,12 +23,12 @@ import { useCoins } from "./useCoins";
 interface RewardTreeProps {
   purpose: "buy" | "edit";
   memberId: string;
-  categoryId: string;
+  view: CatalogView;
   onOpen: (reward: Reward) => void;
   onCategoryEdit: (subject: CategoryEditorSubject) => void;
 }
 
-export function RewardTree({ purpose, memberId, categoryId, onOpen, onCategoryEdit }: RewardTreeProps) {
+export function RewardTree({ purpose, memberId, view, onOpen, onCategoryEdit }: RewardTreeProps) {
   const { t } = useI18n();
   const coins = useCoins();
   const categories = useRows("categories");
@@ -73,8 +73,8 @@ export function RewardTree({ purpose, memberId, categoryId, onOpen, onCategoryEd
     return catalogEntries(categories, "spend", offered, leafOf, t("category.uncategorized"));
   }, [categories, rewards, achievements, levelOfAchievement, coins, t, publications, memberId]);
 
-  const nodeTone = useNodeTone(rewardById);
-  const amounts = useCatalogTreeAmounts("delivered", t("spend.delivered"));
+  const nodeTone = useNodeTone(rewardById, view.colorBy);
+  const amounts = useCatalogTreeAmounts("delivered", t("spend.delivered"), PackageCheck);
   const treeActions = useCatalogTreeActions<Reward>({
     rowById: rewardById,
     open: onOpen,
@@ -90,8 +90,7 @@ export function RewardTree({ purpose, memberId, categoryId, onOpen, onCategoryEd
     onCategoryEdit,
   });
 
-  const pickedCategoryIds = useMemo(() => (categoryId === anyValue ? [] : [categoryId]), [categoryId]);
-  const isShown = useCategoryLeafFilter(rewardById, pickedCategoryIds, "spend");
+  const isShown = useCatalogLeafFilter(rewardById, view, "spend");
 
   return (
     <TreeView<StatusLeaf>

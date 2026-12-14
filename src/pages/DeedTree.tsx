@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from "react";
+import { Check } from "lucide-react";
 import { EmptyMessage, type Entries } from "@levkobe/c7one-dev";
 import { TreeView, type TreeLayout } from "@levkobe/c7one-dev/graph";
 import { useEarnCommands, useMemberAchievements, usePublications } from "../commands/commands";
@@ -8,17 +9,19 @@ import type { DeedKind, EarnMode } from "../rules/rules";
 import { useI18n } from "../i18n/i18n";
 import { achievementBadgeOf } from "./achievementBadge";
 import type { CategoryEditorSubject } from "./CategoryEditorDialog";
-import { useCatalogTreeActions, useCatalogTreeAmounts, useCategoryLeafFilter } from "./catalogTreeActions";
+import { useCatalogLeafFilter, useCatalogTreeActions, useCatalogTreeAmounts } from "./catalogTreeActions";
+import type { CatalogView } from "./catalogView";
 import { deedRimMarkers, type DeedLeaf } from "./deedRimMarkers";
 import { titledTreeNodes } from "./titledTreeNodes";
 import { useNodeTone } from "../look/look";
-import { useMemberEarnings } from "./useMemberEarnings";
+import { useDayScheduleEntries } from "./useDayScheduleEntries";
+import { useCurrentStreakOf, useMemberEarnings } from "./useMemberEarnings";
 
 interface DeedTreeProps {
   memberId: string;
   mode: EarnMode;
   kinds: readonly DeedKind[];
-  categoryIds: readonly string[];
+  view: CatalogView;
   layout: TreeLayout;
   onOpen: (deed: Deed) => void;
   onCategoryEdit: (subject: CategoryEditorSubject) => void;
@@ -28,7 +31,7 @@ export function DeedTree({
   memberId,
   mode,
   kinds,
-  categoryIds,
+  view,
   layout,
   onOpen,
   onCategoryEdit,
@@ -36,6 +39,7 @@ export function DeedTree({
   const { t, tn } = useI18n();
   const categories = useRows("categories");
   const { records, visible, deedById, metricsOf, levelOfCompletions } = useMemberEarnings(memberId, mode);
+  const currentStreakOf = useCurrentStreakOf(memberId);
   const doneIds = useMemo(() => new Set(visible.done.map((deed) => deed.id)), [visible]);
   const achievements = useMemberAchievements(memberId);
   const { claim } = useEarnCommands();
@@ -50,6 +54,8 @@ export function DeedTree({
         value: deed.id,
         label: deed.name,
         examples: deed.examples,
+        steps: deed.steps,
+        streak: currentStreakOf(deed),
         title: tn("earn.completions", completions),
         price: deedPriceOf(deed),
         payment: publications.deedPaymentOf(deed),
@@ -75,6 +81,7 @@ export function DeedTree({
     metricsOf,
     achievements,
     levelOfCompletions,
+    currentStreakOf,
     publications,
     rolledDeedId,
     t,
@@ -85,10 +92,11 @@ export function DeedTree({
     (deed: Deed) => kinds.length === 0 || kinds.includes(kindOf(deed)),
     [kinds],
   );
-  const isShown = useCategoryLeafFilter(deedById, categoryIds, "earn", isOfPickedKind);
+  const isShown = useCatalogLeafFilter(deedById, view, "earn", isOfPickedKind);
 
-  const nodeTone = useNodeTone(deedById);
-  const amounts = useCatalogTreeAmounts("done", t("earn.done"));
+  const nodeTone = useNodeTone(deedById, view.colorBy);
+  const amounts = useCatalogTreeAmounts("done", t("earn.done"), Check);
+  const dayScheduleEntriesOf = useDayScheduleEntries(memberId);
   const treeActions = useCatalogTreeActions<Deed>({
     rowById: deedById,
     open: onOpen,
@@ -98,6 +106,7 @@ export function DeedTree({
       downLabel: t("plan.unclaimOnce"),
     },
     edit: { label: t("item.edit.deeds") },
+    extraEntriesOf: dayScheduleEntriesOf,
     onCategoryEdit,
   });
 

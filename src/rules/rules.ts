@@ -21,19 +21,6 @@ export type Role = (typeof roles)[number];
 export const deedKinds = ["one-time", "planned", "repeatable"] as const;
 export type DeedKind = (typeof deedKinds)[number];
 
-export const backlogQuadrants = [
-  "important-urgent",
-  "important-not-urgent",
-  "not-important-urgent",
-  "not-important-not-urgent",
-] as const;
-export type BacklogQuadrant = (typeof backlogQuadrants)[number];
-
-export const deedLists = [...backlogQuadrants, "plan"] as const;
-export type DeedList = (typeof deedLists)[number];
-
-export const quadrantOfOldBacklogDeeds: BacklogQuadrant = "important-not-urgent";
-
 export const claimCauses = ["step", "skip", "roll"] as const;
 export type ClaimCause = (typeof claimCauses)[number];
 
@@ -121,8 +108,11 @@ export type ReportPeriod = (typeof reportPeriods)[number];
 export const earnModes = ["all", "day", "week", "month"] as const;
 export type EarnMode = (typeof earnModes)[number];
 
-export const deedSorts = ["manual", "name", "price", "newest", "recentlyDone"] as const;
+export const deedSorts = ["manual", "name", "price", "newest", "recentlyDone", "tag"] as const;
 export type DeedSort = (typeof deedSorts)[number];
+
+export const colorBys = ["category", "tag"] as const;
+export type ColorBy = (typeof colorBys)[number];
 
 export function missedDaysAllowed(streakLength: number): number {
   return String(streakLength).length;

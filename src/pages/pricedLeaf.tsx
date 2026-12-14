@@ -2,17 +2,17 @@ import type { ReactNode } from "react";
 import type { TreeLeaf } from "@levkobe/c7one-dev/graph";
 import type { CatalogLeaf, DeedPayment, ItemStatus } from "../derived/derived";
 import type { Price } from "../rules/rules";
-import { examplesRimMarkers } from "./ItemExamples";
+import { textListRimMarkers, type ItemWithTextLists } from "./ItemTextLists";
 import { PaymentRimMarker } from "./PaymentChip";
 import { PriceRimMarker } from "./PriceRimMarker";
 import { StatusRimMarker } from "./StatusTag";
 
-export type PricedLeaf = CatalogLeaf & { price: Price; examples?: readonly string[] };
+export type PricedLeaf = CatalogLeaf & ItemWithTextLists & { price: Price };
 export type PaidLeaf = PricedLeaf & { payment: DeedPayment };
 export type StatusLeaf = PricedLeaf & { status: ItemStatus };
 
 function pricedLeafRimMarkers(leaf: TreeLeaf<PricedLeaf>, markersAfterPrice: ReactNode[]) {
-  return [<PriceRimMarker key="price" price={leaf.price} />, ...markersAfterPrice, ...examplesRimMarkers(leaf.examples)];
+  return [<PriceRimMarker key="price" price={leaf.price} />, ...markersAfterPrice, ...textListRimMarkers(leaf)];
 }
 
 export function paidLeafRimMarkers(leaf: TreeLeaf<PaidLeaf>) {

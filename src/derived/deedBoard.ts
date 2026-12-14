@@ -1,83 +1,71 @@
+import { addDays, dayKeyOf } from "@levkobe/c7one-dev";
 import type { Deed } from "../data/data";
-import { backlogQuadrants, periods, type BacklogQuadrant, type Period } from "../rules/rules";
-import { isBacklogQuadrant, kindOf } from "./deedKind";
+import { periods, type Period } from "../rules/rules";
+import { byOrder } from "./catalogOrder";
+import { kindOf } from "./deedKind";
 import type { DeedStanding } from "./deedStanding";
 import { dueOnFor, periodDueBy } from "./duePeriods";
 
 export type PlanColumn = "one-time" | `planned:${Period}` | `repeatable:${Period}`;
-export type PlacingColumn = BacklogQuadrant | PlanColumn;
-const settledColumns = ["finished", "skipped", "hidden"] as const;
-type SettledColumn = (typeof settledColumns)[number];
-export type DeedColumn = PlacingColumn | SettledColumn;
+export const dayColumns = ["today", "tomorrow"] as const;
+export type DayColumn = (typeof dayColumns)[number];
+export type DeedColumn = PlanColumn | DayColumn;
 
 export type DeedCard = Deed & { column: DeedColumn; standing: DeedStanding };
 
-function planColumnOf(deed: Deed, today: Date): PlanColumn {
+export function planColumnOf(deed: Deed, today: Date): PlanColumn {
   if (deed.repeat !== "never") return `repeatable:${deed.repeat}`;
   if (kindOf(deed) === "planned") return `planned:${periodDueBy(deed.dueOn!, today)}`;
   return "one-time";
 }
 
-export function isSettledColumn(column: string): column is SettledColumn {
-  return (settledColumns as readonly string[]).includes(column);
+export function isSettled(card: Pick<DeedCard, "standing">): boolean {
+  return card.standing !== "open";
 }
 
-function columnOf(deed: Deed, standing: DeedStanding, today: Date): DeedColumn {
-  if (isSettledColumn(standing)) return standing;
-  if (isBacklogQuadrant(deed.list)) return deed.list;
-  return planColumnOf(deed, today);
+export function settledLast(cards: readonly DeedCard[]): DeedCard[] {
+  return [...cards.filter((card) => !isSettled(card)), ...cards.filter(isSettled)];
 }
 
-const newestFirstColumns: readonly DeedColumn[] = backlogQuadrants;
-
-function orderStepIn(column: DeedColumn): number {
-  return newestFirstColumns.includes(column) ? -1 : 1;
+export function deedCards(
+  deeds: readonly Deed[],
+  standingOfDeed: (deed: Deed) => DeedStanding,
+  columnOfDeed: (deed: Deed) => DeedColumn | undefined,
+): DeedCard[] {
+  const cards = deeds.flatMap((deed) => {
+    const column = columnOfDeed(deed);
+    return column ? [{ ...deed, standing: standingOfDeed(deed), column }] : [];
+  });
+  return byOrder(cards);
 }
 
-function sortKeyOf(card: DeedCard): number {
-  return card.order * orderStepIn(card.column);
+type DeedPlacement = Pick<Deed, "repeat" | "dueOn" | "doOn">;
+
+function planned(period: Period, today: Date): Partial<DeedPlacement> {
+  return { repeat: "never", dueOn: dueOnFor(period, today) };
 }
 
-function byColumnOrder(cards: readonly DeedCard[]): DeedCard[] {
-  return [...cards].sort((first, second) => sortKeyOf(first) - sortKeyOf(second));
+function repeating(period: Period): Partial<DeedPlacement> {
+  return { repeat: period, dueOn: undefined };
 }
 
-export function deedCards(deeds: readonly Deed[], standingOfDeed: (deed: Deed) => DeedStanding, today: Date): DeedCard[] {
-  return byColumnOrder(
-    deeds.map((deed) => {
-      const standing = standingOfDeed(deed);
-      return { ...deed, standing, column: columnOf(deed, standing, today) };
-    }),
-  );
+const oneTime: Partial<DeedPlacement> = { repeat: "never", dueOn: undefined };
+
+export function dayKeyOfColumn(column: DayColumn, today: Date): string {
+  return dayKeyOf(column === "today" ? today : addDays(today, 1));
 }
 
-type DeedPlacement = Pick<Deed, "list" | "repeat" | "dueOn">;
-
-function planned(period: Period, today: Date): DeedPlacement {
-  return { list: "plan", repeat: "never", dueOn: dueOnFor(period, today) };
-}
-
-function repeating(period: Period): DeedPlacement {
-  return { list: "plan", repeat: period, dueOn: undefined };
-}
-
-const oneTime: DeedPlacement = { list: "plan", repeat: "never", dueOn: undefined };
-
-function placementByColumn(today: Date): Record<PlacingColumn, Partial<DeedPlacement>> {
+function placementByColumn(today: Date): Record<DeedColumn, Partial<DeedPlacement>> {
   return Object.fromEntries([
-    ...backlogQuadrants.map((quadrant) => [quadrant, { list: quadrant, repeat: "never", dueOn: undefined }]),
     ["one-time", oneTime],
     ...periods.map((period) => [`planned:${period}`, planned(period, today)]),
     ...periods.map((period) => [`repeatable:${period}`, repeating(period)]),
-  ]) as Record<PlacingColumn, Partial<DeedPlacement>>;
+    ...dayColumns.map((column) => [column, { doOn: dayKeyOfColumn(column, today) }]),
+  ]) as Record<DeedColumn, Partial<DeedPlacement>>;
 }
 
-export function placementFor(column: PlacingColumn, today: Date): Partial<DeedPlacement> {
+export function placementFor(column: DeedColumn, today: Date): Partial<DeedPlacement> {
   return placementByColumn(today)[column];
-}
-
-export function isPlacingColumn(column: DeedColumn): column is PlacingColumn {
-  return !isSettledColumn(column);
 }
 
 export function orderAtIndex(cards: readonly DeedCard[], column: DeedColumn, index: number, movedId: string): number {
@@ -85,8 +73,7 @@ export function orderAtIndex(cards: readonly DeedCard[], column: DeedColumn, ind
   const before = others[index - 1]?.order;
   const after = others[index]?.order;
   if (before !== undefined && after !== undefined) return (before + after) / 2;
-  const step = orderStepIn(column);
-  if (before !== undefined) return before + step;
-  if (after !== undefined) return after - step;
+  if (before !== undefined) return before + 1;
+  if (after !== undefined) return after - 1;
   return 0;
 }

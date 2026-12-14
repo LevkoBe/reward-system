@@ -44,7 +44,6 @@
     {
       "name": {"en": "Learn to cook a simple meal", "uk": "Навчитися готувати просту страву"},
       "category": "learning",
-      "list": "important-not-urgent",
       "coin": "gold"
     }
   ]

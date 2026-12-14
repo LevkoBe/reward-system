@@ -45,14 +45,14 @@ describe("adding the time estimate and the sponsor choice", () => {
 
 describe("splitting deeds into the store and each player's own", () => {
   it("keeps an ownerless deed as a bank-paid store entry", () => {
-    expect(migrated("deeds", { id: "p", stage: "public", revision: 0, list: "plan", repeat: "day", coin: "gold" }, 8)).toMatchObject({
+    expect(migrated("deeds", { id: "p", stage: "public", revision: 0, repeat: "day", coin: "gold" }, 8)).toMatchObject({
       origin: "written",
       payer: "bank",
     });
   });
 
   it("makes an owned deed the owner's own unpaid deed and cuts its link to the deed it edited", () => {
-    const draft = migrated("deeds", { id: "d", ownerId: "m1", stage: "private", revision: 1, replacesId: "p", list: "plan", repeat: "day", coin: "gold" }, 8);
+    const draft = migrated("deeds", { id: "d", ownerId: "m1", stage: "private", revision: 1, replacesId: "p", repeat: "day", coin: "gold" }, 8);
     expect(draft).toMatchObject({ ownerId: "m1", origin: "written", payer: "nobody" });
     expect(draft).not.toHaveProperty("replacesId");
   });
@@ -68,9 +68,10 @@ describe("migrating catalog rows to public items", () => {
     }
   });
 
-  it("puts an old backlog deed in the default backlog quadrant and gives a scheduled deed a due date", () => {
+  it("makes an old backlog deed an undated one-time deed and gives a scheduled deed a due date", () => {
     const backlog = migrated("deeds", { id: "n", kind: "backlog", boardColumn: "next", order: 5 }, 2);
-    expect(backlog).toMatchObject({ list: "important-not-urgent", repeat: "never" });
+    expect(backlog).toMatchObject({ repeat: "never" });
+    expect(backlog).not.toHaveProperty("dueOn");
     expect(backlog).not.toHaveProperty("boardColumn");
     expect(backlog).not.toHaveProperty("kind");
     const scheduled = migrated("deeds", { id: "s", kind: "scheduled", recurrence: { every: "week", from: "2026-01-01" } }, 2);
@@ -78,23 +79,23 @@ describe("migrating catalog rows to public items", () => {
     expect(scheduled).not.toHaveProperty("recurrence");
   });
 
-  it("maps the old kinds to a list and a repeat, dropping kind, position, prerequisite and assignee", () => {
+  it("maps the old kinds to a repeat, dropping kind, position, prerequisite and assignee", () => {
     const habit = migrated("deeds", { id: "h", kind: "habit", goalPeriod: "week", prerequisiteId: "p", assigneeId: "m" }, 4);
-    expect(habit).toEqual({ id: "h", list: "plan", repeat: "week", coin: "bronze", ...storeFunding });
+    expect(habit).toEqual({ id: "h", repeat: "week", coin: "bronze", ...storeFunding });
     expect(migrated("deeds", { id: "d", kind: "habit" }, 4)).toMatchObject({ repeat: "day" });
-    expect(migrated("deeds", { id: "n", kind: "note", x: 10, y: 20 }, 4)).toEqual({ id: "n", list: "important-not-urgent", repeat: "never", coin: "bronze", ...storeFunding });
-    expect(migrated("deeds", { id: "s", kind: "scheduled", dueOn: "2026-12-31" }, 4)).toEqual({ id: "s", list: "plan", repeat: "never", dueOn: "2026-12-31", coin: "bronze", ...storeFunding });
-    expect(migrated("deeds", { id: "o", kind: "one-time", dueOn: "2026-12-31" }, 4)).toEqual({ id: "o", list: "plan", repeat: "never", coin: "bronze", ...storeFunding });
+    expect(migrated("deeds", { id: "n", kind: "note", x: 10, y: 20 }, 4)).toEqual({ id: "n", repeat: "never", coin: "bronze", ...storeFunding });
+    expect(migrated("deeds", { id: "s", kind: "scheduled", dueOn: "2026-12-31" }, 4)).toEqual({ id: "s", repeat: "never", dueOn: "2026-12-31", coin: "bronze", ...storeFunding });
+    expect(migrated("deeds", { id: "o", kind: "one-time", dueOn: "2026-12-31" }, 4)).toEqual({ id: "o", repeat: "never", coin: "bronze", ...storeFunding });
   });
 
   it("leaves rows at the current version alone", () => {
-    const row = { id: "x", stage: "private", revision: 2, ownerId: "m1", origin: "store", payer: "sponsor", sponsorId: "m2", list: "plan", repeat: "never", coin: "gold", estimate: 90, requestedPayer: "bank" };
-    expect(migrated("deeds", row, 12)).toEqual(row);
+    const row = { id: "x", stage: "private", revision: 2, ownerId: "m1", origin: "store", payer: "sponsor", sponsorId: "m2", repeat: "never", coin: "gold", estimate: 90, requestedPayer: "bank" };
+    expect(migrated("deeds", row, 13)).toEqual(row);
   });
 
-  it("moves a version-5 backlog deed into the default backlog quadrant and leaves a planned one alone", () => {
-    expect(migrated("deeds", { id: "n", list: "backlog", repeat: "never" }, 5)).toMatchObject({ list: "important-not-urgent" });
-    expect(migrated("deeds", { id: "p", list: "plan", repeat: "day" }, 5)).toMatchObject({ list: "plan" });
+  it("drops the list of a version-12 deed, so a backlog deed becomes an undated one-time deed", () => {
+    expect(migrated("deeds", { id: "n", list: "important-urgent", repeat: "never" }, 12)).toEqual({ id: "n", repeat: "never" });
+    expect(migrated("deeds", { id: "p", repeat: "day" }, 12)).toEqual({ id: "p", repeat: "day" });
   });
 
   it("marks every stored claim as a step", () => {
@@ -104,8 +105,8 @@ describe("migrating catalog rows to public items", () => {
 
 describe("removing goals and limits", () => {
   it("drops the goal and limit of a stored deed and the limit of a stored reward", () => {
-    const deed = migrated("deeds", { id: "d", list: "plan", repeat: "day", coin: "gold", goal: 3, limit: 5 }, 7);
-    expect(deed).toEqual({ id: "d", list: "plan", repeat: "day", coin: "gold", ...storeFunding });
+    const deed = migrated("deeds", { id: "d", repeat: "day", coin: "gold", goal: 3, limit: 5 }, 7);
+    expect(deed).toEqual({ id: "d", repeat: "day", coin: "gold", ...storeFunding });
     const reward = migrated("rewards", { id: "r", cost: 2, coin: "silver", limit: 1 }, 5);
     expect(reward).toEqual({ id: "r", cost: 2, coin: "silver" });
   });
@@ -118,9 +119,9 @@ describe("removing goals and limits", () => {
 
 describe("migrating Belevon amounts to coins", () => {
   it("gives an old deed the coin nearest to its Belevons and drops the bills", () => {
-    const coinOfBills = (bills: number) => migrated("deeds", { id: "d", list: "plan", repeat: "day", bills }, 6).coin;
+    const coinOfBills = (bills: number) => migrated("deeds", { id: "d", repeat: "day", bills }, 6).coin;
     expect([1, 2, 3, 9, 27, 200].map(coinOfBills)).toEqual(["bronze", "silver", "silver", "gold", "unique", "unique"]);
-    expect(migrated("deeds", { id: "d", list: "plan", repeat: "day", bills: 3 }, 6)).not.toHaveProperty("bills");
+    expect(migrated("deeds", { id: "d", repeat: "day", bills: 3 }, 6)).not.toHaveProperty("bills");
   });
 
   it("counts every old reward price, achievement bonus, offer and ledger amount in bronze", () => {

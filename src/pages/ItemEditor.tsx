@@ -4,7 +4,6 @@ import { Body, Box, Button, Icon, Modal } from "@levkobe/c7one-dev";
 import {
   draftOf,
   now,
-  planIfDecided,
   settleDeedPayment,
   usePublicationCommands,
   usePublications,
@@ -159,7 +158,6 @@ function EditorActionBar({ table, subject, member, intent, onDone }: ActionBarPr
 function useDeedAfterSave() {
   const deeds = useTable("deeds");
   return (savedDeed: Deed, deedBefore: Deed | undefined) => {
-    planIfDecided(deeds, savedDeed);
     settleDeedPayment(deeds, savedDeed, deedBefore);
   };
 }
@@ -184,7 +182,6 @@ function NewDeedForm({ member, defaults, onSaved }: { member: Member; defaults?:
   const fields = useDeedFields(newDeedFormKindFor(member));
   const newDeed = {
     repeat: "never",
-    list: "plan",
     coin: "bronze",
     ...newDeedDefaults,
     order: nextOrder(deeds),

@@ -2,7 +2,7 @@ import type { Claim, Deed } from "../data/data";
 import {
   claimPriceOf,
   isBankFunded,
-  currentPeriodStartOf,
+  standingPeriodStartOf,
   ledgerAmountOf,
   rollBonusKey,
   rollBonusOf,
@@ -70,9 +70,8 @@ export function skip(tables: EarnTables, memberId: string, deed: Deed, at = now(
 }
 
 export function unskip(tables: EarnTables, records: EarnRecords, memberId: string, deed: Deed, today = new Date()): void {
-  if (deed.repeat === "never") return;
-  const periodStart = currentPeriodStartOf(deed.repeat, today);
-  for (const skipClaim of records.skipClaimsSince(memberId, deed.id, periodStart)) tables.claims.remove(skipClaim.id);
+  const periodStart = standingPeriodStartOf(deed, today);
+  for (const skipClaim of records.skipClaimsOf(memberId, deed.id, periodStart)) tables.claims.remove(skipClaim.id);
 }
 
 export function justify(

@@ -73,7 +73,6 @@
     {
       "name": {"en": "Build a birdhouse", "uk": "Змайструвати шпаківню"},
       "category": "quests",
-      "list": "important-not-urgent",
       "coin": "unique"
     }
   ]

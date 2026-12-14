@@ -14,11 +14,9 @@ export function visibleDeeds(
   now: Date = new Date(),
 ): VisibleDeeds {
   const context = { memberId, records, now };
-  const shown = deeds
-    .map((deed) => ({ deed, standing: standingOf(deed, context) }))
-    .filter(({ standing }) => standing !== "hidden");
+  const finishedDeeds = new Set(deeds.filter((deed) => standingOf(deed, context) === "finished"));
   return {
-    open: shown.filter(({ standing }) => standing !== "finished").map(({ deed }) => deed),
-    done: shown.filter(({ standing }) => standing === "finished").map(({ deed }) => deed),
+    open: deeds.filter((deed) => !finishedDeeds.has(deed)),
+    done: [...finishedDeeds],
   };
 }

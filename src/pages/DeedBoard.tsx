@@ -1,72 +1,66 @@
 import { useMemo } from "react";
-import { Check, Clock, Dices, Eye, Minus, Plus, Repeat, Undo2, X } from "lucide-react";
-import { Badge, Box, cn, Icon, IconButton, UndoableExit, Unit, type Entries } from "@levkobe/c7one-dev";
+import { Check, Clock, Dices, Minus, Plus, Repeat, Sun, Undo2, X } from "lucide-react";
+import { Badge, Box, cn, DropdownMenu, IconButton, UndoableExit, Unit, type Entries } from "@levkobe/c7one-dev";
 import { Board } from "@levkobe/c7one-dev/dnd";
 import { useEarnCommands, usePlanCommands, usePublications } from "../commands/commands";
 import { useRows, type Deed } from "../data/data";
 import {
+  catalogItemFilter,
+  dayColumnOf,
   deedCards,
   deedPriceOf,
   isOverdue,
-  isSettledColumn,
-  pickedCategoryFilter,
-  isRepeatingInPlan,
+  isSettled,
+  isRepeatable,
   orderAtIndex,
+  planColumnOf,
   sortedCards,
   type DeedCard,
   type DeedColumn,
   type DeedPayment,
+  type StandingContext,
 } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
-import { periods, type DeedSort } from "../rules/rules";
+import { useItemColor } from "../look/look";
+import { periods, type ColorBy, type DeedSort } from "../rules/rules";
+import type { CatalogView } from "./catalogView";
+import { CountMark } from "./CountMark";
 import { DeedPriceBadge } from "./DeedPriceBadge";
-import { PaymentChip } from "./PaymentChip";
 import { EstimateMark } from "./EstimateMark";
-import { ExamplesMark } from "./ItemExamples";
+import { ItemTextListMarks } from "./ItemTextLists";
 import { LabelledIcon } from "./LabelledIcon";
+import { PaymentChip } from "./PaymentChip";
 import { signedCount } from "./signedCount";
-import { useMemberEarnings } from "./useMemberEarnings";
+import { StreakMark } from "./StreakMarks";
+import { useDayScheduleEntries } from "./useDayScheduleEntries";
+import { useCurrentStreakOf, useMemberEarnings } from "./useMemberEarnings";
 
-export function useDeedCards(memberId: string, categoryIds: readonly string[], sort: DeedSort): DeedCard[] {
-  const { worksheet, standingOfDeed, records } = useMemberEarnings(memberId);
+type ColumnOfDeed = (deed: Deed) => DeedColumn | undefined;
+type ColumnsAt = (context: StandingContext) => ColumnOfDeed;
+
+function useBoardCards(memberId: string, view: CatalogView, sort: DeedSort, columnsAt: ColumnsAt): DeedCard[] {
+  const { worksheet, standingOfDeed, standingContext, records } = useMemberEarnings(memberId);
+  const columnOfDeed = useMemo(() => columnsAt(standingContext), [columnsAt, standingContext]);
   const categories = useRows("categories");
   const cards = useMemo(() => {
-    const isInPickedCategories = pickedCategoryFilter(categoryIds, categories, "earn");
-    const isShown = (deed: Deed) => isInPickedCategories(deed.categoryId);
-    return deedCards(worksheet.filter(isShown), standingOfDeed, new Date());
-  }, [worksheet, standingOfDeed, categoryIds, categories]);
+    const isShown = catalogItemFilter({ categoryIds: view.categoryIds, tags: view.tags }, categories, "earn");
+    return deedCards(worksheet.filter(isShown), standingOfDeed, columnOfDeed);
+  }, [worksheet, standingOfDeed, columnOfDeed, view.categoryIds, view.tags, categories]);
   return useMemo(
     () => sortedCards(cards, sort, sort === "recentlyDone" ? records.latestStepAtByDeedId(memberId) : new Map()),
     [cards, sort, records, memberId],
   );
 }
 
-export function useBacklogColumns(): Entries {
-  const { t } = useI18n();
-  return useMemo(
-    () => [
-      {
-        label: t("earn.backlog"),
-        items: [
-          {
-            label: t("earn.important"),
-            items: [
-              { value: "important-urgent", label: t("earn.urgent") },
-              { value: "important-not-urgent", label: t("earn.notUrgent") },
-            ],
-          },
-          {
-            label: t("earn.notImportant"),
-            items: [
-              { value: "not-important-urgent", label: t("earn.urgent") },
-              { value: "not-important-not-urgent", label: t("earn.notUrgent") },
-            ],
-          },
-        ],
-      },
-    ],
-    [t],
-  );
+const planColumnsAt: ColumnsAt = (context) => (deed) => planColumnOf(deed, context.now);
+const dayColumnsAt: ColumnsAt = (context) => (deed) => dayColumnOf(deed, context);
+
+export function usePlanCards(memberId: string, view: CatalogView, sort: DeedSort): DeedCard[] {
+  return useBoardCards(memberId, view, sort, planColumnsAt);
+}
+
+export function useDayCards(memberId: string, view: CatalogView, sort: DeedSort): DeedCard[] {
+  return useBoardCards(memberId, view, sort, dayColumnsAt);
 }
 
 export function usePlanColumns(): Entries {
@@ -76,7 +70,7 @@ export function usePlanColumns(): Entries {
       {
         label: t("earn.plan"),
         items: [
-          { value: "one-time", label: t("choice.kind.one-time") },
+          { value: "one-time", label: t("earn.backlog") },
           {
             label: t("choice.kind.planned"),
             items: periods.map((period) => ({ value: `planned:${period}`, label: t(`plan.due.${period}`) })),
@@ -92,13 +86,12 @@ export function usePlanColumns(): Entries {
   );
 }
 
-export function useDoneColumns(): Entries {
+export function useDayColumns(): Entries {
   const { t } = useI18n();
   return useMemo(
     () => [
-      { value: "finished", label: t("plan.finished") },
-      { value: "skipped", label: t("plan.skipped") },
-      { value: "hidden", label: t("plan.hidden") },
+      { value: "today", label: t("earn.today") },
+      { value: "tomorrow", label: t("earn.tomorrow") },
     ],
     [t],
   );
@@ -119,6 +112,7 @@ interface CardStats {
   completions: number;
   pending: number;
   level: number;
+  streak: number;
 }
 
 interface CardFace {
@@ -127,17 +121,15 @@ interface CardFace {
   today: Date;
   stats: CardStats;
   isRolled: boolean;
+  color: string | undefined;
 }
 
 function CardStatsRow({ stats }: { stats: CardStats }) {
   const { t, tn } = useI18n();
-  const completionsText = tn("earn.completions", stats.completions);
   return (
     <Box flow="row" className="ml-auto inline-flex items-center gap-2 tabular-nums">
-      <Unit as="span" title={completionsText} aria-label={completionsText} className="inline-flex items-center gap-0.5 text-fg-muted">
-        <Icon icon={Check} className="size-3" />
-        {stats.completions}
-      </Unit>
+      <StreakMark streak={stats.streak} />
+      <CountMark icon={Check} label={tn("earn.completions", stats.completions)} count={stats.completions} className="text-fg-muted" />
       {stats.pending !== 0 && (
         <Unit as="span" title={t("earn.pending")} className="text-accent">
           {signedCount(stats.pending)}
@@ -158,10 +150,10 @@ function RolledMarker() {
 }
 
 function CardBody({ face }: { face: CardFace }) {
-  const isSkipped = face.card.standing === "skipped";
+  const isDimmed = isSettled(face.card);
   return (
-    <Box flow="column" width="fill" className={cn("gap-1", isSkipped && "opacity-50")}>
-      <Unit as="span" className={cn("text-sm font-medium", isSkipped && "line-through")}>
+    <Box flow="column" width="fill" className={cn("gap-1", isDimmed && "opacity-50")}>
+      <Unit as="span" className={cn("text-sm font-medium", isDimmed && "line-through")}>
         {face.card.name}
       </Unit>
       <Box flow="row" width="fill" className="inline-flex flex-wrap items-center gap-2 text-xs">
@@ -169,7 +161,7 @@ function CardBody({ face }: { face: CardFace }) {
         <PaymentChip payment={face.payment} />
         <KindMarkers deed={face.card} today={face.today} />
         <EstimateMark deed={face.card} />
-        <ExamplesMark examples={face.card.examples} />
+        <ItemTextListMarks item={face.card} />
         {face.isRolled && <RolledMarker />}
         <CardStatsRow stats={face.stats} />
       </Box>
@@ -181,8 +173,8 @@ interface CardCommands {
   claim: (card: DeedCard, sign: 1 | -1) => void;
   tick: (card: DeedCard) => void;
   cross: (card: DeedCard) => void;
-  unhide: (card: DeedCard) => void;
   unskip: (card: DeedCard) => void;
+  dayScheduleEntriesOf: (card: DeedCard) => Entries;
 }
 
 interface DeedCardViewProps {
@@ -192,9 +184,6 @@ interface DeedCardViewProps {
 
 function SettledActions({ card, commands }: { card: DeedCard; commands: CardCommands }) {
   const { t } = useI18n();
-  if (card.standing === "hidden") {
-    return <IconButton variant="soft" tone="accent" label={t("plan.showAgain")} icon={Eye} onClick={() => commands.unhide(card)} />;
-  }
   if (card.standing === "skipped") {
     return <IconButton variant="soft" tone="accent" label={t("plan.unskip")} icon={Undo2} onClick={() => commands.unskip(card)} />;
   }
@@ -208,7 +197,7 @@ function SettledActions({ card, commands }: { card: DeedCard; commands: CardComm
 
 function useExitActions(card: DeedCard): Entries {
   const { t } = useI18n();
-  const crossLabel = isRepeatingInPlan(card) ? t("plan.skip") : t("plan.hide");
+  const crossLabel = isRepeatable(card) ? t("plan.skip") : t("plan.skipDeed");
   return useMemo(
     () => [
       { value: "tick", label: t("plan.tick"), icon: Check },
@@ -229,10 +218,37 @@ function OpenCardView({ face, commands }: DeedCardViewProps) {
   );
 }
 
+function DayScheduleMenu({ card, commands }: { card: DeedCard; commands: CardCommands }) {
+  const { t } = useI18n();
+  return (
+    <DropdownMenu
+      trigger={
+        <IconButton
+          label={t("plan.scheduleDay")}
+          icon={Sun}
+          data-day-schedule=""
+          className={cn("shrink-0", card.doOn ? "text-warning" : "text-fg-muted")}
+        />
+      }
+      items={commands.dayScheduleEntriesOf(card)}
+    />
+  );
+}
+
+function colorStripeOf(color: string | undefined) {
+  return color ? { boxShadow: `inset 3px 0 0 ${color}` } : undefined;
+}
+
 function DeedCardView({ face, commands }: DeedCardViewProps) {
   return (
-    <Box flow="row" width="fill" data-deed-card={face.card.standing} className="items-center gap-2 py-1.5 pl-3 pr-1.5">
-      {isSettledColumn(face.card.column) ? (
+    <Box
+      flow="row"
+      width="fill"
+      data-deed-card={face.card.standing}
+      style={colorStripeOf(face.color)}
+      className="items-center gap-1 py-1.5 pl-3 pr-1.5"
+    >
+      {isSettled(face.card) ? (
         <>
           <CardBody face={face} />
           <SettledActions card={face.card} commands={commands} />
@@ -240,42 +256,46 @@ function DeedCardView({ face, commands }: DeedCardViewProps) {
       ) : (
         <OpenCardView face={face} commands={commands} />
       )}
+      <DayScheduleMenu card={face.card} commands={commands} />
     </Box>
   );
 }
 
 function useCardCommands(memberId: string): CardCommands {
   const { claim } = useEarnCommands();
-  const { tick, cross, unhide, unskip } = usePlanCommands(memberId);
-  return { claim: (card, sign) => claim(memberId, card, sign), tick, cross, unhide, unskip };
+  const { tick, cross, unskip } = usePlanCommands(memberId);
+  const dayScheduleEntriesOf = useDayScheduleEntries(memberId);
+  return { claim: (card, sign) => claim(memberId, card, sign), tick, cross, unskip, dayScheduleEntriesOf };
 }
 
 interface DeedBoardProps {
   memberId: string;
   cards: readonly DeedCard[];
   sort: DeedSort;
+  colorBy: ColorBy;
   columns: Entries;
   onOpen: (deed: Deed) => void;
-  onCreate?: (column: string, name: string) => void;
 }
 
 function orderAfterMove(cards: readonly DeedCard[], sort: DeedSort, card: DeedCard, column: DeedColumn, index: number): number {
   return sort === "manual" ? orderAtIndex(cards, column, index, card.id) : card.order;
 }
 
-export function DeedBoard({ memberId, cards, sort, columns, onOpen, onCreate }: DeedBoardProps) {
-  const { moveCard } = usePlanCommands(memberId);
+export function DeedBoard({ memberId, cards, sort, colorBy, columns, onOpen }: DeedBoardProps) {
+  const { moveCard, createDeedIn } = usePlanCommands(memberId);
   const commands = useCardCommands(memberId);
   const { records, metricsOf, levelOfCompletions } = useMemberEarnings(memberId);
+  const currentStreakOf = useCurrentStreakOf(memberId);
   const publications = usePublications();
+  const colorOf = useItemColor(colorBy);
   const rolledDeedId = records.liveRoll(memberId)?.deedId;
   const today = useMemo(() => new Date(), []);
 
   const faceOf = (card: DeedCard): CardFace => {
     const { completions, pending } = metricsOf(card);
-    const stats = { completions, pending, level: levelOfCompletions(completions) };
+    const stats = { completions, pending, level: levelOfCompletions(completions), streak: currentStreakOf(card) };
     const isRolled = card.id === rolledDeedId;
-    return { card, payment: publications.deedPaymentOf(card), today, stats, isRolled };
+    return { card, payment: publications.deedPaymentOf(card), today, stats, isRolled, color: colorOf(card) };
   };
 
   return (
@@ -287,7 +307,7 @@ export function DeedBoard({ memberId, cards, sort, columns, onOpen, onCreate }: 
         moveCard(card, column as DeedColumn, orderAfterMove(cards, sort, card, column as DeedColumn, index))
       }
       onOpen={onOpen}
-      onCreate={onCreate}
+      onCreate={(column, name) => createDeedIn(column as DeedColumn, name)}
     />
   );
 }

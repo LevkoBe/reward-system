@@ -1,5 +1,6 @@
 import { defendingMultiplier } from "../../rules/rules";
-import { hashedUnit, textHash } from "./hashedUnit";
+import { textHash } from "../textHash";
+import { hashedUnit } from "./hashedUnit";
 
 interface DuelSide {
   memberId: string;

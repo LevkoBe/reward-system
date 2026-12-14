@@ -8,10 +8,8 @@ import {
   deedOrigins,
   deedPayers,
   nearestCoinOf,
-  deedLists,
   entryTypes,
   levelScales,
-  quadrantOfOldBacklogDeeds,
   offerAnswers,
   offerKinds,
   ownedItemTables,
@@ -54,7 +52,7 @@ function asPlannedDeed({
   return storedRow;
 }
 
-function withListAndRepeat({
+function withRepeat({
   kind,
   goalPeriod,
   dueOn,
@@ -64,27 +62,22 @@ function withListAndRepeat({
   y: _y,
   ...storedRow
 }: StoredRow): StoredRow {
-  const list = kind === "note" ? quadrantOfOldBacklogDeeds : "plan";
-  if (kind === "habit") return { ...storedRow, list, repeat: goalPeriod ?? "day" };
-  if (kind === "scheduled") return { ...storedRow, list, repeat: "never", dueOn };
-  return { ...storedRow, list, repeat: "never" };
-}
-
-function withBacklogQuadrant(storedRow: StoredRow): StoredRow {
-  return storedRow.list === "backlog" ? { ...storedRow, list: quadrantOfOldBacklogDeeds } : storedRow;
+  if (kind === "habit") return { ...storedRow, repeat: goalPeriod ?? "day" };
+  if (kind === "scheduled") return { ...storedRow, repeat: "never", dueOn };
+  return { ...storedRow, repeat: "never" };
 }
 
 function migratedDeed(storedRow: StoredRow, storedVersion: number): StoredRow {
   const ordered = storedVersion < 2 ? withOrder(storedRow) : storedRow;
   const publicRow = storedVersion < 4 ? asPublic(asPlannedDeed(ordered)) : ordered;
-  const listed = storedVersion < 5 ? withListAndRepeat(publicRow) : publicRow;
-  const quadranted = storedVersion < 6 ? withBacklogQuadrant(listed) : listed;
-  const coined = storedVersion < 7 ? withCoinFromBills(quadranted) : quadranted;
+  const repeating = storedVersion < 5 ? withRepeat(publicRow) : publicRow;
+  const coined = storedVersion < 7 ? withCoinFromBills(repeating) : repeating;
   const withoutGoal = storedVersion < 8 ? withoutFields("goal", "limit")(coined) : coined;
   const funded = storedVersion < 9 ? withFundingOfOwner(withoutGoal) : withoutGoal;
   const sponsored = storedVersion < 10 ? withSponsoring(funded) : funded;
   const estimated = storedVersion < 11 ? withEstimateInMinutes(sponsored) : sponsored;
-  return storedVersion < 12 ? withRequestedPayer(estimated) : estimated;
+  const payerRequested = storedVersion < 12 ? withRequestedPayer(estimated) : estimated;
+  return storedVersion < 13 ? withoutFields("list")(payerRequested) : payerRequested;
 }
 
 const requestedPayerByOwnDeedStage: Record<string, string> = {
@@ -217,25 +210,28 @@ export const schema = defineSchema({
     {
       name: field.text(),
       examples: field.textList().optional(),
+      steps: field.textList().optional(),
+      tags: field.textList().optional(),
       categoryId: field.ref("categories").where(isOnSide("earn")).optional(),
       coin: field.choice(deedCoins),
       repeat: field.choice(repeats),
       dueOn: field.date().optional(),
+      doOn: field.date().optional(),
       estimate: field.duration().optional(),
       requestedPayer: field.choice(requestedPayers),
-      list: field.choice(deedLists),
       ...deedOwnership,
       authorId: field.ref("members").optional(),
       order: field.number(),
       archived: field.boolean(),
       createdAt: field.datetime().optional(),
     },
-    { labelField: "name", ownedBy: "ownerId", version: 12, migrate: migratedDeed },
+    { labelField: "name", ownedBy: "ownerId", version: 13, migrate: migratedDeed },
   ),
   rewards: table(
     {
       name: field.text(),
       examples: field.textList().optional(),
+      tags: field.textList().optional(),
       categoryId: field.ref("categories").where(isOnSide("spend")),
       cost: field.number(),
       coin: field.choice(coinKinds),

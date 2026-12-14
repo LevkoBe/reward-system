@@ -1,7 +1,7 @@
 import { createElement, useEffect, useState } from "react";
 import { AppShell, Pages, Unit, useHashRoute } from "@levkobe/c7one-dev";
 import { useIdeaConversion, useSettle } from "./commands/commands";
-import type { Member } from "./data/data";
+import { useHasLoadedOnce, type Member } from "./data/data";
 import { useI18n } from "./i18n/i18n";
 import type { Role } from "./rules/rules";
 import { defaultPageByRole, InboxContext, Loading, pageByValue, pageValuesByRole, useInbox, type PageValue } from "./pages/pages";
@@ -14,7 +14,6 @@ import {
   useIsAdminDevice,
 } from "./session/session";
 
-
 function ignoreUnknownRoute() {}
 
 function arrivalPageOf(waitingCount: number, routePath: string, role: Role): PageValue | undefined {
@@ -23,12 +22,18 @@ function arrivalPageOf(waitingCount: number, routePath: string, role: Role): Pag
   return undefined;
 }
 
+interface ArrivalDecision {
+  page: PageValue | undefined;
+}
+
 function useArrivalPage(waitingCount: number, role: Role) {
   const [routePath, navigate] = useHashRoute();
-  const [arrivalPage] = useState(() => arrivalPageOf(waitingCount, routePath, role));
+  const hasLoadedOnce = useHasLoadedOnce();
+  const [arrival, setArrival] = useState<ArrivalDecision>();
+  if (hasLoadedOnce && !arrival) setArrival({ page: arrivalPageOf(waitingCount, routePath, role) });
   useEffect(() => {
-    if (arrivalPage) navigate(arrivalPage);
-  }, [arrivalPage, navigate]);
+    if (arrival?.page) navigate(arrival.page);
+  }, [arrival, navigate]);
 }
 
 function MemberPages({ member }: { member: Member }) {

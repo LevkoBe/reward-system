@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Category, Deed } from "../../data/data";
-import { claim, review } from "../../commands/commands";
+import { claim, review, skip } from "../../commands/commands";
 import { deedRow, memoryGroup, nextTime } from "../../commands/__tests__/memoryGroup";
 import {
   catalogEntries,
@@ -52,11 +52,11 @@ describe("visibleDeeds", () => {
     expect(visibleDeeds([quest], ann, group.records()).open).toEqual([quest]);
   });
 
-  it("leaves out the Deeds a member hid", () => {
+  it("shows a Deed a member skipped among the open ones, since it is not done", () => {
     const group = memoryGroup();
-    const hidden = deedRow({ archived: true });
-    const shown = deedRow();
-    expect(visibleDeeds([hidden, shown], ann, group.records()).open).toEqual([shown]);
+    const skipped = deedRow({ repeat: "never" });
+    skip(group.tables, ann, skipped, nextTime());
+    expect(visibleDeeds([skipped], ann, group.records())).toEqual({ open: [skipped], done: [] });
   });
 });
 

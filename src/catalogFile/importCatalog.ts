@@ -1,7 +1,7 @@
 import { now, type WriterOf } from "../commands/writers";
 import { withoutFields, type Category, type Member, type NewRowIn } from "../data/data";
 import { categoriesOfSideInTreeOrder, deedOwnershipFor, isMentor, isPublic, nextOrder, ownershipFor } from "../derived/derived";
-import { deedCoins, deedLists, newDeedDefaults, repeats, type Side } from "../rules/rules";
+import { deedCoins, newDeedDefaults, repeats, type Side } from "../rules/rules";
 import type { CatalogFile, CatalogRows, FileCategory, FileItem, ImportScope } from "./catalogFileContent";
 
 export interface CatalogImportTables {
@@ -81,7 +81,7 @@ function isOneOf(choices: readonly string[], value: unknown): boolean {
 }
 
 function hasDeedShape({ content }: FileItem): boolean {
-  return isOneOf(deedCoins, content.coin) && isOneOf(repeats, content.repeat) && isOneOf(deedLists, content.list);
+  return isOneOf(deedCoins, content.coin) && isOneOf(repeats, content.repeat);
 }
 
 function estimateOf({ estimate }: Record<string, unknown>) {
@@ -89,8 +89,8 @@ function estimateOf({ estimate }: Record<string, unknown>) {
 }
 
 function deedContentOf(content: Record<string, unknown>) {
-  const { name, examples, coin, repeat, list, dueOn } = content;
-  return { name, examples, coin, repeat, list, dueOn, ...newDeedDefaults, ...estimateOf(content) };
+  const { name, examples, steps, tags, coin, repeat, dueOn } = content;
+  return { name, examples, steps, tags, coin, repeat, dueOn, ...newDeedDefaults, ...estimateOf(content) };
 }
 
 export function importCatalog(

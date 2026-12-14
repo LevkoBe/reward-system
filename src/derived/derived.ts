@@ -65,15 +65,21 @@ export {
   storeSectionsOf,
 } from "./deedOwnership";
 export { dueOnFor, periodDueBy, isOverdue } from "./duePeriods";
-export { kindOf, isBacklogQuadrant, isInBacklog, isRepeatable, isRepeatingInPlan } from "./deedKind";
-export { currentPeriodStartOf, standingOf } from "./deedStanding";
+export { kindOf, isRepeatable } from "./deedKind";
+export { standingOf, standingPeriodStartOf } from "./deedStanding";
 export type { DeedStanding, StandingContext } from "./deedStanding";
-export { deedCards, placementFor, isPlacingColumn, isSettledColumn, orderAtIndex } from "./deedBoard";
+export { dayColumns, deedCards, isSettled, placementFor, planColumnOf, orderAtIndex } from "./deedBoard";
+export { dayColumnOf } from "./dayColumns";
 export { sortedCards } from "./deedSort";
-export type { DeedCard, DeedColumn, PlacingColumn, PlanColumn } from "./deedBoard";
+export type { DayColumn, DeedCard, DeedColumn, PlanColumn } from "./deedBoard";
 export { catalogDropUpdates } from "./catalogDrop";
 export type { CatalogNode } from "./catalogDrop";
 export { dateOfDayKey } from "./dateOfDayKey";
+export { textHash } from "./textHash";
+export { primaryTagOf, tagFilter, tagsOf } from "./tags";
+export type { Tagged } from "./tags";
+export { catalogItemFilter } from "./catalogItemFilter";
+export type { CatalogItem, CatalogItemQuery } from "./catalogItemFilter";
 export { MemberStats } from "./MemberStats";
 export type {
   DailyEarning,

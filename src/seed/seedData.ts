@@ -1,6 +1,6 @@
 import type { IconName } from "lucide-react/dynamic";
 import type { SeedLocale } from "../i18n/i18n";
-import type { AchievementRule, CoinKind, DeedList, LevelScale, Period, Side } from "../rules/rules";
+import type { AchievementRule, CoinKind, LevelScale, Period, Side } from "../rules/rules";
 import achievementsFile from "./achievements.json";
 import categoriesFile from "./categories.json";
 import economyFile from "./economy.json";
@@ -51,7 +51,6 @@ export interface SeedDeed {
   coin: CoinKind;
   repeat?: Period;
   due?: Period;
-  list?: DeedList;
 }
 
 export interface SeedReward {

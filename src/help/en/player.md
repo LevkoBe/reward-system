@@ -4,24 +4,23 @@ The pages are in the top bar: **Earn, Spend, Kingdom, Profile, Group, Leaderboar
 
 ### Earn
 
-The balance strip at the top shows your **Balance**, what's **Available** to spend, and what's **Pending** approval, with the **Exchange** button. The filter bar picks categories, kinds and, on the Tree, the period.
+The balance strip at the top shows your **Balance**, what's **Available** to spend, and what's **Pending** approval, with the **Exchange** button. The filter bar picks categories and tags, colors deeds by category or by tag, sorts the lists, and on the Hierarchy picks kinds and the period.
 
 | Tab | What it's for |
 | --- | --- |
-| **Backlog** | Ideas for later, sorted by *Important* and *Urgent*. Type a name into a column to add one. |
-| **Plan** | What you mean to do: one-time deeds, deeds due today, this week, this month or this year, and repeating deeds by how often they repeat. **Done** claims a deed; you can also hide it or skip it once. |
-| **Done** | Finished and hidden deeds. **Show again** brings one back. |
-| **Tree** | Your deeds as a tree by category. Click a deed to claim it, right-click to take a claim back. Each node shows its level and what it has earned in the period. **List** shows the same as an outline. |
+| **Today** | The deeds you picked for today and for tomorrow. Pick a deed with the sun button on its card, or from its menu on the Hierarchy. A deed you don't finish stays in Today until you tick or skip it. In the evening, pick what you'll do tomorrow. |
+| **Plan** | All your deeds: the **Backlog** of one-time deeds, deeds due today, this week, this month or this year, and repeating deeds by how often they repeat. Fold a list by its arrow. **Done** claims a deed and **Skip** sets it aside; either way it stays in its list, dimmed at the bottom, so you can take it back. |
+| **Hierarchy** | Your deeds as a tree by category. Click a deed to claim it, right-click for more. Each node shows what it has earned (✓), what is pending, its level and its streak (a flame icon). **List** shows the same as an outline. |
 | **Store** | Deeds the bank pays for and deeds other players pay for themselves. **Common** holds the admin's deeds, and each player has a section with their approved deeds and the deeds they pay for. Click one, then **Add to my deeds** to copy it into your lists. |
 | **Sponsored** | Your deeds others can take from the store at your cost. **Remove from store** makes one unpaid. |
 
-Every deed in your lists is your own copy: nobody else sees it, and you can move, edit, hide or delete it. A new player starts with empty lists and fills them from the store. Each list's title shows how many cards it holds. Drag a card to move it between lists. **Random deed** picks one of your bank-paid deeds. Doing it pays the group's random-deed bonus on top. **New deed** makes your own deed (see *Making your own*).
+Every deed in your lists is your own copy: nobody else sees it, and you can move, edit or delete it. A new player starts with empty lists and fills them from the store. Each list's title shows how many cards it holds, and **+** adds a deed straight into that list. Drag a card to move it between lists. A repeating deed you keep doing shows its current streak next to a flame. **Random deed** picks one of your bank-paid deeds. Doing it pays the group's random-deed bonus on top. **New deed** makes your own deed (see *Making your own*).
 
 ### Spend
 
 | Tab | What it's for |
 | --- | --- |
-| **Catalog** | Rewards by category. **+** puts one in the cart. A locked reward shows which achievement level it needs. |
+| **Catalog** | Rewards by category. Filter them by category or tag, and color them by either. **+** puts one in the cart. A locked reward shows which achievement level it needs. |
 | **Cart** | The total against what's available. **Place order** sends it. |
 | **Orders** | Placed orders waiting for approval, then approved ones waiting for delivery. You can **Withdraw** an order until it's approved. |
 | **Recent** | Delivered rewards. |
@@ -67,6 +66,8 @@ Under **Advanced**:
 | Field | Meaning |
 | --- | --- |
 | Examples | What counts as doing it. A card with examples shows a list icon; hover it, or press and hold, to read them. |
+| Steps | The parts of the deed, one per line. A card with steps shows a checklist icon that lists them. |
+| Tags | Your own labels, such as *health* or *home*. Filter, sort and color your deeds by them. Rewards have tags too. |
 | Time estimate | How long it takes, in minutes, hours or days, shown on the card |
 
 A new reward or achievement is a private **draft** until you press **Save & publish**:

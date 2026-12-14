@@ -4,10 +4,10 @@ import type { Reward } from "../data/data";
 import { isEditableBy, isMentor } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import { useCurrentMember } from "../session/session";
-import { anyValue } from "./anyValue";
 import { BalanceStrip } from "./BalanceStrip";
 import { CartTab } from "./CartTab";
-import { CategorySelect } from "./CategorySelect";
+import { defaultCatalogView } from "./catalogView";
+import { CatalogViewFilters } from "./CatalogViewFilters";
 import { FilterBar } from "./FilterBar";
 import { OrdersTab } from "./OrdersTab";
 import { RecentTab } from "./RecentTab";
@@ -22,13 +22,13 @@ function useRewardEditing(memberId: string) {
 
 function MemberSpendPage({ memberId }: { memberId: string }) {
   const { t } = useI18n();
-  const [categoryId, setCategoryId] = useState<string>(anyValue);
+  const [view, setView] = useState(defaultCatalogView);
   const { openReward, editCategory, createButtons, editorDialogs } = useRewardEditing(memberId);
   return (
     <Box flow="column" width="fill" height="fill">
       <BalanceStrip memberId={memberId} />
       <FilterBar actions={createButtons}>
-        <CategorySelect side="spend" value={categoryId} onSelect={setCategoryId} />
+        <CatalogViewFilters side="spend" memberId={memberId} view={view} onViewChange={setView} />
       </FilterBar>
       <SlideTabs
         width="fill"
@@ -38,7 +38,7 @@ function MemberSpendPage({ memberId }: { memberId: string }) {
             value: "catalog",
             label: t("spend.catalog"),
             content: (
-              <RewardTree purpose="buy" memberId={memberId} categoryId={categoryId} onOpen={openReward} onCategoryEdit={editCategory} />
+              <RewardTree purpose="buy" memberId={memberId} view={view} onOpen={openReward} onCategoryEdit={editCategory} />
             ),
           },
           {
@@ -64,14 +64,14 @@ function MemberSpendPage({ memberId }: { memberId: string }) {
 }
 
 function MentorSpendPage({ memberId }: { memberId: string }) {
-  const [categoryId, setCategoryId] = useState<string>(anyValue);
+  const [view, setView] = useState(defaultCatalogView);
   const { openReward, editCategory, createButtons, editorDialogs } = useRewardEditing(memberId);
   return (
     <Box flow="column" width="fill" height="fill">
       <FilterBar actions={createButtons}>
-        <CategorySelect side="spend" value={categoryId} onSelect={setCategoryId} />
+        <CatalogViewFilters side="spend" memberId={memberId} view={view} onViewChange={setView} />
       </FilterBar>
-      <RewardTree purpose="edit" memberId={memberId} categoryId={categoryId} onOpen={openReward} onCategoryEdit={editCategory} />
+      <RewardTree purpose="edit" memberId={memberId} view={view} onOpen={openReward} onCategoryEdit={editCategory} />
       {editorDialogs}
     </Box>
   );

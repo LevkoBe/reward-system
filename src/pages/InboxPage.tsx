@@ -42,7 +42,7 @@ import { MembersTab } from "./MembersTab";
 import { SettingsTab } from "./SettingsTab";
 import { CoinBadge } from "./CoinBadge";
 import { EstimateMark } from "./EstimateMark";
-import { ExamplesList } from "./ItemExamples";
+import { ItemTextLists } from "./ItemTextLists";
 import { PriceInput } from "./PriceInput";
 import { useCoins } from "./useCoins";
 import { useMemberNameById } from "./useMemberNameById";
@@ -111,11 +111,11 @@ function publicationRequestOf(entry: EntryOfKind<"publication">): PublicationReq
 }
 
 function DeedTerms({ deed }: { deed: Deed }) {
-  if (deed.estimate === undefined && deed.examples === undefined) return null;
+  if (deed.estimate === undefined && deed.examples === undefined && deed.steps === undefined) return null;
   return (
     <Box flow="column" width="fill" className="gap-2">
       <EstimateMark deed={deed} />
-      {deed.examples && <ExamplesList examples={deed.examples} />}
+      <ItemTextLists item={deed} />
     </Box>
   );
 }

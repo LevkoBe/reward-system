@@ -4,7 +4,7 @@ import { multipliedPrice, periodOptions, type EarnMode, type Price } from "../ru
 import { isCountedWithoutReview } from "./deedOwnership";
 import { RequestLog } from "./RequestLog";
 import { Purse } from "./Purse";
-import { latestByAt, sum } from "./rowMath";
+import { groupedBy, latestByAt, sum } from "./rowMath";
 
 export type RequestState = "pending" | "questioned" | "rejected" | "approved";
 
@@ -26,8 +26,13 @@ export function rollBonusOf(claim: Claim, rollBonus: Price): Price {
   return claim.cause === "roll" ? rollBonus : { ...rollBonus, count: 0 };
 }
 
+function memberDeedKey(memberId: string, deedId: string): string {
+  return `${memberId}/${deedId}`;
+}
+
 export class EarnRecords {
   private readonly requests: RequestLog;
+  private readonly claimsByMemberDeedKey: Map<string, Claim[]>;
 
   constructor(
     readonly claims: readonly Claim[],
@@ -37,6 +42,7 @@ export class EarnRecords {
     private readonly sponsorIdByClaimId: ReadonlyMap<string, string> = new Map(),
   ) {
     this.requests = new RequestLog(ledger, reviews);
+    this.claimsByMemberDeedKey = groupedBy(claims, (claim) => memberDeedKey(claim.memberId, claim.deedId));
   }
 
   sponsorIdOf(claimId: string): string | undefined {
@@ -88,12 +94,12 @@ export class EarnRecords {
     return sum(this.standingClaimsOf(memberId, deedId, since).filter(isStep).map((claim) => claim.sign));
   }
 
-  skipClaimsSince(memberId: string, deedId: string, since: Date): Claim[] {
+  skipClaimsOf(memberId: string, deedId: string, since?: Date): Claim[] {
     return this.standingClaimsOf(memberId, deedId, since).filter((claim) => claim.cause === "skip");
   }
 
-  hasSkipped(memberId: string, deedId: string, since: Date): boolean {
-    return this.skipClaimsSince(memberId, deedId, since).length > 0;
+  hasSkipped(memberId: string, deedId: string, since?: Date): boolean {
+    return this.skipClaimsOf(memberId, deedId, since).length > 0;
   }
 
   latestStepAtByDeedId(memberId: string): Map<string, string> {
@@ -160,8 +166,6 @@ export class EarnRecords {
   }
 
   private claimsOf(memberId: string, deedId: string): Claim[] {
-    return this.claims.filter(
-      (claim) => claim.memberId === memberId && claim.deedId === deedId,
-    );
+    return this.claimsByMemberDeedKey.get(memberDeedKey(memberId, deedId)) ?? [];
   }
 }

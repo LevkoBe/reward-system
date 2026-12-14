@@ -1,11 +1,12 @@
 import { useCallback, useMemo } from "react";
-import { Minus, Pencil, Plus } from "lucide-react";
+import { Hourglass, Minus, Pencil, Plus, type LucideIcon } from "lucide-react";
 import type { Entries, StepDelta } from "@levkobe/c7one-dev";
 import type { TreeAmount, TreeItem, TreeLeaf } from "@levkobe/c7one-dev/graph";
 import { useRows } from "../data/data";
-import { categoryIdOf, pickedCategoryFilter, type CatalogLeaf } from "../derived/derived";
+import { catalogItemFilter, categoryIdOf, type CatalogItem, type CatalogLeaf } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import type { Side } from "../rules/rules";
+import type { CatalogView } from "./catalogView";
 import type { CategoryEditorSubject } from "./CategoryEditorDialog";
 
 interface StepAction<Row> {
@@ -24,14 +25,15 @@ interface CatalogTreeRows<Row> {
   open: (row: Row) => void;
   step?: StepAction<Row>;
   edit?: EditAction<Row>;
+  extraEntriesOf?: (row: Row) => Entries;
   onCategoryEdit: (subject: CategoryEditorSubject) => void;
 }
 
-export function useCatalogTreeAmounts(countName: string, countLabel: string): TreeAmount[] {
+export function useCatalogTreeAmounts(countName: string, countLabel: string, countIcon: LucideIcon): TreeAmount[] {
   const { t } = useI18n();
   return [
-    { name: countName, label: countLabel },
-    { name: "pending", type: "change", label: t("earn.pending") },
+    { name: countName, label: countLabel, icon: countIcon },
+    { name: "pending", type: "change", label: t("earn.pending"), icon: Hourglass },
   ];
 }
 
@@ -47,24 +49,24 @@ function alwaysShown() {
   return true;
 }
 
-export function useCategoryLeafFilter<Row extends { categoryId?: string }>(
+export function useCatalogLeafFilter<Row extends CatalogItem>(
   rowById: ReadonlyMap<string, Row>,
-  pickedCategoryIds: readonly string[],
+  view: CatalogView,
   side: Side,
   isRowShown: (row: Row) => boolean = alwaysShown,
 ) {
   const categories = useRows("categories");
-  const isInPickedCategories = useMemo(
-    () => pickedCategoryFilter(pickedCategoryIds, categories, side),
-    [pickedCategoryIds, categories, side],
+  const isInView = useMemo(
+    () => catalogItemFilter({ categoryIds: view.categoryIds, tags: view.tags }, categories, side),
+    [view.categoryIds, view.tags, categories, side],
   );
   return useCallback(
     (item: TreeItem<CatalogLeaf>) => {
       if ("items" in item) return true;
       const row = rowById.get(item.value);
-      return row !== undefined && isRowShown(row) && isInPickedCategories(row.categoryId);
+      return row !== undefined && isRowShown(row) && isInView(row);
     },
-    [rowById, isRowShown, isInPickedCategories],
+    [rowById, isRowShown, isInView],
   );
 }
 
@@ -75,6 +77,10 @@ function stepEntriesOf<Row>(row: Row, step: StepAction<Row> | undefined): Entrie
     { label: step.downLabel, icon: Minus, onSelect: () => step.apply(row, -1) },
     "-",
   ];
+}
+
+function separatedEntriesOf<Row>(row: Row, entriesOf: ((row: Row) => Entries) | undefined): Entries {
+  return entriesOf ? [...entriesOf(row), "-"] : [];
 }
 
 function editEntriesOf<Row>(row: Row, edit: EditAction<Row> | undefined, open: (row: Row) => void): Entries {
@@ -98,7 +104,7 @@ export function useCatalogTreeActions<Row>(rows: CatalogTreeRows<Row>) {
       const categoryId = categoryIdOf(item);
       if (categoryId) return categoryEntries(categoryId);
       const row = rowOf(item);
-      return row ? [...stepEntriesOf(row, rows.step), ...editEntriesOf(row, rows.edit, rows.open)] : [];
+      return row ? [...stepEntriesOf(row, rows.step), ...separatedEntriesOf(row, rows.extraEntriesOf), ...editEntriesOf(row, rows.edit, rows.open)] : [];
     },
   };
 }

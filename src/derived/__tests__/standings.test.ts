@@ -10,7 +10,6 @@ import {
   isEmptyCategory,
   leaderboard,
   lifetimeEarned,
-  visibleDeeds,
   type CatalogBranch,
   type CatalogLeaf,
 } from "../derived";
@@ -79,15 +78,13 @@ describe("leaderboard periods", () => {
   });
 });
 
-describe("archiving a Deed", () => {
-  it("hides it from Earn but keeps its ledger entries and the balance they make", () => {
+describe("a done Deed", () => {
+  it("keeps its ledger entries and the balance they make", () => {
     const group = memoryGroup();
     const deed = deedRow({ coin: "gold" });
     claim(group.tables, group.records(), "ann", deed, 1, nextTime());
     review(group.tables, group.claims[0], deed, "approved", { at: nextTime() });
-    const archived = { ...deed, archived: true };
 
-    expect(visibleDeeds([archived], "ann", group.records()).open).toEqual([]);
     expect(group.ledger).toHaveLength(1);
     expect(group.ledger[0]).toMatchObject({ memberId: "ann", type: "earn", amount: 1, coin: "gold" });
     expect(balance("ann", group.ledger).count("gold")).toBe(1);

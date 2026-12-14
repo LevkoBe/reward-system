@@ -39,7 +39,6 @@ export function deedRow(overrides: Partial<Deed> = {}): Deed {
     name: "Deed",
     categoryId: "category",
     repeat: "day",
-    list: "plan",
     coin: "silver",
     stage: "private",
     revision: 0,

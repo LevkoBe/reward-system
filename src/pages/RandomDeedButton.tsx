@@ -8,7 +8,7 @@ import { deedPriceOf, isBankFunded, type DeedCard } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import { useCategoryColors } from "../look/look";
 import { CoinBadge } from "./CoinBadge";
-import { ExamplesList } from "./ItemExamples";
+import { ItemTextLists } from "./ItemTextLists";
 import { useCoins } from "./useCoins";
 
 function isRollable(card: DeedCard): boolean {
@@ -35,7 +35,7 @@ function RolledDeed({ deed }: { deed: Deed }) {
       >
         {deed.name}
       </Item>
-      {deed.examples && <ExamplesList examples={deed.examples} />}
+      <ItemTextLists item={deed} />
       {rollBonus.count > 0 && <Body>{t("earn.rollBonus", { amount: coins.price(rollBonus) })}</Body>}
     </Box>
   );

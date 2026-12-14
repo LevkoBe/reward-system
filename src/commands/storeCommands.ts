@@ -10,13 +10,14 @@ export function addFromStore(
   order: number,
   at = now(),
 ): Deed {
-  const { name, examples, categoryId, coin, list, repeat, estimate } = storeDeed;
+  const { name, examples, steps, tags, categoryId, coin, repeat, estimate } = storeDeed;
   return deeds.insert({
     name,
     examples,
+    steps,
+    tags,
     categoryId,
     coin,
-    list,
     repeat,
     ...newDeedDefaults,
     estimate,

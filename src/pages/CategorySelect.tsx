@@ -1,11 +1,10 @@
 import { useMemo } from "react";
-import { MultiSelect, Select } from "@levkobe/c7one-dev";
+import { MultiSelect } from "@levkobe/c7one-dev";
 import { useRows } from "../data/data";
 import { uncategorizedId } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import { useCategoryColors } from "../look/look";
 import type { Side } from "../rules/rules";
-import { anyValue } from "./anyValue";
 import { categoryItemsOfSide } from "./categoryItems";
 
 function useCategoryItems(side: Side) {
@@ -15,32 +14,6 @@ function useCategoryItems(side: Side) {
   return useMemo(
     () => [...categoryItemsOfSide(categories, side, colors), { value: uncategorizedId, label: t("category.uncategorized") }],
     [categories, side, colors, t],
-  );
-}
-
-interface CategorySelectProps {
-  side: Side;
-  value: string;
-  onSelect: (categoryId: string) => void;
-  disabled?: boolean;
-}
-
-export function CategorySelect({ side, value, onSelect, disabled }: CategorySelectProps) {
-  const { t } = useI18n();
-  const categoryItems = useCategoryItems(side);
-  const items = useMemo(
-    () => [{ value: anyValue, label: t("filter.allCategories") }, ...categoryItems],
-    [categoryItems, t],
-  );
-  return (
-    <Select
-      aria-label={t("filter.category")}
-      items={items}
-      value={value}
-      onSelect={onSelect}
-      disabled={disabled}
-      width="40-"
-    />
   );
 }
 

@@ -76,7 +76,6 @@ function insertDeeds(locale: SeedLocale, seedDeeds: readonly SeedDeed[], deeds: 
       categoryId: categoryIdByKey[deed.category],
       coin: deed.coin,
       repeat: deed.repeat ?? "never",
-      list: deed.list ?? "plan",
       ...dueOf(deed, today),
       ...newDeedDefaults,
       ...bankStoreOwnership,

@@ -1,17 +1,19 @@
-import { Dices } from "lucide-react";
+import { ChevronsUp, Dices } from "lucide-react";
 import { HoverCard, ProgressRing } from "@levkobe/c7one-dev";
-import { TreeNodeRimBadge, type TreeLeaf } from "@levkobe/c7one-dev/graph";
+import type { TreeLeaf } from "@levkobe/c7one-dev/graph";
 import { useI18n } from "../i18n/i18n";
 import { achievementIcon, type AchievementBadge } from "./achievementBadge";
 import { AchievementDetails } from "./AchievementTile";
 import { IconRimBadge } from "./IconRimBadge";
-import { examplesRimMarkers } from "./ItemExamples";
+import { textListRimMarkers } from "./ItemTextLists";
 import { PaymentRimMarker } from "./PaymentChip";
 import { PriceRimMarker } from "./PriceRimMarker";
 import type { PaidLeaf } from "./pricedLeaf";
+import { streakRimMarkers } from "./StreakMarks";
 
 export type DeedLeaf = PaidLeaf & {
   level: number;
+  streak: number;
   badges: AchievementBadge[];
   isFinished: boolean;
   isRolled: boolean;
@@ -39,12 +41,7 @@ function AchievementMarker({ badge }: { badge: AchievementBadge }) {
 
 function LevelBadge({ level }: { level: number }) {
   const { t } = useI18n();
-  const levelText = t("earn.level", { level });
-  return (
-    <TreeNodeRimBadge variant="success" title={levelText} aria-label={levelText}>
-      {level}
-    </TreeNodeRimBadge>
-  );
+  return <IconRimBadge icon={ChevronsUp} label={t("earn.level", { level })} variant="success" count={level} />;
 }
 
 function RolledMarker() {
@@ -54,11 +51,12 @@ function RolledMarker() {
 
 export function deedRimMarkers(leaf: TreeLeaf<DeedLeaf>) {
   return [
-    <LevelBadge key="level" level={leaf.level} />,
+    ...(leaf.level > 0 ? [<LevelBadge key="level" level={leaf.level} />] : []),
+    ...streakRimMarkers(leaf.streak),
     <PriceRimMarker key="price" price={leaf.price} />,
     <PaymentRimMarker key="payment" payment={leaf.payment} />,
     ...(leaf.isRolled ? [<RolledMarker key="rolled" />] : []),
-    ...examplesRimMarkers(leaf.examples),
+    ...textListRimMarkers(leaf),
     ...leaf.badges.map((badge) => (
       <AchievementMarker key={badge.achievementId} badge={badge} />
     )),

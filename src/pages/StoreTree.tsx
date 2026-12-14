@@ -8,11 +8,12 @@ import { catalogEntries, deedPriceOf, rowById, storePaymentOf, storeSectionsOf }
 import { useI18n } from "../i18n/i18n";
 import { useNodeTone } from "../look/look";
 import type { CategoryEditorSubject } from "./CategoryEditorDialog";
-import { useCatalogTreeActions, useCategoryLeafFilter } from "./catalogTreeActions";
+import { useCatalogLeafFilter, useCatalogTreeActions } from "./catalogTreeActions";
+import type { CatalogView } from "./catalogView";
 import { CoinBadge } from "./CoinBadge";
 import { EstimateMark } from "./EstimateMark";
 import { estimateTextOf } from "./estimateText";
-import { ExamplesList } from "./ItemExamples";
+import { ItemTextLists } from "./ItemTextLists";
 import { PaymentChip } from "./PaymentChip";
 import { paidLeafRimMarkers, type PaidLeaf } from "./pricedLeaf";
 import { titledTreeNodes } from "./titledTreeNodes";
@@ -24,12 +25,12 @@ function noMetrics() {
 
 interface StoreTreeProps {
   memberId: string;
-  categoryIds: readonly string[];
+  view: CatalogView;
   onOpen: (storeDeed: Deed) => void;
   onCategoryEdit: (subject: CategoryEditorSubject) => void;
 }
 
-export function StoreTree({ memberId, categoryIds, onOpen, onCategoryEdit }: StoreTreeProps) {
+export function StoreTree({ memberId, view, onOpen, onCategoryEdit }: StoreTreeProps) {
   const { t, locale } = useI18n();
   const categories = useRows("categories");
   const storeDeeds = useStoreDeeds(memberId);
@@ -43,6 +44,7 @@ export function StoreTree({ memberId, categoryIds, onOpen, onCategoryEdit }: Sto
       price: deedPriceOf(deed),
       payment: storePaymentOf(deed),
       examples: deed.examples,
+      steps: deed.steps,
       title: estimateTextOf(deed, locale),
     });
     const sectionOf = (label: string, icon: IconSource, deeds: readonly Deed[]) => ({
@@ -58,8 +60,8 @@ export function StoreTree({ memberId, categoryIds, onOpen, onCategoryEdit }: Sto
     return [...commonSections, ...authorSections];
   }, [categories, storeDeeds, nameById, locale, t]);
 
-  const isShown = useCategoryLeafFilter(deedById, categoryIds, "earn");
-  const nodeTone = useNodeTone(deedById);
+  const isShown = useCatalogLeafFilter(deedById, view, "earn");
+  const nodeTone = useNodeTone(deedById, view.colorBy);
   const treeActions = useCatalogTreeActions<Deed>({ rowById: deedById, open: onOpen, onCategoryEdit });
 
   if (items.length === 0) return <EmptyMessage message={t("store.empty")} />;
@@ -86,7 +88,7 @@ function StoreDeedDetails({ storeDeed }: { storeDeed: Deed }) {
         <PaymentChip payment={storePaymentOf(storeDeed)} />
       </Box>
       <EstimateMark deed={storeDeed} />
-      {storeDeed.examples && <ExamplesList examples={storeDeed.examples} />}
+      <ItemTextLists item={storeDeed} />
     </Box>
   );
 }

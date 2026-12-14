@@ -1,9 +1,18 @@
 import { useCallback, useMemo } from "react";
 import { levelOf } from "@levkobe/c7one-dev/progression";
-import { useEarnRecords, useWorksheet } from "../commands/commands";
+import { useEarnRecords, useMemberStats, useWorksheet } from "../commands/commands";
 import { useRows, type Deed } from "../data/data";
-import { isInBacklog, rowById, standingOf, visibleDeeds, type StandingContext } from "../derived/derived";
+import { rowById, standingOf, visibleDeeds, type StandingContext } from "../derived/derived";
 import type { EarnMode } from "../rules/rules";
+
+export function useCurrentStreakOf(memberId: string) {
+  const stats = useMemberStats(memberId);
+  const currentStreakByDeedId = useMemo(
+    () => new Map(stats.streaks().map((deedStreak) => [deedStreak.deed.id, deedStreak.current])),
+    [stats],
+  );
+  return useCallback((deed: Deed) => currentStreakByDeedId.get(deed.id) ?? 0, [currentStreakByDeedId]);
+}
 
 export function useMemberEarnings(memberId: string, mode: EarnMode = "all") {
   const records = useEarnRecords();
@@ -19,11 +28,9 @@ export function useMemberEarnings(memberId: string, mode: EarnMode = "all") {
     records,
     deedById,
     worksheet,
+    standingContext,
     standingOfDeed: useCallback((deed: Deed) => standingOf(deed, standingContext), [standingContext]),
-    visible: useMemo(
-      () => visibleDeeds(worksheet.filter((deed) => !isInBacklog(deed)), memberId, records),
-      [worksheet, memberId, records],
-    ),
+    visible: useMemo(() => visibleDeeds(worksheet, memberId, records), [worksheet, memberId, records]),
     metricsOf: useCallback(
       (deed: Deed) => records.deedMetrics(deed, memberId, mode),
       [records, memberId, mode],

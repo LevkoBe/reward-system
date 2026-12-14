@@ -6,9 +6,9 @@ import type { Side } from "../rules/rules";
 export const categoryFields = ["name", "parentId", "icon", "color"] as const;
 
 const deedFieldsByKind = {
-  written: { payment: ["requestedPayer"], advanced: ["examples", "estimate"] },
-  store: { payment: [], advanced: ["examples", "estimate"] },
-  bank: { payment: [], advanced: ["examples", "estimate", "authorId"] },
+  written: { payment: ["requestedPayer"], advanced: ["examples", "steps", "tags", "estimate"] },
+  store: { payment: [], advanced: ["examples", "steps", "tags", "estimate"] },
+  bank: { payment: [], advanced: ["examples", "steps", "tags", "estimate", "authorId"] },
 } as const;
 
 export type DeedFormKind = keyof typeof deedFieldsByKind;
@@ -31,6 +31,7 @@ export const rewardFields = [
   "name",
   "examples",
   "categoryId",
+  "tags",
   "gateAchievementId",
   "gateLevel",
   ["cost", "coin"],
