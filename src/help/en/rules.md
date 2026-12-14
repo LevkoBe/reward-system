@@ -11,7 +11,7 @@
 | Problem | What to do |
 | --- | --- |
 | "isn't a member of this group" | Sign in with the exact account the admin invited. |
-| Header shows **Signed out** or **Sync error** | Sign in again from the header button. Google sessions last about an hour. |
+| Header shows **Signed out** or **Sync error** | Sign in again from the header button. A Google session lasts about an hour; signing in again takes one click. |
 | **Offline** | Changes wait while the app stays open and are sent once you're back online. Don't close the app until the header shows **Synced**. |
 | A bonus, transfer, payment or exchange hasn't appeared | The admin's app writes them. Ask the admin to open the app. |
 | No "Shared through Google Sheets" option | The app was built without a Google client id; see `docs/setup.md` §4. |

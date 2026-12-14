@@ -2,6 +2,7 @@
   "name": "reward-system",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,7 +11,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@levkobe/c7one-dev": "^4.1.0",
+    "@levkobe/c7one-dev": "^4.2.0",
     "lucide-react": "^1.88.0",
     "motion": "^14.1.0",
     "react": "^19.0.0",
