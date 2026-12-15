@@ -24,8 +24,7 @@ import {
   Unit,
 } from "@levkobe/c7one-dev";
 import {
-  countFieldByTable,
-  itemPriceOf,
+  approvalTermsOf,
   useEarnCommands,
   usePublicationCommands,
   useRollBonus,
@@ -43,7 +42,7 @@ import { SettingsTab } from "./SettingsTab";
 import { CoinBadge } from "./CoinBadge";
 import { EstimateMark } from "./EstimateMark";
 import { ItemTextLists } from "./ItemTextLists";
-import { PriceInput } from "./PriceInput";
+import { ApprovalTermsInput } from "./ApprovalTermsInput";
 import { useCoins } from "./useCoins";
 import { useMemberNameById } from "./useMemberNameById";
 import { useSharedInbox, type InboxRowContext } from "./useInbox";
@@ -135,7 +134,7 @@ function PublicationRow({ entry }: RowProps<"publication">) {
   const { t } = useI18n();
   const nameById = useMemberNameById();
   const { approve, decline } = usePublicationCommands(entry.table);
-  const [price, setPrice] = useState(() => itemPriceOf(entry.table, entry.replaced ?? entry.item));
+  const [terms, setTerms] = useState(() => approvalTermsOf(entry.table, entry.replaced ?? entry.item));
   const request = publicationRequestOf(entry);
   const sentenceValues = {
     name: entry.item.ownerId ? nameById.get(entry.item.ownerId) ?? "" : "",
@@ -149,12 +148,8 @@ function PublicationRow({ entry }: RowProps<"publication">) {
       footer={
         <Box flow="column" width="fill" className="gap-2">
           <Box flow="row" width="fill" className="inline-flex flex-wrap items-center gap-2">
-            <PriceInput
-              price={price}
-              hasCount={countFieldByTable[entry.table] !== undefined}
-              onPriceChange={setPrice}
-            />
-            <Button tone="success" onClick={() => approve(entry.item, price)}>
+            <ApprovalTermsInput table={entry.table} terms={terms} onTermsChange={setTerms} />
+            <Button tone="success" onClick={() => approve(entry.item, terms)}>
               <Icon icon={Check} />
               {t("inbox.approve")}
             </Button>

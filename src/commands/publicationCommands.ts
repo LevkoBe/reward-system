@@ -36,21 +36,38 @@ export interface PublicationTables {
   publications: Pick<WriterOf<"publications">, "insert">;
 }
 
-export const countFieldByTable = {
-  deeds: undefined,
-  rewards: "cost",
-  achievements: "bonusPerLevel",
-} as const satisfies Record<OwnedItemTable, string | undefined>;
-
-export function itemPriceOf(itemTable: OwnedItemTable, item: ItemRow): Price {
-  const countField = countFieldByTable[itemTable];
-  if (countField === undefined) return deedPriceOf({ coin: (item.coin as DeedCoin | undefined) ?? "bronze" });
-  return { count: Number(item[countField] ?? 0), coin: (item.coin as CoinKind | undefined) ?? "bronze" };
+export interface ApprovalTermsByTable {
+  deeds: Price;
+  rewards: Price;
+  achievements: number;
 }
 
-function priceFieldsOf(itemTable: OwnedItemTable, price: Price): ItemChanges {
-  const countField = countFieldByTable[itemTable];
-  return countField === undefined ? { coin: deedCoinOf(price) } : { [countField]: price.count, coin: price.coin };
+interface TableTerms<Terms> {
+  termsOf(item: ItemRow): Terms;
+  fieldsOf(terms: Terms): ItemChanges;
+  recordedPriceOf(terms: Terms): Price | undefined;
+}
+
+const termsByTable: { [Table in OwnedItemTable]: TableTerms<ApprovalTermsByTable[Table]> } = {
+  deeds: {
+    termsOf: (deed) => deedPriceOf({ coin: (deed.coin as DeedCoin | undefined) ?? "bronze" }),
+    fieldsOf: (price) => ({ coin: deedCoinOf(price) }),
+    recordedPriceOf: (price) => price,
+  },
+  rewards: {
+    termsOf: (reward) => ({ count: Number(reward.cost ?? 0), coin: (reward.coin as CoinKind | undefined) ?? "bronze" }),
+    fieldsOf: (price) => ({ cost: price.count, coin: price.coin }),
+    recordedPriceOf: (price) => price,
+  },
+  achievements: {
+    termsOf: (achievement) => Number(achievement.bonusRate ?? 0),
+    fieldsOf: (bonusRate) => ({ bonusRate }),
+    recordedPriceOf: () => undefined,
+  },
+};
+
+export function approvalTermsOf<Table extends OwnedItemTable>(itemTable: Table, item: ItemRow): ApprovalTermsByTable[Table] {
+  return termsByTable[itemTable].termsOf(item);
 }
 
 export function contentOf({
@@ -162,15 +179,16 @@ const publicIdAfterApprovalByTable: Record<OwnedItemTable, PublicIdAfterApproval
   achievements: publicIdAfterApproval,
 };
 
-export function approvePublication(
+export function approvePublication<Table extends OwnedItemTable>(
   tables: PublicationTables,
-  itemTable: OwnedItemTable,
+  itemTable: Table,
   item: ItemRow,
-  price: Price,
+  terms: ApprovalTermsByTable[Table],
   at = now(),
   previousPublicId?: string,
 ): void {
-  const publicContent = { ...contentOf(item), ...priceFieldsOf(itemTable, price) };
+  const tableTerms = termsByTable[itemTable];
+  const publicContent = { ...contentOf(item), ...tableTerms.fieldsOf(terms) };
   const publicId = publicIdAfterApprovalByTable[itemTable](tables.items, item, publicContent, previousPublicId);
   tables.publications.insert({
     itemTable,
@@ -178,7 +196,7 @@ export function approvePublication(
     revision: item.revision,
     verdict: "approved",
     publicId,
-    price,
+    price: tableTerms.recordedPriceOf(terms),
     at,
   });
 }

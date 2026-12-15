@@ -1,4 +1,4 @@
-import { useDeviceRows, useDeviceTable, type GroupKind } from "./deviceData";
+import { useDeviceRows, useDeviceTable, type DeviceGroup, type GroupKind } from "./deviceData";
 import { forgetGroupData, type GroupPlace } from "./groupSource";
 
 function latestOpened<Group extends { openedAt: string }>(
@@ -43,5 +43,9 @@ export function useGroups() {
       groupTable.update(groupId, { currentMemberId: memberId }),
     rememberKingdomSeen: (groupId: string, seenAt: string) =>
       groupTable.update(groupId, { kingdomSeenAt: seenAt }),
+    rememberRewardsSeen: (group: DeviceGroup, memberId: string, seenAt: string) =>
+      groupTable.update(group.id, {
+        rewardsSeenAtByMemberId: { ...group.rewardsSeenAtByMemberId, [memberId]: seenAt },
+      }),
   };
 }

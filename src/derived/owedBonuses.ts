@@ -5,9 +5,12 @@ import {
 } from "@levkobe/c7one-dev/progression";
 import type { Achievement, Deed, LedgerEntry, Member } from "../data/data";
 import {
+  copperValueOfPrice,
   missedDaysAllowed,
-  multipliedPrice,
+  priceOfShare,
+  streakBonusRate,
   streakBonusThresholds,
+  type Price,
 } from "../rules/rules";
 import { deedEvents } from "./deedEvents";
 import { deedPriceOf } from "./itemPrices";
@@ -17,6 +20,7 @@ import { groupedBy } from "./rowMath";
 import type { EarnRecords } from "./EarnRecords";
 import type { OfferRecords } from "./OfferRecords";
 import { ledgerAmountOf } from "./balance";
+import { achievementBonusOf } from "./achievementBonus";
 import type { OwedEntry } from "./owedEntry";
 import { isRepeatable } from "./deedKind";
 import {
@@ -75,7 +79,7 @@ function owedAchievementBonuses(
       .map((level) => ({
         memberId,
         type: "bonus" as const,
-        ...ledgerAmountOf({ count: achievement.bonusPerLevel, coin: achievement.coin }),
+        ...ledgerAmountOf(achievementBonusOf(achievement, level)),
         achievementId: achievement.id,
         level,
         note: achievement.name,
@@ -99,6 +103,11 @@ function streakBonusLevelOf(
   }).level;
 }
 
+function streakBonusOf(deed: Deed, level: number): Price {
+  const streakDays = streakBonusThresholds[level - 1];
+  return priceOfShare(copperValueOfPrice(deedPriceOf(deed)) * streakDays, streakBonusRate);
+}
+
 function owedStreakBonuses(
   memberId: string,
   habits: readonly Deed[],
@@ -112,7 +121,7 @@ function owedStreakBonuses(
       .map((level) => ({
         memberId,
         type: "bonus" as const,
-        ...ledgerAmountOf(multipliedPrice(deedPriceOf(deed), level)),
+        ...ledgerAmountOf(streakBonusOf(deed, level)),
         requestId: streakBonusKey(deed.id, level),
         level,
         note: deed.name,
@@ -156,5 +165,6 @@ export function owedBonuses(
         ),
         ...owedStreakBonuses(member.id, habits, events, memberLedger, now),
       ];
-    });
+    })
+    .filter((entry) => entry.amount > 0);
 }

@@ -49,14 +49,13 @@ function insertCategories(locale: SeedLocale, categories: SeedTables["categories
 }
 
 function insertAchievements(locale: SeedLocale, achievements: SeedTables["achievements"], categoryIdByKey: IdByKey): IdByKey {
-  const entries = seedAchievements.map(({ key, icon, rule, bonusPerLevel, coin, name }) => [
+  const entries = seedAchievements.map(({ key, icon, rule, bonusRate, name }) => [
     key,
     achievements.insert({
       name: name[locale],
       icon,
       rule: ruleWithIds(rule, categoryIdByKey),
-      bonusPerLevel,
-      coin,
+      bonusRate,
       ...publicOwnership,
     }).id,
   ]);

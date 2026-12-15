@@ -1,8 +1,7 @@
-import { coinKinds, copperValueOf, type CoinKind, type Price } from "../rules/rules";
+import { coinKinds, copperValueOf, highestCoinFirst, type CoinKind, type Price } from "../rules/rules";
 
 type CountByCoin = Record<CoinKind, number>;
 
-const highestCoinFirst = [...coinKinds].reverse();
 
 function zeroCountByCoin(): CountByCoin {
   return Object.fromEntries(coinKinds.map((coin) => [coin, 0])) as CountByCoin;

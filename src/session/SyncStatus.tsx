@@ -9,6 +9,7 @@ const toneByStatus: Record<SourceStatus, Tone> = {
   offline: "warning",
   "signed-out": "warning",
   error: "error",
+  missing: "error",
 };
 
 export function SyncStatus() {

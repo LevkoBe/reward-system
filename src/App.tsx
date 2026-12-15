@@ -4,7 +4,16 @@ import { useIdeaConversion, useSettle } from "./commands/commands";
 import { useHasLoadedOnce, type Member } from "./data/data";
 import { useI18n } from "./i18n/i18n";
 import type { Role } from "./rules/rules";
-import { defaultPageByRole, InboxContext, Loading, pageByValue, pageValuesByRole, useInbox, type PageValue } from "./pages/pages";
+import {
+  defaultPageByRole,
+  InboxContext,
+  Loading,
+  NewRewardsDialog,
+  pageByValue,
+  pageValuesByRole,
+  useInbox,
+  type PageValue,
+} from "./pages/pages";
 import {
   GroupHeaderActions,
   GroupSession,
@@ -56,6 +65,7 @@ function MemberPages({ member }: { member: Member }) {
         defaultValue={defaultPageByRole[member.role]}
         onUnknownRoute={ignoreUnknownRoute}
       />
+      <NewRewardsDialog memberId={member.id} />
     </InboxContext.Provider>
   );
 }

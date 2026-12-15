@@ -27,8 +27,8 @@ function approveDays(group: Group, deed: Deed, pattern: string): Date {
   return dayAfter(firstDay, pattern.length - 1);
 }
 
-function achievementRow(id: string, rule: AchievementRule, bonusPerLevel = 5): Achievement {
-  return { id, name: id, icon: "star", rule, bonusPerLevel, coin: "bronze", stage: "public", revision: 0 } as Achievement;
+function achievementRow(id: string, rule: AchievementRule, bonusRate = 100): Achievement {
+  return { id, name: id, icon: "star", rule, bonusRate, stage: "public", revision: 0 } as unknown as Achievement;
 }
 
 function progressOf(group: Group, deeds: Deed[], achievements: Achievement[], now: Date) {
@@ -63,28 +63,28 @@ describe("settle", () => {
     expect(group.ledger).toEqual(ledgerAfterFirstRun);
   });
 
-  it("pays two streak bonuses when a streak crosses 3 and then 5 days", () => {
+  it("pays two streak bonuses when a streak crosses 3 and then 5 days, each a share of the deed's price times the streak", () => {
     const group = memoryGroup();
-    const exercise = deedRow({ ownerId: ann.id, categoryId: chores.id, coin: "bronze" });
+    const exercise = deedRow({ ownerId: ann.id, categoryId: chores.id, coin: "silver" });
     settleNow(group, [exercise], [], approveDays(group, exercise, "xx"));
     expect(bonusesOf(group)).toEqual([]);
 
     settleNow(group, [exercise], [], approveDays(group, exercise, "--xxx"));
     expect(bonusesOf(group).map((entry) => [entry.level, entry.amount, entry.coin])).toEqual([
-      [1, 1, "bronze"],
-      [2, 2, "bronze"],
+      [1, 1, "copper"],
+      [2, 2, "copper"],
     ]);
   });
 
-  it("pays an achievement bonus once per level reached", () => {
+  it("pays an achievement bonus once per level reached, its rate times the level's target in copper", () => {
     const group = memoryGroup();
     const exercise = deedRow({ ownerId: ann.id, categoryId: chores.id });
-    const keeper = achievementRow("keeper", { type: "streak", levels: [2, 4] }, 3);
+    const keeper = achievementRow("keeper", { type: "streak", levels: [2, 4] }, 150);
     settleNow(group, [exercise], [keeper], approveDays(group, exercise, "xxxx"));
     const achievementBonuses = bonusesOf(group).filter((entry) => entry.achievementId === keeper.id);
-    expect(achievementBonuses.map((entry) => [entry.level, entry.amount])).toEqual([
-      [1, 3],
-      [2, 3],
+    expect(achievementBonuses.map((entry) => [entry.level, entry.amount, entry.coin])).toEqual([
+      [1, 3, "copper"],
+      [2, 6, "copper"],
     ]);
   });
 });
@@ -144,6 +144,17 @@ describe("gates", () => {
     grant(group.tables, hero, ann.id, 0);
     expect(isUnlocked(medal, levelNow())).toBe(true);
   });
+
+  it("pays a granted level its rate times the level number, in copper", () => {
+    const group = memoryGroup();
+    const hero = achievementRow("hero", { type: "manual", levels: [1, 3] }, 900);
+    grant(group.tables, hero, ann.id, 0);
+    grant(group.tables, hero, ann.id, 1);
+    expect(bonusesOf(group).map((entry) => [entry.level, entry.amount, entry.coin])).toEqual([
+      [1, 3, "bronze"],
+      [2, 6, "bronze"],
+    ]);
+  });
 });
 
 describe("deed metrics by period", () => {
@@ -164,7 +175,7 @@ describe("bonuses of an achievement that isn't public", () => {
   it("pays nothing while the achievement is a player's own, then pays every level reached once it's public", () => {
     const group = memoryGroup();
     const exercise = deedRow({ ownerId: ann.id, categoryId: chores.id });
-    const keeper = { ...achievementRow("keeper", { type: "streak", levels: [2, 3] }, 3), stage: "published" } as Achievement;
+    const keeper = { ...achievementRow("keeper", { type: "streak", levels: [2, 3] }), stage: "published" } as Achievement;
     const now = approveDays(group, exercise, "xxx");
     settleNow(group, [exercise], [keeper], now);
     expect(bonusesOf(group).filter((entry) => entry.achievementId === keeper.id)).toEqual([]);

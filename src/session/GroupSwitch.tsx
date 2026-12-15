@@ -1,14 +1,16 @@
 import { useState } from "react";
 import { Cloud, Download, EllipsisVertical, Pencil, Plus, Trash2, Upload } from "lucide-react";
-import { Button, DropdownMenu, Icon, Select } from "@levkobe/c7one-dev";
+import { Button, DropdownMenu, Icon, Select, Toast } from "@levkobe/c7one-dev";
 import { useI18n } from "../i18n/i18n";
 import { DeleteGroupDialog } from "./DeleteGroupDialog";
+import { deleteScopeOf } from "./deviceData";
 import { ExportCatalogDialog } from "./ExportCatalogDialog";
-import { canShareGroups } from "./groupSource";
+import { canShareGroups, useSheetsSource } from "./groupSource";
 import { ImportCatalogDialog } from "./ImportCatalogDialog";
 import { RenameGroupDialog } from "./RenameGroupDialog";
 import { useStartNewGroup } from "./sessionContext";
 import { useGroups } from "./useGroups";
+import { useIsAdminDevice } from "./useIsAdminDevice";
 
 type GroupDialog = "rename" | "delete" | "export" | "import";
 
@@ -17,6 +19,9 @@ export function GroupSwitch() {
   const { groups, currentGroup, openGroup, removeGroup } = useGroups();
   const startNewGroup = useStartNewGroup();
   const [openDialog, setOpenDialog] = useState<GroupDialog>();
+  const [hasDeleteFailed, setHasDeleteFailed] = useState(false);
+  const sheetsSource = useSheetsSource();
+  const deleteScope = deleteScopeOf(currentGroup?.kind ?? "local", useIsAdminDevice());
   const closeDialog = () => setOpenDialog(undefined);
   const groupItems = [...groups]
     .sort((first, second) => first.name.localeCompare(second.name))
@@ -25,8 +30,10 @@ export function GroupSwitch() {
     openDialog === dialog ? currentGroup?.name : undefined;
 
   const deleteCurrentGroup = () => {
-    if (currentGroup) removeGroup(currentGroup);
     closeDialog();
+    if (!currentGroup) return;
+    if (deleteScope === "everyone") sheetsSource?.deleteSpreadsheet().catch(() => setHasDeleteFailed(true));
+    else removeGroup(currentGroup);
   };
 
   return (
@@ -80,7 +87,7 @@ export function GroupSwitch() {
             onSelect: () => setOpenDialog("import"),
           },
           {
-            label: t("groupMenu.delete"),
+            label: t(`groupMenu.deleteButton.${deleteScope}`),
             icon: Trash2,
             tone: "error",
             onSelect: () => setOpenDialog("delete"),
@@ -95,9 +102,16 @@ export function GroupSwitch() {
       <ImportCatalogDialog open={openDialog === "import"} onClose={closeDialog} />
       <DeleteGroupDialog
         groupName={groupNameIn("delete")}
-        groupKind={currentGroup?.kind ?? "local"}
+        scope={deleteScope}
         onConfirmed={deleteCurrentGroup}
         onClose={closeDialog}
+      />
+      <Toast
+        variant="error"
+        open={hasDeleteFailed}
+        onOpenChange={setHasDeleteFailed}
+        title={t("groupMenu.deleteFailedTitle")}
+        description={t("groupMenu.deleteFailed")}
       />
     </>
   );

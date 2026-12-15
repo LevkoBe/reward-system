@@ -121,6 +121,15 @@ describe("removing goals and limits", () => {
   });
 });
 
+describe("migrating achievement bonuses to a rate", () => {
+  it("replaces an old bonus per level and its coin with the default rate", () => {
+    const achievement = migrated("achievements", { id: "a", bonusPerLevel: 2, coin: "silver" }, 4);
+    expect(achievement).toMatchObject({ bonusRate: 10 });
+    expect(achievement).not.toHaveProperty("bonusPerLevel");
+    expect(achievement).not.toHaveProperty("coin");
+  });
+});
+
 describe("migrating Belevon amounts to coins", () => {
   it("gives an old deed the coin nearest to its Belevons and drops the bills", () => {
     const coinOfBills = (bills: number) => migrated("deeds", { id: "d", repeat: "day", bills }, 6).coin;
@@ -128,9 +137,8 @@ describe("migrating Belevon amounts to coins", () => {
     expect(migrated("deeds", { id: "d", repeat: "day", bills: 3 }, 6)).not.toHaveProperty("bills");
   });
 
-  it("counts every old reward price, achievement bonus, offer and ledger amount in bronze", () => {
+  it("counts every old reward price, offer and ledger amount in bronze", () => {
     expect(migrated("rewards", { id: "r", cost: 8 }, 4)).toMatchObject({ cost: 8, coin: "bronze" });
-    expect(migrated("achievements", { id: "a", bonusPerLevel: 2 }, 3)).toMatchObject({ bonusPerLevel: 2, coin: "bronze" });
     expect(migrated("offers", { id: "o", amount: 5, acceptedAt: "2026-01-01" }, 2)).toMatchObject({ amount: 5, coin: "bronze" });
     expect(migrated("ledger", { id: "l", amount: -4 }, 1)).toMatchObject({ amount: -4, coin: "bronze" });
   });

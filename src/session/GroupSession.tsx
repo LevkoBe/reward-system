@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { useHashRoute } from "@levkobe/c7one-dev";
+import { Toast, useHashRoute } from "@levkobe/c7one-dev";
 import { SheetsSource } from "@levkobe/c7one-dev/data-sheets";
-import { GroupDataProvider } from "../data/data";
+import { GroupDataProvider, useDataStatus } from "../data/data";
 import { useI18n } from "../i18n/i18n";
 import {
   DeviceDataProvider,
@@ -35,6 +35,17 @@ function GroupData({
       <GroupDataProvider source={source}>{children}</GroupDataProvider>
     </SheetsSourceContext.Provider>
   );
+}
+
+function ForgetWhenMissing({ onForgotten }: { onForgotten: (groupName: string) => void }) {
+  const status = useDataStatus();
+  const { currentGroup, removeGroup } = useGroups();
+  useEffect(() => {
+    if (status !== "missing" || !currentGroup) return;
+    removeGroup(currentGroup);
+    onForgotten(currentGroup.name);
+  }, [status, currentGroup]);
+  return null;
 }
 
 function useJoinRoute(): void {
@@ -75,7 +86,9 @@ function CurrentGroupOrSetup({
 }) {
   const status = useDeviceStatus();
   const { groups, currentGroup } = useGroups();
+  const { t } = useI18n();
   const [setup, setSetup] = useState<GroupPlace>();
+  const [missingGroupName, setMissingGroupName] = useState<string>();
   const [firstSetup, setFirstSetup] = useState<GroupPlace>(() => ({
     kind: "local",
     storageKey: newGroupStorageKey(),
@@ -105,9 +118,19 @@ function CurrentGroupOrSetup({
             onCancel={currentGroup && closeSetup}
           />
         ) : (
-          children
+          <>
+            <ForgetWhenMissing onForgotten={setMissingGroupName} />
+            {children}
+          </>
         )}
       </GroupData>
+      <Toast
+        variant="warning"
+        open={missingGroupName !== undefined}
+        onOpenChange={(open) => !open && setMissingGroupName(undefined)}
+        title={t("group.missingTitle")}
+        description={t("group.missing", { name: missingGroupName ?? "" })}
+      />
     </StartNewGroupContext.Provider>
   );
 }

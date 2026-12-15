@@ -29,6 +29,22 @@ export function copperValueOfPrice({ count, coin }: Price): number {
   return count * copperValueOf(coin);
 }
 
+export const highestCoinFirst = [...coinKinds].reverse();
+
+function largestCoinTakingAtLeastRatio(copper: number): CoinKind {
+  return highestCoinFirst.find((coin) => copperValueOf(coin) * coinRatio <= copper) ?? "copper";
+}
+
+export function priceOfCopper(copper: number): Price {
+  const wholeCopper = Math.max(0, Math.round(copper));
+  const coin = largestCoinTakingAtLeastRatio(wholeCopper);
+  return { count: Math.round(wholeCopper / copperValueOf(coin)), coin };
+}
+
+export function priceOfShare(copper: number, percent: number): Price {
+  return priceOfCopper((copper * percent) / 100);
+}
+
 export function exchangeYield(from: CoinKind, to: CoinKind, giveCount: number): number {
   if (from === to) return 0;
   const fairCount = Math.floor((giveCount * copperValueOf(from)) / copperValueOf(to));

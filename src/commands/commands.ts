@@ -43,11 +43,10 @@ export {
   changeRequestedPayer,
   approvePublication,
   declinePublication,
-  countFieldByTable,
-  itemPriceOf,
+  approvalTermsOf,
   contentOf,
 } from "./publicationCommands";
-export type { PublicationTables, ItemRow } from "./publicationCommands";
+export type { PublicationTables, ItemRow, ApprovalTermsByTable } from "./publicationCommands";
 export { usePublicationCommands } from "./usePublicationCommands";
 export { useIdeaConversion } from "./useIdeaConversion";
 export { answerOffer, repay, nameWinner } from "./offerCommands";

@@ -2,6 +2,7 @@
 
 - **Streaks forgive short gaps.** The number of days you may miss in a row equals the number of digits in your streak: 1 day while it's under 10 days long, 2 days from 10, 3 days from 100. Missed days don't add to the length.
 - **Levels** on deeds follow the group's level scale: Fibonacci (1, 2, 3, 5, 8, 13… approvals), doubling, or linear.
+- **New rewards:** when a bonus lands in your balance, a window lists it once, the next time you open the app. **Collect** closes it.
 - **Lifetime earned** counts only approved deeds and bonuses. Spending, gifts and bets never change it.
 - **Victor** counts bets won. **Trial Conqueror** counts Challenges plus bets won.
 - **Taking back a claim:** right-click removes your newest pending claim. If none is pending, it asks for an approved one to be taken back.

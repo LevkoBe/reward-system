@@ -66,8 +66,9 @@ function progressAt(
   };
 }
 
-function countsOneAtATime(levelCount: number): number[] {
-  return Array.from({ length: levelCount }, (_, index) => index + 1);
+export function thresholdsOf(achievement: Achievement): number[] {
+  const { levels } = achievement.rule;
+  return isGrantedByAdmin(achievement) ? levels.map((_, index) => index + 1) : levels;
 }
 
 function isFurther(
@@ -171,10 +172,10 @@ export class MemberAchievements {
     betsWon: (rule) => progressAt(this.betsWon, rule.levels),
     trials: (rule) =>
       progressAt(this.totalTagged(rule.categoryId) + this.betsWon, rule.levels),
-    manual: (rule, achievement) =>
+    manual: (_, achievement) =>
       progressAt(
         grantedLevelOf(this.memberLedger, achievement.id),
-        countsOneAtATime(rule.levels.length),
+        thresholdsOf(achievement),
       ),
   };
 

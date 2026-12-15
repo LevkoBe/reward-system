@@ -17,7 +17,7 @@ export function ledgerAmountOf({ count, coin }: Price): LedgerAmount {
   return { amount: count, coin };
 }
 
-function priceOfEntry({ amount, coin }: LedgerAmount): Price {
+export function priceOfEntry({ amount, coin }: LedgerAmount): Price {
   return { count: amount, coin };
 }
 

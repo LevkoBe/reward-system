@@ -5,7 +5,6 @@ import {
   usePublications,
 } from "../commands/commands";
 import type { Achievement } from "../data/data";
-import { achievementBadgeOf } from "./achievementBadge";
 import { AchievementTile } from "./AchievementTile";
 import { ItemActions } from "./ItemEditor";
 
@@ -22,7 +21,11 @@ export function AchievementShowcase({ memberId }: { memberId: string }) {
       keyExtractor={(achievement) => achievement.id}
       renderItem={(achievement) => {
         const tile = (
-          <AchievementTile badge={achievementBadgeOf(achievement, memberAchievements.progressOf(achievement))} />
+          <AchievementTile
+            achievement={achievement}
+            progress={memberAchievements.progressOf(achievement)}
+            memberId={memberId}
+          />
         );
         if (!isOwn(achievement)) return tile;
         return (

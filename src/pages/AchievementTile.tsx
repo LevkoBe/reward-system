@@ -1,12 +1,15 @@
-import {
-  BadgeTile,
-  Body,
-  Box,
-  HoverCard,
-  type BadgeTileSize,
-} from "@levkobe/c7one-dev";
+import type { MilestoneProgress } from "@levkobe/c7one-dev/progression";
+import { Actionable, BadgeTile, Body, Box, Modal } from "@levkobe/c7one-dev";
+import type { Achievement } from "../data/data";
 import { useI18n } from "../i18n/i18n";
-import { achievementIcon, isUnlockable, stepsToGoOf, type AchievementBadge } from "./achievementBadge";
+import { AchievementInfo } from "./AchievementInfo";
+import {
+  achievementBadgeOf,
+  achievementIcon,
+  isUnlockable,
+  stepsToGoOf,
+  type AchievementBadge,
+} from "./achievementBadge";
 
 export function AchievementDetails({ badge }: { badge: AchievementBadge }) {
   const { t, tn } = useI18n();
@@ -27,27 +30,33 @@ export function AchievementDetails({ badge }: { badge: AchievementBadge }) {
 }
 
 export function AchievementTile({
-  badge,
-  size = "md",
+  achievement,
+  progress,
+  memberId,
 }: {
-  badge: AchievementBadge;
-  size?: BadgeTileSize;
+  achievement: Achievement;
+  progress: MilestoneProgress;
+  memberId: string;
 }) {
-  const { level, nextAt, progress } = badge.progress;
+  const badge = achievementBadgeOf(achievement, progress);
+  const { level, nextAt } = progress;
   return (
-    <HoverCard
+    <Modal
+      title={badge.name}
       trigger={
-        <BadgeTile
-          icon={achievementIcon(badge.icon)}
-          label={badge.name}
-          level={level}
-          levels={badge.levels}
-          progress={nextAt === null ? 1 : progress}
-          locked={level === 0}
-          size={size}
-        />
+        <Actionable className="c7-round">
+          <BadgeTile
+            icon={achievementIcon(badge.icon)}
+            label={badge.name}
+            level={level}
+            levels={badge.levels}
+            progress={nextAt === null ? 1 : progress.progress}
+            locked={level === 0}
+          />
+        </Actionable>
       }
-      content={<AchievementDetails badge={badge} />}
-    />
+    >
+      <AchievementInfo achievement={achievement} progress={progress} memberId={memberId} />
+    </Modal>
   );
 }

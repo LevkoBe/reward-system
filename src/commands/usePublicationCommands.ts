@@ -1,10 +1,11 @@
 import { useTable } from "../data/data";
-import type { OwnedItemTable, Price } from "../rules/rules";
+import type { OwnedItemTable } from "../rules/rules";
 import {
   approvePublication,
   declinePublication,
   publish,
   unpublish,
+  type ApprovalTermsByTable,
   type ItemRow,
 } from "./publicationCommands";
 import { now } from "./writers";
@@ -19,15 +20,15 @@ function useItemWriter(itemTable: OwnedItemTable) {
   return writerByTable[itemTable];
 }
 
-export function usePublicationCommands(itemTable: OwnedItemTable) {
+export function usePublicationCommands<Table extends OwnedItemTable>(itemTable: Table) {
   const items = useItemWriter(itemTable);
   const tables = { items, publications: useTable("publications") };
   const publications = usePublications();
   return {
     publish: (item: ItemRow) => publish(items, itemTable, item),
     unpublish: (item: ItemRow) => unpublish(items, item),
-    approve: (item: ItemRow, price: Price) =>
-      approvePublication(tables, itemTable, item, price, now(), publications.publicIdOf(item)),
+    approve: (item: ItemRow, terms: ApprovalTermsByTable[Table]) =>
+      approvePublication(tables, itemTable, item, terms, now(), publications.publicIdOf(item)),
     decline: (item: ItemRow) => declinePublication(tables, itemTable, item),
   };
 }

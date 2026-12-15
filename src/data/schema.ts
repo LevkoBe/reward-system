@@ -7,6 +7,7 @@ import {
   deedCoins,
   deedOrigins,
   deedPayers,
+  defaultBonusRate,
   nearestCoinOf,
   entryTypes,
   levelScales,
@@ -127,9 +128,13 @@ function migratedReward(storedRow: StoredRow, storedVersion: number): StoredRow 
   return storedVersion < 6 ? withoutFields("limit")(coined) : coined;
 }
 
+function withDefaultBonusRate(storedRow: StoredRow): StoredRow {
+  return { ...withoutFields("bonusPerLevel", "coin")(storedRow), bonusRate: defaultBonusRate };
+}
+
 function migratedAchievement(storedRow: StoredRow, storedVersion: number): StoredRow {
   const publicRow = storedVersion < 3 ? asPublic(storedRow) : storedRow;
-  return storedVersion < 4 ? withAmountsInBronze("coin")(publicRow) : publicRow;
+  return storedVersion < 5 ? withDefaultBonusRate(publicRow) : publicRow;
 }
 
 function migratedOffer(storedRow: StoredRow, storedVersion: number): StoredRow {
@@ -248,11 +253,10 @@ export const schema = defineSchema({
       name: field.text(),
       icon: field.icon(),
       rule: field.json<AchievementRule>(),
-      bonusPerLevel: field.number(),
-      coin: field.choice(coinKinds),
+      bonusRate: field.number(),
       ...ownership,
     },
-    { labelField: "name", ownedBy: "ownerId", version: 4, migrate: migratedAchievement },
+    { labelField: "name", ownedBy: "ownerId", version: 5, migrate: migratedAchievement },
   ),
   publications: table(
     {

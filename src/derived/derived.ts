@@ -4,10 +4,12 @@ export { SpendRecords } from "./SpendRecords";
 export { ExchangeRecords, canExchange } from "./ExchangeRecords";
 export type { CoinExchange } from "./ExchangeRecords";
 export type { OrderState, RewardMetrics } from "./SpendRecords";
-export { balance, ledgerAmountOf, lifetimeEarned, purseOfEntries } from "./balance";
+export { balance, copperValueOfEntry, ledgerAmountOf, lifetimeEarned, priceOfEntry, purseOfEntries } from "./balance";
 export { Purse } from "./Purse";
 export { claimPriceOf, deedCoinOf, deedPriceOf, rewardPriceOf } from "./itemPrices";
 export { jarCoinsOf } from "./jarCoins";
+export { bonusesAfter } from "./newBonuses";
+export { latestByAt } from "./rowMath";
 export { visibleDeeds } from "./visibleDeeds";
 export type { VisibleDeeds } from "./visibleDeeds";
 export { isUnlocked } from "./isUnlocked";
@@ -27,7 +29,9 @@ export {
   MemberAchievements,
   grantedLevelOf,
   isGrantedByAdmin,
+  thresholdsOf,
 } from "./MemberAchievements";
+export { achievementBonusOf } from "./achievementBonus";
 export type { AchievementCatalog } from "./MemberAchievements";
 export { owedBonuses, streakBonusKey } from "./owedBonuses";
 export type { GroupProgress } from "./owedBonuses";

@@ -33,8 +33,7 @@ interface SeedAchievement {
   key: string;
   icon: IconName;
   rule: SeedRule;
-  bonusPerLevel: number;
-  coin: CoinKind;
+  bonusRate: number;
   name: LocalizedText;
 }
 

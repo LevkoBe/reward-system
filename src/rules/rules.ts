@@ -1,6 +1,6 @@
 import type { PeriodOptions } from "@levkobe/c7one-dev/progression";
 
-export { coinKinds, coinRankOf, deedCoins, multipliedPrice, noCoins, copperValueOf, copperValueOfPrice, exchangeYield, nearestCoinOf } from "./coins";
+export { coinKinds, coinRankOf, deedCoins, multipliedPrice, noCoins, copperValueOf, copperValueOfPrice, exchangeYield, highestCoinFirst, nearestCoinOf, priceOfCopper, priceOfShare } from "./coins";
 export type { CoinKind, DeedCoin, Price } from "./coins";
 export {
   campaignKinds,
@@ -120,6 +120,10 @@ export type ColorBy = (typeof colorBys)[number];
 export function missedDaysAllowed(streakLength: number): number {
   return String(streakLength).length;
 }
+
+export const streakBonusRate = 5;
+
+export const defaultBonusRate = 10;
 
 export const streakBonusThresholds = [
   3, 5, 8, 13, 21, 34, 55, 89, 144, 233, 377,

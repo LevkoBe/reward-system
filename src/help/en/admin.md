@@ -31,7 +31,7 @@ Their email must also be on the owner's list of Google test users (see `docs/set
 
 ### The group menu
 
-The header's group menu switches between groups on this device, creates a new one, and renames or deletes the current one. Deleting a local group erases its data. Deleting a shared group only removes it from this device; the spreadsheet stays in the admin's Drive.
+The header's group menu switches between groups on this device, creates a new one, and renames or deletes the current one. Deleting a local group erases its data. On the admin's device, deleting a shared group deletes its spreadsheet from Google Drive for good, for everyone; on other devices it only removes the group from that device. When a group's spreadsheet is gone, every device removes the group by itself and says so. If the spreadsheet comes back, its join link adds the group again.
 
 It also has **Export…** and **Import…** for deeds and rewards:
 
@@ -55,7 +55,7 @@ The app opens on the Inbox, and its tab shows how many entries wait.
 | --- | --- |
 | **Done** | A claim on a deed the bank pays for. **Pay** (the bank pays it) or **Reject**. A random-deed bonus shows as a badge. |
 | **Order** | An order for a group reward. **Approve**, then **Deliver** once it's given, or **Reject**. |
-| **A request to the bank or the group** | Its first line says what the player asks: that the bank pay for a deed they wrote, that it pay for their changed copy of a store deed, or that the group take a reward or achievement. Under the buttons, the row says what **Approve** and **Decline** each do. Set the price before approving; the deed's time estimate and examples are shown to help. Approving a deed makes the bank pay that player for it, including claims already waiting, and a deed the player wrote also enters their store section. When a player changes the name, examples or coin of a deed the bank pays for, it comes back here by itself. |
+| **A request to the bank or the group** | Its first line says what the player asks: that the bank pay for a deed they wrote, that it pay for their changed copy of a store deed, or that the group take a reward or achievement. Under the buttons, the row says what **Approve** and **Decline** each do. Set the price before approving (for an achievement, its bonus rate); the deed's time estimate and examples are shown to help. Approving a deed makes the bank pay that player for it, including claims already waiting, and a deed the player wrote also enters their store section. When a player changes the name, examples or coin of a deed the bank pays for, it comes back here by itself. |
 
 Players' own rewards never reach you: their authors deliver them.
 
@@ -99,8 +99,8 @@ When both players have staked, the bet appears on the **Group** page under **Bet
 
 The admin's app writes these by itself, so open the app now and then in a shared group:
 
-- **Streak bonuses:** when a habit's best streak reaches 3, 5, 8, 13, 21… days, the player gets coins of the deed's kind, as many as the bonus level.
-- **Achievement bonuses:** each new level of an automatic achievement pays its bonus.
+- **Streak bonuses:** when a habit's best streak reaches 3, 5, 8, 13, 21… days, the player gets 5% of the deed's price for each day of that streak, rounded to whole coins.
+- **Achievement bonuses:** each new level of an automatic achievement pays its **bonus rate** of the level's target, in copper. At 10%, a level at 50 deeds pays 5 copper, and a level at 1000 pays 100 copper (4 gold). A granted level counts its number as the target. A share under half a copper pays nothing but still counts the level.
 - **Transfers:** accepted gifts, trades, loans, repayments and judged bets.
 - **Player payments:** what players pay for their own deeds and get for their own rewards.
 - **Exchanges:** coins players swap in their wallets.

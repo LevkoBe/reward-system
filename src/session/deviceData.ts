@@ -4,6 +4,7 @@ import {
   field,
   LocalSource,
   table,
+  type RowOfTable,
 } from "@levkobe/c7one-dev/data";
 
 export const groupKinds = ["local", "shared"] as const;
@@ -19,10 +20,24 @@ const deviceSchema = defineSchema({
       openedAt: field.datetime(),
       currentMemberId: field.text().optional(),
       kingdomSeenAt: field.datetime().optional(),
+      rewardsSeenAtByMemberId: field.json<Record<string, string>>().optional(),
     },
     { labelField: "name" },
   ),
 });
+
+export type DeviceGroup = RowOfTable<typeof deviceSchema, "groups">;
+
+export type DeleteScope = "local" | "device" | "everyone";
+
+const deleteScopeByKind: Record<GroupKind, (isAdminDevice: boolean) => DeleteScope> = {
+  local: () => "local",
+  shared: (isAdminDevice) => (isAdminDevice ? "everyone" : "device"),
+};
+
+export function deleteScopeOf(kind: GroupKind, isAdminDevice: boolean): DeleteScope {
+  return deleteScopeByKind[kind](isAdminDevice);
+}
 
 export const {
   DataProvider: DeviceDataProvider,

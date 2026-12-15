@@ -5,6 +5,8 @@
   - [ ] one "Show steps" toggle above the lists shows or hides every deed's steps at once
   - [ ] each step is ticked on its own, like a separate todo, and resets with its deed's period
   - [ ] ticking the last open step claims the deed; claiming the deed ticks all its steps, and taking the claim back unticks them
+- [ ] add counter as a separate badge for the "Spend" items (e.g., nodes)
+- [ ] add coloring by price
 
 # When I have no other changes to make
 
@@ -25,6 +27,7 @@
   - [ ] bump the version, which also commits and tags it: `npm version minor` (`patch` for fixes only, `major` for breaking changes)
   - [ ] push the commit and the tag: `git push; git push --tags`
   - [ ] watch the run go green: `gh run watch` (or the repo's Actions tab), then check the new version is listed: `npm view @levkobe/c7one-dev version`
+
 - [ ] Update the app (needs a token with `read:packages` in `~/.npmrc`, since the package is on GitHub Packages)
   - [ ] install the published version instead of the copied `dist`, in `reward-system`:
 
