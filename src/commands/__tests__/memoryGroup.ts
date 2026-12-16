@@ -1,4 +1,4 @@
-import type { Acceptance, Campaign, Claim, Deed, Exchange, LedgerEntry, Offer, Order, Publication, Review, Reward, Roll } from "../../data/data";
+import type { Acceptance, Campaign, Claim, Deed, Exchange, LedgerEntry, Offer, Order, Publication, Review, Reward, Roll, StepTick } from "../../data/data";
 import {
   EarnRecords,
   ExchangeRecords,
@@ -81,6 +81,7 @@ export function memoryGroup(rewards: readonly Reward[] = []) {
   const rolls: Roll[] = [];
   const campaigns: Campaign[] = [];
   const exchanges: Exchange[] = [];
+  const stepTicks: StepTick[] = [];
   const tables = {
     claims: memoryTable(claims),
     orders: memoryTable(orders),
@@ -92,6 +93,7 @@ export function memoryGroup(rewards: readonly Reward[] = []) {
     rolls: memoryTable(rolls),
     campaigns: memoryTable(campaigns),
     exchanges: memoryTable(exchanges),
+    stepTicks: memoryTable(stepTicks),
   } as unknown as EarnTables & SpendTables & OfferTables & KingdomTables & WalletTables;
   const priceOf = (rewardId: string) => {
     const reward = rewards.find((candidate) => candidate.id === rewardId);
@@ -109,8 +111,9 @@ export function memoryGroup(rewards: readonly Reward[] = []) {
     rolls,
     campaigns,
     exchanges,
+    stepTicks,
     records: () =>
-      new EarnRecords(claims, ledger, reviews, rolls),
+      new EarnRecords(claims, ledger, reviews, rolls, new Map(), stepTicks),
     offerRecords: () => new OfferRecords(offers, acceptances, ledger, reviews),
     spendRecords: () => new SpendRecords(orders, ledger, reviews, priceOf, new Map(), new ExchangeRecords(exchanges, ledger)),
   };

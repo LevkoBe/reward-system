@@ -1,10 +1,10 @@
 import { periodWindow, sumInPeriod } from "@levkobe/c7one-dev/progression";
-import type { Claim, Deed, LedgerEntry, Review, Roll } from "../data/data";
+import type { Claim, Deed, LedgerEntry, Review, Roll, StepTick } from "../data/data";
 import { multipliedPrice, periodOptions, type EarnMode, type Price } from "../rules/rules";
 import { isCountedWithoutReview } from "./deedOwnership";
 import { RequestLog } from "./RequestLog";
 import { Purse } from "./Purse";
-import { groupedBy, latestByAt, sum } from "./rowMath";
+import { groupedBy, latestByAt, memberDeedKey, rowsSince, sum } from "./rowMath";
 
 export type RequestState = "pending" | "questioned" | "rejected" | "approved";
 
@@ -26,13 +26,10 @@ export function rollBonusOf(claim: Claim, rollBonus: Price): Price {
   return claim.cause === "roll" ? rollBonus : { ...rollBonus, count: 0 };
 }
 
-function memberDeedKey(memberId: string, deedId: string): string {
-  return `${memberId}/${deedId}`;
-}
-
 export class EarnRecords {
   private readonly requests: RequestLog;
   private readonly claimsByMemberDeedKey: Map<string, Claim[]>;
+  private readonly stepTicksByMemberDeedKey: Map<string, StepTick[]>;
 
   constructor(
     readonly claims: readonly Claim[],
@@ -40,9 +37,11 @@ export class EarnRecords {
     reviews: readonly Review[],
     private readonly rolls: readonly Roll[],
     private readonly sponsorIdByClaimId: ReadonlyMap<string, string> = new Map(),
+    stepTicks: readonly StepTick[] = [],
   ) {
     this.requests = new RequestLog(ledger, reviews);
     this.claimsByMemberDeedKey = groupedBy(claims, (claim) => memberDeedKey(claim.memberId, claim.deedId));
+    this.stepTicksByMemberDeedKey = groupedBy(stepTicks, (tick) => memberDeedKey(tick.memberId, tick.deedId));
   }
 
   sponsorIdOf(claimId: string): string | undefined {
@@ -92,6 +91,19 @@ export class EarnRecords {
 
   netClaimed(memberId: string, deedId: string, since?: Date): number {
     return sum(this.standingClaimsOf(memberId, deedId, since).filter(isStep).map((claim) => claim.sign));
+  }
+
+  isFinishedSince(memberId: string, deedId: string, since?: Date): boolean {
+    return this.netClaimed(memberId, deedId, since) >= 1;
+  }
+
+  stepTicksSince(memberId: string, deedId: string, since?: Date): StepTick[] {
+    return rowsSince(this.stepTicksByMemberDeedKey.get(memberDeedKey(memberId, deedId)) ?? [], since);
+  }
+
+  tickedStepsSince(memberId: string, deed: Pick<Deed, "id" | "steps">, since?: Date): Set<string> {
+    if (this.isFinishedSince(memberId, deed.id, since)) return new Set(deed.steps);
+    return new Set(this.stepTicksSince(memberId, deed.id, since).map((tick) => tick.step));
   }
 
   skipClaimsOf(memberId: string, deedId: string, since?: Date): Claim[] {
@@ -160,9 +172,7 @@ export class EarnRecords {
   }
 
   private standingClaimsOf(memberId: string, deedId: string, since?: Date): Claim[] {
-    return this.claimsOf(memberId, deedId).filter(
-      (claim) => this.requestState(claim.id) !== "rejected" && (since === undefined || new Date(claim.at) >= since),
-    );
+    return rowsSince(this.claimsOf(memberId, deedId), since).filter((claim) => this.requestState(claim.id) !== "rejected");
   }
 
   private claimsOf(memberId: string, deedId: string): Claim[] {

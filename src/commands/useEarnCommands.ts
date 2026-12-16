@@ -5,6 +5,7 @@ import { useFundedDeeds } from "./useFundedDeeds";
 import { useRollBonus } from "./useRollBonus";
 import {
   claim,
+  setStepTicked,
   skip,
   unskip,
   justify,
@@ -21,10 +22,11 @@ export function useEarnCommands() {
   const ledger = useTable("ledger");
   const reviews = useTable("reviews");
   const rolls = useTable("rolls");
+  const stepTicks = useTable("stepTicks");
   const rollBonus = useRollBonus();
   const tables = useMemo(
-    () => ({ claims, ledger, reviews, rolls }),
-    [claims, ledger, reviews, rolls],
+    () => ({ claims, ledger, reviews, rolls, stepTicks }),
+    [claims, ledger, reviews, rolls, stepTicks],
   );
   const deedOf = (reviewedClaim: Claim) =>
     deeds.find((deed) => deed.id === reviewedClaim.deedId);
@@ -32,6 +34,8 @@ export function useEarnCommands() {
   return {
     claim: (memberId: string, deed: Deed, delta: StepSign, at?: string) =>
       claim(tables, records, memberId, deed, delta, at),
+    setStepTicked: (memberId: string, deed: Deed, step: string, isTicked: boolean) =>
+      setStepTicked(tables, records, memberId, deed, step, isTicked),
     skip: (memberId: string, deed: Deed) => skip(tables, memberId, deed),
     unskip: (memberId: string, deed: Deed) => unskip(tables, records, memberId, deed),
     roll: (memberId: string, candidateDeeds: readonly Deed[]) =>

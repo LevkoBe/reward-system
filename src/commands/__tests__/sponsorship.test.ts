@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Claim, Deed, LedgerEntry, Member, Order, Publication, Review, Reward, Roll, SponsorReview } from "../../data/data";
+import type { Claim, Deed, LedgerEntry, Member, Order, Publication, Review, Reward, Roll, SponsorReview, StepTick } from "../../data/data";
 import {
   balance,
   earnRecordsOf,
@@ -36,9 +36,10 @@ function sponsoredGroup() {
     sponsorReviews: memoryTable(sponsorReviews),
     publications: memoryTable(publications),
     deeds: memoryTable(deeds),
+    stepTicks: memoryTable<StepTick>([]),
   };
   const fundedDeeds = () => new Publications(publications).withApprovedFunding(deeds);
-  const earn = () => earnRecordsOf({ claims, ledger, reviews, sponsorReviews, rolls, fundedDeeds: fundedDeeds() });
+  const earn = () => earnRecordsOf({ claims, ledger, reviews, sponsorReviews, rolls, stepTicks: [], fundedDeeds: fundedDeeds() });
   const spend = () => spendRecordsOf({ orders, ledger, reviews, sponsorReviews, rewards, exchanges: [] });
   const owed = () =>
     owedSponsorPayments({ earnRecords: earn(), spendRecords: spend(), deeds: fundedDeeds(), rewards });

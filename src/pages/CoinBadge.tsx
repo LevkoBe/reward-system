@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Box, Unit } from "@levkobe/c7one-dev";
 import type { Purse } from "../derived/derived";
+import { coinColor } from "../look/look";
 import type { CoinKind, Price } from "../rules/rules";
 import { useCoins } from "./useCoins";
 
@@ -21,7 +22,7 @@ ${coinStampStrokes("rgba(0,0,0,0.6)", 0)}
 const coinFaceLayer = `url("data:image/svg+xml,${encodeURIComponent(coinFaceSvg)}") center / 100% 100% no-repeat`;
 
 export function coinBackgroundOf(coin: CoinKind): string {
-  const color = `var(--color-coin-${coin})`;
+  const color = coinColor(coin);
   const body = `radial-gradient(circle at 30% 30%, color-mix(in oklab, ${color} 45%, white), ${color} 55%, color-mix(in oklab, ${color} 70%, black))`;
   return `${coinFaceLayer}, ${body}`;
 }

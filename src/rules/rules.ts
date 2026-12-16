@@ -114,7 +114,7 @@ export type EarnMode = (typeof earnModes)[number];
 export const deedSorts = ["manual", "name", "price", "newest", "recentlyDone", "tag"] as const;
 export type DeedSort = (typeof deedSorts)[number];
 
-export const colorBys = ["category", "tag"] as const;
+export const colorBys = ["category", "tag", "price"] as const;
 export type ColorBy = (typeof colorBys)[number];
 
 export function missedDaysAllowed(streakLength: number): number {

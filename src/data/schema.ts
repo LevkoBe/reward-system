@@ -281,6 +281,15 @@ export const schema = defineSchema({
     },
     { ownedBy: "memberId", version: 2, migrate: asStepClaim },
   ),
+  stepTicks: table(
+    {
+      memberId: field.ref("members"),
+      deedId: field.ref("deeds"),
+      step: field.text(),
+      at: field.datetime(),
+    },
+    { ownedBy: "memberId" },
+  ),
   rolls: table(
     {
       memberId: field.ref("members"),

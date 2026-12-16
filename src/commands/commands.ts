@@ -6,7 +6,7 @@ export { useSpendRecords } from "./useSpendRecords";
 export { useWalletCommands } from "./useWalletCommands";
 export { requestExchange } from "./walletCommands";
 export type { WalletTables } from "./walletCommands";
-export { claim, justify, review, roll, skip, unskip } from "./earnCommands";
+export { claim, justify, review, roll, setStepTicked, skip, unskip } from "./earnCommands";
 export type { EarnTables, StepSign, Verdict } from "./earnCommands";
 export {
   addToCart,

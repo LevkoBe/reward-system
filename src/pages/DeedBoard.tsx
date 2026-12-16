@@ -13,6 +13,7 @@ import {
   isRepeatable,
   orderAtIndex,
   sortedCards,
+  standingPeriodStartOf,
   type DeedCard,
   type DeedColumn,
   type DeedPayment,
@@ -22,6 +23,7 @@ import { useItemColor } from "../look/look";
 import { duePeriods, periods, type ColorBy, type DeedSort } from "../rules/rules";
 import type { CatalogView } from "./catalogView";
 import { DeedPriceBadge } from "./DeedPriceBadge";
+import { DeedSteps } from "./DeedSteps";
 import { EstimateMark } from "./EstimateMark";
 import { ItemTextListMarks } from "./ItemTextLists";
 import { LabelledIcon } from "./LabelledIcon";
@@ -128,7 +130,7 @@ function CardBody({ face }: { face: CardFace }) {
         <PaymentChip payment={face.payment} />
         <KindMarkers deed={face.card} today={face.today} />
         <EstimateMark deed={face.card} />
-        <ItemTextListMarks item={face.card} />
+        <ItemTextListMarks item={{ examples: face.card.examples }} />
         {face.isRolled && <RolledMarker />}
         <CardStatsRow stats={face.stats} />
       </Box>
@@ -141,6 +143,7 @@ interface CardCommands {
   tick: (card: DeedCard) => void;
   cross: (card: DeedCard) => void;
   unskip: (card: DeedCard) => void;
+  setStepTicked: (card: DeedCard, step: string, isTicked: boolean) => void;
 }
 
 interface DeedCardViewProps {
@@ -210,9 +213,15 @@ function DeedCardView({ face, commands }: DeedCardViewProps) {
 }
 
 function useCardCommands(memberId: string): CardCommands {
-  const { claim } = useEarnCommands();
+  const { claim, setStepTicked } = useEarnCommands();
   const { tick, cross, unskip } = usePlanCommands(memberId);
-  return { claim: (card, sign) => claim(memberId, card, sign), tick, cross, unskip };
+  return {
+    claim: (card, sign) => claim(memberId, card, sign),
+    tick,
+    cross,
+    unskip,
+    setStepTicked: (card, step, isTicked) => setStepTicked(memberId, card, step, isTicked),
+  };
 }
 
 interface DeedBoardProps {
@@ -228,6 +237,7 @@ function orderAfterMove(cards: readonly DeedCard[], sort: DeedSort, card: DeedCa
 }
 
 export function DeedBoard({ memberId, cards, sort, colorBy, onOpen }: DeedBoardProps) {
+  const { t } = useI18n();
   const { moveCard, createDeedIn } = usePlanCommands(memberId);
   const commands = useCardCommands(memberId);
   const columns = useDeedColumns();
@@ -236,6 +246,17 @@ export function DeedBoard({ memberId, cards, sort, colorBy, onOpen }: DeedBoardP
   const publications = usePublications();
   const colorOf = useItemColor(colorBy);
   const rolledDeedId = records.liveRoll(memberId)?.deedId;
+
+  const stepsOf = (card: DeedCard) => {
+    if (!card.steps?.length) return null;
+    return (
+      <DeedSteps
+        steps={card.steps}
+        tickedSteps={records.tickedStepsSince(memberId, card, standingPeriodStartOf(card, standingContext.now))}
+        onTickedChange={(step, isTicked) => commands.setStepTicked(card, step, isTicked)}
+      />
+    );
+  };
 
   const faceOf = (card: DeedCard): CardFace => {
     const { completions, pending } = metricsOf(card);
@@ -249,6 +270,8 @@ export function DeedBoard({ memberId, cards, sort, colorBy, onOpen }: DeedBoardP
       items={cards}
       columns={columns}
       renderCard={(card) => <DeedCardView face={faceOf(card)} commands={commands} />}
+      renderCardDetails={stepsOf}
+      detailsLabel={t("earn.showSteps")}
       onMove={(card, column, index) =>
         moveCard(card, column as DeedColumn, orderAfterMove(cards, sort, card, column as DeedColumn, index))
       }

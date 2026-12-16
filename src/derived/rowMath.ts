@@ -29,3 +29,11 @@ export function sum(numbers: readonly number[]): number {
 export function rowById<Row extends { id: string }>(rows: readonly Row[]): Map<string, Row> {
   return new Map(rows.map((row) => [row.id, row]));
 }
+
+export function rowsSince<Row extends { at: string }>(rows: readonly Row[], since: Date | undefined): Row[] {
+  return since === undefined ? [...rows] : rows.filter((row) => new Date(row.at) >= since);
+}
+
+export function memberDeedKey(memberId: string, deedId: string): string {
+  return `${memberId}/${deedId}`;
+}

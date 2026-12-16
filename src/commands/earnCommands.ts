@@ -16,6 +16,7 @@ export interface EarnTables {
   ledger: Pick<WriterOf<"ledger">, "insert">;
   reviews: Pick<WriterOf<"reviews">, "insert">;
   rolls: Pick<WriterOf<"rolls">, "insert">;
+  stepTicks: Pick<WriterOf<"stepTicks">, "insert" | "remove">;
 }
 
 export type StepSign = 1 | -1;
@@ -32,6 +33,10 @@ function stepCauseOf(records: EarnRecords, memberId: string, deed: Deed, delta: 
   return delta > 0 && isRolledDeed ? "roll" : "step";
 }
 
+function untickEveryStepSince(tables: EarnTables, records: EarnRecords, memberId: string, deed: Deed, since: Date | undefined): void {
+  for (const tick of records.stepTicksSince(memberId, deed.id, since)) tables.stepTicks.remove(tick.id);
+}
+
 export function claim(
   tables: EarnTables,
   records: EarnRecords,
@@ -46,6 +51,45 @@ export function claim(
     const cause = stepCauseOf(records, memberId, deed, delta);
     tables.claims.insert({ memberId, deedId: deed.id, sign: delta, cause, at });
   }
+  const since = standingPeriodStartOf(deed, new Date(at));
+  if (records.netClaimed(memberId, deed.id, since) + delta < 1) untickEveryStepSince(tables, records, memberId, deed, since);
+}
+
+function tickStep(tables: EarnTables, records: EarnRecords, memberId: string, deed: Deed, step: string, at: string): void {
+  const since = standingPeriodStartOf(deed, new Date(at));
+  tables.stepTicks.insert({ memberId, deedId: deed.id, step, at });
+  const tickedSteps = records.tickedStepsSince(memberId, deed, since).add(step);
+  const isEveryStepTicked = (deed.steps ?? []).every((eachStep) => tickedSteps.has(eachStep));
+  if (isEveryStepTicked && !records.isFinishedSince(memberId, deed.id, since)) claim(tables, records, memberId, deed, 1, at);
+}
+
+function untickStep(tables: EarnTables, records: EarnRecords, memberId: string, deed: Deed, step: string, at: string): void {
+  const since = standingPeriodStartOf(deed, new Date(at));
+  if (!records.isFinishedSince(memberId, deed.id, since)) {
+    for (const tick of records.stepTicksSince(memberId, deed.id, since)) {
+      if (tick.step === step) tables.stepTicks.remove(tick.id);
+    }
+    return;
+  }
+  const isLastClaim = records.netClaimed(memberId, deed.id, since) === 1;
+  claim(tables, records, memberId, deed, -1, at);
+  if (!isLastClaim) return;
+  for (const otherStep of deed.steps ?? []) {
+    if (otherStep !== step) tables.stepTicks.insert({ memberId, deedId: deed.id, step: otherStep, at });
+  }
+}
+
+export function setStepTicked(
+  tables: EarnTables,
+  records: EarnRecords,
+  memberId: string,
+  deed: Deed,
+  step: string,
+  isTicked: boolean,
+  at = now(),
+): void {
+  if (isTicked) tickStep(tables, records, memberId, deed, step, at);
+  else untickStep(tables, records, memberId, deed, step, at);
 }
 
 export function roll(

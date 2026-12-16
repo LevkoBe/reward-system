@@ -9,9 +9,10 @@ export function useEarnRecords(): EarnRecords {
   const reviews = useRows("reviews");
   const sponsorReviews = useRows("sponsorReviews");
   const rolls = useRows("rolls");
+  const stepTicks = useRows("stepTicks");
   const fundedDeeds = useFundedDeeds();
   return useMemo(
-    () => earnRecordsOf({ claims, ledger, reviews, sponsorReviews, rolls, fundedDeeds }),
-    [claims, ledger, reviews, sponsorReviews, rolls, fundedDeeds],
+    () => earnRecordsOf({ claims, ledger, reviews, sponsorReviews, rolls, stepTicks, fundedDeeds }),
+    [claims, ledger, reviews, sponsorReviews, rolls, stepTicks, fundedDeeds],
   );
 }

@@ -4,7 +4,7 @@ import type { CatalogLeaf, DeedPayment, ItemStatus } from "../derived/derived";
 import type { Price } from "../rules/rules";
 import { textListRimMarkers, type ItemWithTextLists } from "./ItemTextLists";
 import { PaymentRimMarker } from "./PaymentChip";
-import { PriceRimMarker } from "./PriceRimMarker";
+import { PriceCountRimMarker, PriceRimMarker } from "./PriceRimMarker";
 import { StatusRimMarker } from "./StatusTag";
 
 export type PricedLeaf = CatalogLeaf & ItemWithTextLists & { price: Price };
@@ -21,5 +21,6 @@ export function paidLeafRimMarkers(leaf: TreeLeaf<PaidLeaf>) {
 
 export function statusLeafRimMarkers(leaf: TreeLeaf<StatusLeaf>) {
   const { status } = leaf;
-  return pricedLeafRimMarkers(leaf, status === "public" ? [] : [<StatusRimMarker key="status" status={status} />]);
+  const statusMarkers = status === "public" ? [] : [<StatusRimMarker key="status" status={status} />];
+  return pricedLeafRimMarkers(leaf, [<PriceCountRimMarker key="count" price={leaf.price} />, ...statusMarkers]);
 }

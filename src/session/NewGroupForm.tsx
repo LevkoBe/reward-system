@@ -191,6 +191,7 @@ export function NewGroupForm({
       <Surface
         elevated
         width="fill<32rem"
+        height="100%-"
         title={t("firstRun.title")}
         description={t(`firstRun.description.${place.kind}`)}
       >

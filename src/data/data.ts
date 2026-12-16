@@ -22,6 +22,7 @@ export type {
   Deed,
   Claim,
   Roll,
+  StepTick,
   Review,
   LedgerEntry,
   Reward,

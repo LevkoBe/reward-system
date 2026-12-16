@@ -1,13 +1,5 @@
 # Plans
 
-- [ ] expand "steps" (now a plain advanced multi-field shown like examples) into real subtasks:
-  - [ ] each step renders as a sub-card under its deed, folded and unfolded per card like a category branch
-  - [ ] one "Show steps" toggle above the lists shows or hides every deed's steps at once
-  - [ ] each step is ticked on its own, like a separate todo, and resets with its deed's period
-  - [ ] ticking the last open step claims the deed; claiming the deed ticks all its steps, and taking the claim back unticks them
-- [ ] add counter as a separate badge for the "Spend" items (e.g., nodes)
-- [ ] add coloring by price
-
 # When I have no other changes to make
 
 - [ ] use command in the process

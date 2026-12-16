@@ -4,7 +4,7 @@ The pages are in the top bar: **Earn, Spend, Kingdom, Profile, Group, Leaderboar
 
 ### Earn
 
-The balance strip at the top shows your **Balance**, what's **Available** to spend, and what's **Pending** approval, with the **Exchange** button. The filter bar picks categories and tags, colors deeds by category or by tag, sorts the lists, and on the Hierarchy picks kinds and the period.
+The balance strip at the top shows your **Balance**, what's **Available** to spend, and what's **Pending** approval, with the **Exchange** button. The filter bar picks categories and tags, colors deeds by category, tag or price coin, sorts the lists, and on the Hierarchy picks kinds and the period.
 
 | Tab | What it's for |
 | --- | --- |
@@ -19,7 +19,7 @@ Every deed in your lists is your own copy: nobody else sees it, and you can move
 
 | Tab | What it's for |
 | --- | --- |
-| **Catalog** | Rewards by category. Filter them by category or tag, and color them by either. **+** puts one in the cart. A locked reward shows which achievement level it needs. |
+| **Catalog** | Rewards by category. Filter them by category or tag, and color them by category, tag or price coin. **+** puts one in the cart. A locked reward shows which achievement level it needs. |
 | **Cart** | The total against what's available. **Place order** sends it. |
 | **Orders** | Placed orders waiting for approval, then approved ones waiting for delivery. You can **Withdraw** an order until it's approved. |
 | **Recent** | Delivered rewards. |
@@ -65,7 +65,7 @@ Under **Advanced**:
 | Field | Meaning |
 | --- | --- |
 | Examples | What counts as doing it. A card with examples shows a list icon; hover it, or press and hold, to read them. |
-| Steps | The parts of the deed, one per line. A card with steps shows a checklist icon that lists them. |
+| Steps | The parts of the deed, one per line. On the Plan, a card with steps unfolds into a sub-card per step, and **Show steps** unfolds them all. Tick steps one by one: ticking the last one claims the deed, claiming the deed ticks them all, and taking the claim back unticks them. Ticks reset with the deed's period. |
 | Tags | Your own labels, such as *health* or *home*. Filter, sort and color your deeds by them. Rewards have tags too. |
 | Time estimate | How long it takes, in minutes, hours or days, shown on the card |
 
