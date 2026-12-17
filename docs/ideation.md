@@ -1,5 +1,8 @@
 # Plans
 
+- [x] The initial group-creation dialog has Players field as a text field, not as a chip- field
+- [x] in the Spend tab, and possibly in other places too, you often see `[unit]-[number]` in a sequence. But it should be `[number]-[unit]`!!! It should be corrected in all places! It should be a convention. Maybe even a component called measurement or something. The component that simply shows a number followed by a unit, as in a natural language ("three cows", not "cows three") or in math ("3y", not "y3")
+
 # When I have no other changes to make
 
 - [ ] use command in the process

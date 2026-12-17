@@ -82,7 +82,7 @@ function useSetupItems(extraItems: readonly FormItem[] = []): FormEntries {
     { name: "adminName", label: t("firstRun.adminName"), validate: true },
     {
       name: "playerNames",
-      type: "textarea",
+      type: "chips",
       label: t("firstRun.playerNames"),
       description: t("firstRun.playerNamesHint"),
     },

@@ -1,29 +1,29 @@
-import type { ComponentProps } from "react";
-import { TreeNodeRimBadge } from "@levkobe/c7one-dev/graph";
+import { TreeNodeRimBadge, TreeNodeRimQuantity } from "@levkobe/c7one-dev/graph";
 import type { Price } from "../rules/rules";
 import { CoinDot } from "./CoinBadge";
 import { usePriceLabel } from "./priceLabel";
 
-type PriceBadgeProps = ComponentProps<typeof TreeNodeRimBadge> & { price: Price };
-
-function PriceBadge({ price, ...badgeProps }: PriceBadgeProps) {
+export function PriceRimMarker({ price }: { price: Price }) {
   const label = usePriceLabel(price);
   if (!label) return null;
-  return <TreeNodeRimBadge variant="neutral" title={label} aria-label={label} {...badgeProps} />;
-}
-
-export function PriceRimMarker({ price }: { price: Price }) {
   return (
-    <PriceBadge price={price} role="img">
+    <TreeNodeRimBadge variant="neutral" role="img" title={label} aria-label={label}>
       <CoinDot coin={price.coin} />
-    </PriceBadge>
+    </TreeNodeRimBadge>
   );
 }
 
 export function PriceCountRimMarker({ price }: { price: Price }) {
+  const label = usePriceLabel(price);
+  if (!label) return null;
   return (
-    <PriceBadge price={price} data-price-count="">
-      {price.count}
-    </PriceBadge>
+    <TreeNodeRimQuantity
+      variant="neutral"
+      title={label}
+      aria-label={label}
+      data-price-count=""
+      amount={price.count}
+      unit={<CoinDot coin={price.coin} diameter="10px" />}
+    />
   );
 }

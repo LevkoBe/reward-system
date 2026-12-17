@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Box, Unit } from "@levkobe/c7one-dev";
+import { Box, Quantity, Unit, type Size } from "@levkobe/c7one-dev";
 import type { Purse } from "../derived/derived";
 import { coinColor } from "../look/look";
 import type { CoinKind, Price } from "../rules/rules";
@@ -27,13 +27,19 @@ export function coinBackgroundOf(coin: CoinKind): string {
   return `${coinFaceLayer}, ${body}`;
 }
 
-export function ColorDot({ background, children }: { background: string; children?: ReactNode }) {
+interface ColorDotProps {
+  background: string;
+  diameter?: Size;
+  children?: ReactNode;
+}
+
+export function ColorDot({ background, diameter = "16px", children }: ColorDotProps) {
   return (
     <Unit
       as="span"
       aria-hidden="true"
-      width="16px"
-      height="16px"
+      width={diameter}
+      height={diameter}
       style={{ background }}
       className="inline-grid shrink-0 place-items-center rounded-full text-[10px] font-bold text-fg ring-1 ring-black/20"
     >
@@ -42,24 +48,14 @@ export function ColorDot({ background, children }: { background: string; childre
   );
 }
 
-export function CoinDot({ coin }: { coin: CoinKind }) {
-  return <ColorDot background={coinBackgroundOf(coin)} />;
+export function CoinDot({ coin, diameter }: { coin: CoinKind; diameter?: Size }) {
+  return <ColorDot background={coinBackgroundOf(coin)} diameter={diameter} />;
 }
 
 export function CoinBadge({ price, title }: { price: Price; title?: string }) {
   const coins = useCoins();
   if (price.count === 0) return coins.price(price);
-  return (
-    <Box
-      as="span"
-      flow="row"
-      title={title ?? coins.price(price)}
-      className="inline-flex c7-align gap-1 tabular-nums"
-    >
-      {price.count}
-      <CoinDot coin={price.coin} />
-    </Box>
-  );
+  return <Quantity title={title ?? coins.price(price)} amount={price.count} unit={<CoinDot coin={price.coin} />} />;
 }
 
 export function PurseBadges({ purse }: { purse: Purse }) {

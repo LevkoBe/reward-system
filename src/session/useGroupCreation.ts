@@ -9,15 +9,8 @@ export interface GroupSetup {
   seedLanguage: SeedLocale;
   adminName: string;
   adminPin?: string;
-  playerNames: string;
+  playerNames: readonly string[];
   packIds: readonly string[];
-}
-
-function namesFromLines(text: string): string[] {
-  return text
-    .split("\n")
-    .map((line) => line.trim())
-    .filter(Boolean);
 }
 
 export function useGroupCreation() {
@@ -47,8 +40,7 @@ export function useGroupCreation() {
       adminPin: setup.adminPin || undefined,
     });
     const admin = addMember(setup.adminName, "admin", adminEmail);
-    for (const playerName of namesFromLines(setup.playerNames ?? ""))
-      addMember(playerName, "player");
+    for (const playerName of setup.playerNames) addMember(playerName, "player");
     loadSeed(setup.seedLanguage, { categories, achievements, deeds, rewards }, setup.packIds);
     addGroup({ ...place, name: setup.groupName, currentMemberId: admin.id });
   };

@@ -15,7 +15,7 @@ On first launch the app shows **Create a group**. Pick **Where the group lives**
 | Catalog language | The language of the starting deeds, rewards and achievements (English or Ukrainian). You can edit them all later. |
 | Admin name | Your name in the group |
 | Admin PIN | Asked when someone switches to the admin profile on a shared device. Leave it empty for no PIN. |
-| Players | One name per line |
+| Players | Press Enter or comma after each name |
 | Starter deeds, Starter rewards | The ready-made packs to start with. Untick the ones you don't want. |
 
 **Create group** fills the catalog with the picked packs, the categories they use, and the achievements.

@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { Badge, Icon, type Tone } from "@levkobe/c7one-dev";
+import { Badge, Icon, Quantity, type Tone } from "@levkobe/c7one-dev";
 
 interface IconBadgeProps {
   icon: LucideIcon;
@@ -18,8 +18,7 @@ export function IconBadge({ icon, label, variant, count }: IconBadgeProps) {
   }
   return (
     <Badge variant={variant} title={label} aria-label={label}>
-      <Icon icon={icon} className="size-3" />
-      {count}
+      <Quantity amount={count} unit={<Icon icon={icon} className="size-3" />} />
     </Badge>
   );
 }
