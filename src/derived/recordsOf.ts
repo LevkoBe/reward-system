@@ -1,4 +1,4 @@
-import type { Claim, Deed, Exchange, LedgerEntry, Order, Review, Reward, Roll, SponsorReview, StepTick } from "../data/data";
+import type { Claim, Deed, Exchange, LedgerEntry, Order, Review, Reward, Roll, SponsorReview, StepTick, Submission } from "../data/data";
 import { noCoins } from "../rules/rules";
 import { EarnRecords } from "./EarnRecords";
 import { ExchangeRecords } from "./ExchangeRecords";
@@ -16,6 +16,7 @@ export interface EarnRows {
   sponsorReviews: readonly SponsorReview[];
   rolls: readonly Roll[];
   stepTicks: readonly StepTick[];
+  submissions: readonly Submission[];
   fundedDeeds: readonly Deed[];
 }
 
@@ -28,11 +29,11 @@ export interface SpendRows {
   exchanges: readonly Exchange[];
 }
 
-export function earnRecordsOf({ claims, ledger, reviews, sponsorReviews, rolls, stepTicks, fundedDeeds }: EarnRows): EarnRecords {
+export function earnRecordsOf({ claims, ledger, reviews, sponsorReviews, rolls, stepTicks, submissions, fundedDeeds }: EarnRows): EarnRecords {
   const deedById = rowById(fundedDeeds);
   const sponsorIdByClaimId = sponsorIdByRequest(claims, (claim) => deedById.get(claim.deedId), deedSponsorIdOf);
   const trustedReviews = withTrustedSponsorReviews(reviews, sponsorReviews, sponsorIdByClaimId);
-  return new EarnRecords(claims, ledger, trustedReviews, rolls, sponsorIdByClaimId, stepTicks);
+  return new EarnRecords(claims, ledger, trustedReviews, rolls, sponsorIdByClaimId, stepTicks, submissions);
 }
 
 export function spendRecordsOf({ orders, ledger, reviews, sponsorReviews, rewards, exchanges }: SpendRows): SpendRecords {

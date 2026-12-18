@@ -1,6 +1,6 @@
 import { createElement, useEffect, useState } from "react";
 import { AppShell, Pages, Unit, useHashRoute } from "@levkobe/c7one-dev";
-import { useIdeaConversion, useSettle } from "./commands/commands";
+import { useAutoSubmit, useIdeaConversion, useSettle } from "./commands/commands";
 import { useHasLoadedOnce, type Member } from "./data/data";
 import { useI18n } from "./i18n/i18n";
 import type { Role } from "./rules/rules";
@@ -79,7 +79,9 @@ function GroupApp() {
   const { t } = useI18n();
   const isAdminDevice = useIsAdminDevice();
   useSettle(isAdminDevice);
-  useIdeaConversion(useCurrentMember()?.id);
+  const currentMemberId = useCurrentMember()?.id;
+  useIdeaConversion(currentMemberId);
+  useAutoSubmit(currentMemberId);
   useGroupNameFromSettings();
 
   return (

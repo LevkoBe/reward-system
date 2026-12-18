@@ -1,7 +1,35 @@
 # Plans
 
-- [x] The initial group-creation dialog has Players field as a text field, not as a chip- field
-- [x] in the Spend tab, and possibly in other places too, you often see `[unit]-[number]` in a sequence. But it should be `[number]-[unit]`!!! It should be corrected in all places! It should be a convention. Maybe even a component called measurement or something. The component that simply shows a number followed by a unit, as in a natural language ("three cows", not "cows three") or in math ("3y", not "y3")
+- [ ] add "Mine" and "Others'" sections in the "Sponsored" subtab for convenience (currently only shows "mine" if I understand correctly)
+- [ ] "Next" icon (e.g., in "Achievements") resembles toggle, gets confused
+- [ ] admin's approval letters get duplicated price counters
+- [x] an add [+] button for creating sub-tasks ("steps")
+- [x] right-click on task in the "Plan" subtab should open quick actions, including "skip"
+  - [x] otherwise, actions "+" and "-" would be strictly positive or negative, but skip is neutral
+  - [x] AND when the next day begins (essentially, ANY next day the player returns to the game), all non-completed actions are considered NEGATIVE
+  - [x] BUT it only counts as long as the player has any coins. Reduction uses automatic FAIR exchange if any is needed
+- [x] currently seems COMPLETELY unusable on phones due to all buttons and selectors
+  - [x] header buttons are stacked on top of each other
+    - [x] minimize (e.g., put them in icon-minimalistic dropdown with a menu icon)
+    - [ ] and/or: move some buttons to settings
+  - [x] similarly, minimize all tab headers
+  - [x] in particular, for tabs:
+    - [x] "Earn"
+      - [x] filter, sort, and color options take the entire free space -> reduce to 3 minimal drop-downs
+      - [x] header has much text -> reduce to icons only, with a click showing tooltip
+    - [x] "Spend": same
+    - [x] "Kingdom"
+      - [x] because of the moving clock and tight spacing, the layout shifts every time the size of text changes on the clock
+      - [x] minimize all headers/actions
+      - [x] Kingdom map is very small, even though there is empty space around it
+- [x] UI/UX issues
+  - [x] "Achievements" section in "Profile"
+    - [x] it's non-centered, left-aligned, looks bad
+    - [x] clicking on an icon opens very badly layed out stack of text -> use a nice table or otherwise tidy up the room
+  - [x] similarly, on the "Group" page, maybe in other places too, uncentered player cards, left-aligned
+- [x] make the log more CLI-like, and add regex filtering checkbox, otherwise use free-type filtering
+  - [ ] alt.: keep as-is for all except admin
+  - [x] alt.: keep as-is but add an "Advanced" button that would allow to enter this pro CLI-like mode
 
 # When I have no other changes to make
 

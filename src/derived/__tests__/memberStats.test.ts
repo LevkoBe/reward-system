@@ -20,15 +20,16 @@ function entry(type: LedgerEntry["type"], amount: number, at: Date, requestId?: 
 const claims = [claimOn("first", firstDay), claimOn("third", thirdDay)];
 const ledger = [entry("earn", 3, firstDay, "first"), entry("earn", 5, thirdDay, "third"), entry("transfer", 40, thirdDay)];
 const window = { start: new Date(2026, 2, 1), end: new Date(2026, 3, 1) };
-const stats = new MemberStats("ann", ledger, claims, { categories: [chores, kitchen], deeds: [dishes] }, thirdDay);
+const completedAtOf = (completed: readonly Claim[]) => new Map(completed.map((claim) => [claim.id, claim.at]));
+const stats = new MemberStats("ann", ledger, claims, { categories: [chores, kitchen], deeds: [dishes] }, thirdDay, completedAtOf(claims));
 
 describe("member stats", () => {
   it("count every day from the first earning to today, with zero on quiet days and no transfers", () => {
     expect(stats.dailyEarnings(window).map((day) => day.earned)).toEqual([3, 0, 5]);
   });
 
-  it("add earnings up under the top-level category", () => {
-    expect(stats.earnedByTopCategory(window)).toEqual([{ category: "Chores", earned: 8 }]);
+  it("add the price of each approved completion up under the top-level category", () => {
+    expect(stats.earnedByTopCategory(window)).toEqual([{ category: "Chores", earned: 18 }]);
   });
 });
 
@@ -42,6 +43,7 @@ describe("member stats dated by completion", () => {
     completedClaims,
     { categories: [chores, kitchen], deeds: [dishes] },
     sunday,
+    completedAtOf(completedClaims),
   );
   const completionWeek = { start: new Date(2026, 2, 2), end: new Date(2026, 2, 5) };
 
@@ -49,8 +51,8 @@ describe("member stats dated by completion", () => {
     expect(approvedLater.dailyEarnings(completionWeek).map((day) => day.earned)).toEqual([3, 0, 5]);
   });
 
-  it("add earnings under their category in the window of their completion", () => {
-    expect(approvedLater.earnedByTopCategory(completionWeek)).toEqual([{ category: "Chores", earned: 8 }]);
+  it("add completions under their category in the window of their completion", () => {
+    expect(approvedLater.earnedByTopCategory(completionWeek)).toEqual([{ category: "Chores", earned: 18 }]);
   });
 
   it("show each completion on its own day in the completed-per-day heatmap", () => {

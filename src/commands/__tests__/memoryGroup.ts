@@ -1,4 +1,4 @@
-import type { Acceptance, Campaign, Claim, Deed, Exchange, LedgerEntry, Offer, Order, Publication, Review, Reward, Roll, StepTick } from "../../data/data";
+import type { Acceptance, Campaign, Claim, Deed, Exchange, LedgerEntry, Offer, Order, Publication, Review, Reward, Roll, StepTick, Submission } from "../../data/data";
 import {
   EarnRecords,
   ExchangeRecords,
@@ -6,7 +6,8 @@ import {
   rewardPriceOf,
   SpendRecords,
 } from "../../derived/derived";
-import type { EarnTables, KingdomTables, OfferTables, SpendTables, WalletTables } from "../commands";
+import type { Price } from "../../rules/rules";
+import { reviewSubmission, submit, type EarnTables, type KingdomTables, type OfferTables, type SpendTables, type Verdict, type WalletTables } from "../commands";
 
 let nextId = 0;
 let clock = Date.parse("2026-01-01T00:00:00Z");
@@ -82,6 +83,7 @@ export function memoryGroup(rewards: readonly Reward[] = []) {
   const campaigns: Campaign[] = [];
   const exchanges: Exchange[] = [];
   const stepTicks: StepTick[] = [];
+  const submissions: Submission[] = [];
   const tables = {
     claims: memoryTable(claims),
     orders: memoryTable(orders),
@@ -94,10 +96,18 @@ export function memoryGroup(rewards: readonly Reward[] = []) {
     campaigns: memoryTable(campaigns),
     exchanges: memoryTable(exchanges),
     stepTicks: memoryTable(stepTicks),
+    submissions: memoryTable(submissions),
   } as unknown as EarnTables & SpendTables & OfferTables & KingdomTables & WalletTables;
   const priceOf = (rewardId: string) => {
     const reward = rewards.find((candidate) => candidate.id === rewardId);
     return reward ? rewardPriceOf(reward) : { count: 0, coin: "bronze" as const };
+  };
+  const records = () => new EarnRecords(claims, ledger, reviews, rolls, new Map(), stepTicks, submissions);
+  const reviewBatch = (memberId: string, deeds: readonly Deed[], verdict: Verdict, details: { at?: string; rollBonus?: Price } = {}) => {
+    const at = details.at ?? nextTime();
+    const rollBonus = details.rollBonus;
+    submit(tables, records(), memberId, [], at);
+    reviewSubmission(tables, records(), submissions[submissions.length - 1], deeds, verdict, { at, rollBonus });
   };
   return {
     tables,
@@ -112,8 +122,9 @@ export function memoryGroup(rewards: readonly Reward[] = []) {
     campaigns,
     exchanges,
     stepTicks,
-    records: () =>
-      new EarnRecords(claims, ledger, reviews, rolls, new Map(), stepTicks),
+    submissions,
+    records,
+    reviewBatch,
     offerRecords: () => new OfferRecords(offers, acceptances, ledger, reviews),
     spendRecords: () => new SpendRecords(orders, ledger, reviews, priceOf, new Map(), new ExchangeRecords(exchanges, ledger)),
   };

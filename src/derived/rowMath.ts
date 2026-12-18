@@ -30,6 +30,14 @@ export function rowById<Row extends { id: string }>(rows: readonly Row[]): Map<s
   return new Map(rows.map((row) => [row.id, row]));
 }
 
+export function byAt<Row extends { at: string }>(first: Row, second: Row): number {
+  return first.at.localeCompare(second.at);
+}
+
+export function rowsAfter<Row extends { at: string }>(rows: readonly Row[], after: string | undefined): Row[] {
+  return after === undefined ? [...rows] : rows.filter((row) => row.at > after);
+}
+
 export function rowsSince<Row extends { at: string }>(rows: readonly Row[], since: Date | undefined): Row[] {
   return since === undefined ? [...rows] : rows.filter((row) => new Date(row.at) >= since);
 }

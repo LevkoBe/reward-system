@@ -1,10 +1,11 @@
 import { useState, type ComponentProps } from "react";
-import { Body, Box, MultiSelect, Select, SlideTabs } from "@levkobe/c7one-dev";
+import { ArrowUpDown, CalendarRange, HandCoins, ListTodo, Network, Store } from "lucide-react";
+import { Body, Box, Select, SlideTabs } from "@levkobe/c7one-dev";
 import { DragArea } from "@levkobe/c7one-dev/dnd";
 import type { Deed } from "../data/data";
 import { isMentor, isPublic } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
-import { deedKinds, deedSorts, earnModes, type DeedKind, type DeedSort, type EarnMode } from "../rules/rules";
+import { deedSorts, earnModes, type DeedSort, type EarnMode } from "../rules/rules";
 import { useCurrentMember } from "../session/session";
 import { BalanceStrip } from "./BalanceStrip";
 import { defaultCatalogView, type CatalogView } from "./catalogView";
@@ -33,11 +34,10 @@ function DeedBoardTab(boardProps: ComponentProps<typeof DeedBoard>) {
 interface EarnFilterValues {
   mode: EarnMode;
   sort: DeedSort;
-  kinds: readonly DeedKind[];
   view: CatalogView;
 }
 
-const defaultEarnFilterValues: EarnFilterValues = { mode: "all", sort: "manual", kinds: [], view: defaultCatalogView };
+const defaultEarnFilterValues: EarnFilterValues = { mode: "all", sort: "manual", view: defaultCatalogView };
 
 interface EarnFiltersProps {
   memberId: string;
@@ -46,47 +46,31 @@ interface EarnFiltersProps {
   onValuesChange: (values: EarnFilterValues) => void;
 }
 
-function ModeSelect({ mode, onModeChange, disabled }: { mode: EarnMode; onModeChange: (mode: EarnMode) => void; disabled: boolean }) {
+function ModeSelect({ mode, onModeChange }: { mode: EarnMode; onModeChange: (mode: EarnMode) => void }) {
   const { t } = useI18n();
   const modeItems = earnModes.map((value) => ({ value, label: t(`earn.mode.${value}`) }));
   return (
     <Select
       aria-label={t("earn.mode")}
+      icon={CalendarRange}
       items={modeItems}
       value={mode}
       onSelect={(value) => onModeChange(value as EarnMode)}
-      disabled={disabled}
       width="40-"
     />
   );
 }
 
-function SortSelect({ sort, onSortChange, disabled }: { sort: DeedSort; onSortChange: (sort: DeedSort) => void; disabled: boolean }) {
+function SortSelect({ sort, onSortChange }: { sort: DeedSort; onSortChange: (sort: DeedSort) => void }) {
   const { t } = useI18n();
   const sortItems = deedSorts.map((value) => ({ value, label: t(`earn.sort.${value}`) }));
   return (
     <Select
       aria-label={t("earn.sort")}
+      icon={ArrowUpDown}
       items={sortItems}
       value={sort}
       onSelect={(value) => onSortChange(value as DeedSort)}
-      disabled={disabled}
-      width="40-"
-    />
-  );
-}
-
-function KindMultiSelect({ kinds, onKindsChange, disabled }: { kinds: readonly DeedKind[]; onKindsChange: (kinds: DeedKind[]) => void; disabled: boolean }) {
-  const { t } = useI18n();
-  const kindItems = deedKinds.map((value) => ({ value, label: t(`choice.kind.${value}`) }));
-  return (
-    <MultiSelect
-      aria-label={t("filter.kind")}
-      emptyLabel={t("filter.allKinds")}
-      items={kindItems}
-      values={kinds}
-      onValuesChange={(values) => onKindsChange(values as DeedKind[])}
-      disabled={disabled}
       width="40-"
     />
   );
@@ -96,10 +80,18 @@ function EarnFilters({ memberId, isHierarchyShown, values, onValuesChange }: Ear
   const changeValue = <Key extends keyof EarnFilterValues>(key: Key) => (value: EarnFilterValues[Key]) => onValuesChange({ ...values, [key]: value });
   return (
     <>
-      <ModeSelect mode={values.mode} onModeChange={changeValue("mode")} disabled={!isHierarchyShown} />
-      <SortSelect sort={values.sort} onSortChange={changeValue("sort")} disabled={isHierarchyShown} />
-      <KindMultiSelect kinds={values.kinds} onKindsChange={changeValue("kinds")} disabled={!isHierarchyShown} />
-      <CatalogViewFilters side="earn" memberId={memberId} view={values.view} onViewChange={changeValue("view")} />
+      {isHierarchyShown ? (
+        <ModeSelect mode={values.mode} onModeChange={changeValue("mode")} />
+      ) : (
+        <SortSelect sort={values.sort} onSortChange={changeValue("sort")} />
+      )}
+      <CatalogViewFilters
+        side="earn"
+        memberId={memberId}
+        view={values.view}
+        onViewChange={changeValue("view")}
+        isKindShown={isHierarchyShown}
+      />
     </>
   );
 }
@@ -107,7 +99,7 @@ function EarnFilters({ memberId, isHierarchyShown, values, onValuesChange }: Ear
 function MemberEarnPage({ memberId }: { memberId: string }) {
   const { t } = useI18n();
   const [filterValues, setFilterValues] = useState(defaultEarnFilterValues);
-  const { mode, sort, kinds, view } = filterValues;
+  const { mode, sort, view } = filterValues;
   const [tab, setTab] = useState("plan");
   const [openStoreDeed, setOpenStoreDeed] = useState<Deed>();
   const { editItem: openDeed, editCategory, createButtons, editorDialogs } = useCatalogEditing("earn");
@@ -136,18 +128,20 @@ function MemberEarnPage({ memberId }: { memberId: string }) {
           items={[
             {
               value: "plan",
+              icon: ListTodo,
               label: t("earn.plan"),
               content: <DeedBoardTab memberId={memberId} cards={deedCards} sort={sort} colorBy={view.colorBy} onOpen={openDeed} />,
             },
             {
               value: hierarchyTab,
+              icon: Network,
               label: t("earn.hierarchy"),
               content: (
                 <DeedTree
                   memberId={memberId}
                   mode={mode}
                   view={view}
-                  kinds={kinds}
+                  kinds={view.kinds}
                   layout="vertical"
                   onOpen={openDeed}
                   onCategoryEdit={editCategory}
@@ -156,11 +150,13 @@ function MemberEarnPage({ memberId }: { memberId: string }) {
             },
             {
               value: "store",
+              icon: Store,
               label: t("earn.store"),
               content: <StoreTree memberId={memberId} view={view} onOpen={setOpenStoreDeed} onCategoryEdit={editCategory} />,
             },
             {
               value: "sponsored",
+              icon: HandCoins,
               label: t("earn.sponsored"),
               content: <SponsoredTab memberId={memberId} onOpen={openDeed} />,
             },

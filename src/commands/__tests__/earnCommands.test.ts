@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { balance } from "../../derived/derived";
-import { claim, justify, review, roll, skip, unskip } from "../commands";
+import { balance, bankPriceLookupOf, deedsAtStake } from "../../derived/derived";
+import { claim, roll, skip, submit, submitLastActiveDay, unskip } from "../commands";
 import { deedRow, memoryGroup, nextTime } from "./memoryGroup";
 
 const ann = "ann";
@@ -45,53 +45,127 @@ describe("claim — a step cancels the opposite pending unit before adding one",
     expect(pendingOf(group, deed, ann)).toBe(-1);
   });
 
-  it("−1 with nothing pending records a negative unit, and approving it lowers the balance", () => {
+  it("−1 with nothing pending records a negative unit that never takes coins from the balance", () => {
     const group = memoryGroup();
     const deed = deedRow({ coin: "gold" });
     claim(group.tables, group.records(), ann, deed, 1, nextTime());
-    review(group.tables, group.claims[0], deed, "approved", { at: nextTime() });
+    group.reviewBatch(ann, [deed], "approved");
     claim(group.tables, group.records(), ann, deed, -1, nextTime());
     expect(group.claims[1].sign).toBe(-1);
-    review(group.tables, group.claims[1], deed, "approved", { at: nextTime() });
-    expect(balance(ann, group.ledger).isEmpty()).toBe(true);
-    expect(group.records().deedMetrics(deed, ann)).toMatchObject({ done: 0, pending: 0, completions: 0 });
+    group.reviewBatch(ann, [deed], "approved");
+    expect(balance(ann, group.ledger).prices()).toEqual([{ count: 1, coin: "gold" }]);
+    expect(group.records().deedMetrics(deed, ann)).toMatchObject({ pending: 0, completions: 0 });
   });
 });
 
-describe("review", () => {
-  it("a questioned unit still counts as pending, and approving it moves it to the ledger", () => {
+describe("a submitted batch", () => {
+  it("pays its net once when approved, and its claims stop being pending", () => {
     const group = memoryGroup();
     const deed = deedRow({ coin: "gold" });
     claim(group.tables, group.records(), ann, deed, 1, nextTime());
-    const [unit] = group.claims;
-    review(group.tables, unit, deed, "questioned", { note: "Really?", at: nextTime() });
-    expect(group.records().requestState(unit.id)).toBe("questioned");
-    expect(pendingOf(group, deed)).toBe(1);
-
-    justify(group.tables, unit, "I did it twice");
-    review(group.tables, group.claims[0], deed, "approved", { at: nextTime() });
-    expect(group.records().requestState(unit.id)).toBe("approved");
+    claim(group.tables, group.records(), ann, deed, 1, nextTime());
+    group.reviewBatch(ann, [deed], "approved");
+    expect(group.ledger).toMatchObject([{ memberId: ann, type: "earn", amount: 2, coin: "gold", requestId: group.submissions[0].id }]);
+    expect(group.records().claimState(group.claims[0])).toBe("approved");
     expect(pendingOf(group, deed)).toBe(0);
-    expect(group.ledger).toMatchObject([{ memberId: ann, type: "earn", amount: 1, coin: "gold", requestId: unit.id }]);
-    expect(group.claims[0].note).toBe("I did it twice");
   });
 
-  it("a rejected unit leaves pending and never reaches the ledger", () => {
+  it("never reaches the ledger when rejected, and leaves nothing pending", () => {
     const group = memoryGroup();
     const deed = deedRow();
     claim(group.tables, group.records(), ann, deed, 1, nextTime());
-    review(group.tables, group.claims[0], deed, "rejected", { at: nextTime() });
+    group.reviewBatch(ann, [deed], "rejected");
     expect(pendingOf(group, deed)).toBe(0);
     expect(group.ledger).toHaveLength(0);
   });
 
-  it("a −1 step doesn't cancel a questioned unit", () => {
+  it("keeps its claims when a −1 comes after it", () => {
     const group = memoryGroup();
     const deed = deedRow();
     claim(group.tables, group.records(), ann, deed, 1, nextTime());
-    review(group.tables, group.claims[0], deed, "questioned", { at: nextTime() });
+    submit(group.tables, group.records(), ann, [], nextTime());
     claim(group.tables, group.records(), ann, deed, -1, nextTime());
     expect(group.claims.map((unit) => unit.sign)).toEqual([1, -1]);
+  });
+
+  it("pays the fair net of its coins, breaking a coin to cover a debt", () => {
+    const group = memoryGroup();
+    const silverDeed = deedRow({ coin: "silver" });
+    const bronzeDeed = deedRow({ coin: "bronze" });
+    for (let step = 0; step < 2; step++) claim(group.tables, group.records(), ann, silverDeed, 1, nextTime());
+    for (let step = 0; step < 3; step++) claim(group.tables, group.records(), ann, bronzeDeed, -1, nextTime());
+    group.reviewBatch(ann, [silverDeed, bronzeDeed], "approved");
+    expect(balance(ann, group.ledger).prices()).toEqual([{ count: 1, coin: "silver" }]);
+  });
+
+  it("pays nothing when its debts outweigh its gains, and the next batch starts clean", () => {
+    const group = memoryGroup();
+    const deed = deedRow({ coin: "silver" });
+    claim(group.tables, group.records(), ann, deed, -1, nextTime());
+    group.reviewBatch(ann, [deed], "approved");
+    claim(group.tables, group.records(), ann, deed, 1, nextTime());
+    group.reviewBatch(ann, [deed], "approved");
+    expect(balance(ann, group.ledger).prices()).toEqual([{ count: 1, coin: "silver" }]);
+  });
+});
+
+describe("submitting a day", () => {
+  const morning = new Date(2026, 11, 8, 9);
+  const evening = new Date(2026, 11, 8, 20);
+  const nextMorning = new Date(2026, 11, 9, 9);
+
+  function dayGroup() {
+    const group = memoryGroup();
+    const daily = deedRow({ coin: "bronze", repeat: "day", ownerId: ann });
+    const weekly = deedRow({ coin: "silver", repeat: "week", ownerId: ann });
+    const atStake = (now: Date) => deedsAtStake([daily, weekly], { memberId: ann, records: group.records(), now });
+    return { group, daily, weekly, atStake };
+  }
+
+  it("charges a miss for each deed due today and left open", () => {
+    const { group, daily, atStake } = dayGroup();
+    expect(atStake(morning)).toEqual([daily]);
+    submit(group.tables, group.records(), ann, atStake(morning), morning.toISOString());
+    expect(group.claims.map((row) => [row.cause, row.sign])).toEqual([["miss", -1]]);
+    expect(group.submissions).toHaveLength(1);
+    expect(group.records().pendingPurse(ann, bankPriceLookupOf([daily])).isEmpty()).toBe(true);
+  });
+
+  it("starts a new batch after a mid-day submit, without charging today's stake again", () => {
+    const { group, daily, atStake } = dayGroup();
+    submit(group.tables, group.records(), ann, atStake(morning), morning.toISOString());
+    expect(atStake(evening)).toEqual([]);
+    claim(group.tables, group.records(), ann, daily, 1, evening.toISOString());
+    expect(group.records().unsubmittedClaims(ann).map((row) => row.cause)).toEqual(["step"]);
+    expect(group.records().paidClaimsOf(group.submissions[0]).map((row) => row.cause)).toEqual(["miss"]);
+  });
+
+  it("does not charge a deed that was done or skipped", () => {
+    const { group, daily, atStake } = dayGroup();
+    claim(group.tables, group.records(), ann, daily, 1, morning.toISOString());
+    expect(atStake(evening)).toEqual([]);
+    const skipGroup = dayGroup();
+    skip(skipGroup.group.tables, ann, skipGroup.daily, morning.toISOString());
+    expect(skipGroup.atStake(evening)).toEqual([]);
+  });
+
+  it("submits the last active day on a later day, with that day's misses, and only once", () => {
+    const { group, daily, weekly } = dayGroup();
+    claim(group.tables, group.records(), ann, weekly, 1, morning.toISOString());
+    submitLastActiveDay(group.tables, group.records(), ann, [daily, weekly], nextMorning);
+    expect(group.claims.map((row) => row.cause)).toEqual(["step", "miss"]);
+    expect(new Date(group.submissions[0].at).getDate()).toBe(morning.getDate());
+    submitLastActiveDay(group.tables, group.records(), ann, [daily, weekly], nextMorning);
+    expect(group.submissions).toHaveLength(1);
+  });
+
+  it("waits while the last activity is today, and does nothing for a member who did nothing", () => {
+    const { group, daily } = dayGroup();
+    submitLastActiveDay(group.tables, group.records(), ann, [daily], nextMorning);
+    expect(group.submissions).toHaveLength(0);
+    claim(group.tables, group.records(), ann, daily, 1, morning.toISOString());
+    submitLastActiveDay(group.tables, group.records(), ann, [daily], evening);
+    expect(group.submissions).toHaveLength(0);
   });
 });
 
@@ -100,9 +174,8 @@ describe("claims on a Deed nobody pays for", () => {
     const group = memoryGroup();
     const ownDeed = deedRow({ coin: "gold", ownerId: ann, origin: "written", payer: "nobody" });
     claim(group.tables, group.records(), ann, ownDeed, 1, nextTime());
-    review(group.tables, group.claims[0], ownDeed, "approved", { at: nextTime() });
-    expect(group.ledger).toEqual([]);
-    expect(group.records().requestState(group.claims[0].id)).toBe("pending");
+    group.reviewBatch(ann, [ownDeed], "approved");
+    expect(balance(ann, group.ledger).isEmpty()).toBe(true);
   });
 
   it("go to the member's own Deed, which the mentor pays at its coin once the bank funds it", () => {
@@ -110,20 +183,20 @@ describe("claims on a Deed nobody pays for", () => {
     const copy = deedRow({ coin: "gold", ownerId: ann, origin: "store", payer: "bank" });
     claim(group.tables, group.records(), ann, copy, 1, nextTime());
     expect(group.claims[0].deedId).toBe(copy.id);
-    review(group.tables, group.claims[0], copy, "approved", { at: nextTime() });
+    group.reviewBatch(ann, [copy], "approved");
     expect(balance(ann, group.ledger).prices()).toEqual([{ count: 1, coin: "gold" }]);
     expect(group.records().deedMetrics(copy, ann).done).toBe(1);
   });
 });
 
 describe("a skip", () => {
-  it("stays when the Deed is claimed after it, and both count as pending", () => {
+  it("stays when the Deed is claimed after it, and leaves the claim pending in full", () => {
     const group = memoryGroup();
     const deed = deedRow({ coin: "bronze", repeat: "day" });
     skip(group.tables, ann, deed, nextTime());
     claim(group.tables, group.records(), ann, deed, 1, nextTime());
     expect(group.claims.map((row) => [row.cause, row.sign])).toEqual([["skip", -1], ["step", 1]]);
-    expect(pendingOf(group, deed)).toBe(0);
+    expect(pendingOf(group, deed)).toBe(1);
   });
 
   it("is never cancelled by a −1 step's opposite +1", () => {
@@ -135,14 +208,14 @@ describe("a skip", () => {
     expect(group.claims.map((row) => row.cause)).toEqual(["skip"]);
   });
 
-  it("adds no completion once approved, but takes back the Deed's coin", () => {
+  it("is neutral: it adds no completion and takes no coin once its batch is approved", () => {
     const group = memoryGroup();
     const deed = deedRow({ coin: "silver", repeat: "day" });
     claim(group.tables, group.records(), ann, deed, 1, nextTime());
     skip(group.tables, ann, deed, nextTime());
-    for (const unit of [...group.claims]) review(group.tables, unit, deed, "approved", { at: nextTime() });
+    group.reviewBatch(ann, [deed], "approved");
     expect(group.records().deedMetrics(deed, ann).completions).toBe(1);
-    expect(balance(ann, group.ledger).isEmpty()).toBe(true);
+    expect(balance(ann, group.ledger).prices()).toEqual([{ count: 1, coin: "silver" }]);
   });
 });
 
@@ -150,8 +223,8 @@ describe("roll — a random deed earns a bonus when it is done before the next r
   const firstDeed = () => 0;
   const rollBonus = { count: 2, coin: "copper" } as const;
 
-  function approve(group: ReturnType<typeof memoryGroup>, deed: ReturnType<typeof deedRow>, claimIndex: number) {
-    review(group.tables, group.claims[claimIndex], deed, "approved", { at: nextTime(), rollBonus });
+  function approve(group: ReturnType<typeof memoryGroup>, deed: ReturnType<typeof deedRow>) {
+    group.reviewBatch(ann, [deed], "approved", { rollBonus });
   }
 
   it("marks a step on the rolled deed as a roll, and approving it pays the bonus on top", () => {
@@ -160,7 +233,7 @@ describe("roll — a random deed earns a bonus when it is done before the next r
     roll(group.tables, group.records(), ann, [deed], firstDeed, nextTime());
     claim(group.tables, group.records(), ann, deed, 1, nextTime());
     expect(group.claims[0].cause).toBe("roll");
-    approve(group, deed, 0);
+    approve(group, deed);
     expect(balance(ann, group.ledger).prices()).toEqual([
       { count: 1, coin: "silver" },
       { count: 2, coin: "copper" },
@@ -185,7 +258,7 @@ describe("roll — a random deed earns a bonus when it is done before the next r
     expect(group.rolls.map((row) => row.deedId)).toEqual([skippedDeed.id, otherDeed.id]);
     claim(group.tables, group.records(), ann, skippedDeed, 1, nextTime());
     expect(group.claims[0].cause).toBe("step");
-    approve(group, skippedDeed, 0);
+    approve(group, skippedDeed);
     expect(balance(ann, group.ledger).prices()).toEqual([{ count: 1, coin: "silver" }]);
   });
 
@@ -245,8 +318,8 @@ describe("a deed nobody pays for", () => {
     const group = memoryGroup();
     const unpaid = deedRow({ coin: "none", repeat: "never" });
     claim(group.tables, group.records(), ann, unpaid, 1, nextTime());
-    review(group.tables, group.claims[0], unpaid, "approved", { at: nextTime() });
-    expect(group.records().requestState(group.claims[0].id)).toBe("approved");
+    group.reviewBatch(ann, [unpaid], "approved");
+    expect(group.records().claimState(group.claims[0])).toBe("approved");
     expect(group.records().deedMetrics(unpaid, ann).completions).toBe(1);
     expect(balance(ann, group.ledger).isEmpty()).toBe(true);
   });

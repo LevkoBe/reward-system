@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { periodWindow } from "@levkobe/c7one-dev/progression";
 import { periodOptions } from "../../rules/rules";
 import type { Category, LedgerEntry, Member } from "../../data/data";
-import { claim, review } from "../../commands/commands";
+import { claim } from "../../commands/commands";
 import { deedRow, memoryGroup, nextTime, rewardRow } from "../../commands/__tests__/memoryGroup";
 import {
   balance,
@@ -83,7 +83,7 @@ describe("a done Deed", () => {
     const group = memoryGroup();
     const deed = deedRow({ coin: "gold" });
     claim(group.tables, group.records(), "ann", deed, 1, nextTime());
-    review(group.tables, group.claims[0], deed, "approved", { at: nextTime() });
+    group.reviewBatch("ann", [deed], "approved");
 
     expect(group.ledger).toHaveLength(1);
     expect(group.ledger[0]).toMatchObject({ memberId: "ann", type: "earn", amount: 1, coin: "gold" });

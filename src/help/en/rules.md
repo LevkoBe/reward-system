@@ -5,6 +5,7 @@
 - **New rewards:** when a bonus lands in your balance, a window lists it once, the next time you open the app. **Collect** closes it.
 - **Lifetime earned** counts only approved deeds and bonuses. Spending, gifts and bets never change it.
 - **Victor** counts bets won. **Trial Conqueror** counts Challenges plus bets won.
+- **A day pays fairly and never below zero.** A day's plus and minus coins are added up at the fair exchange rate. A coin kind that comes out negative is covered by breaking the next larger coin, with no exchange loss, and a day worth zero or less pays nothing.
 - **Taking back a claim:** right-click removes your newest pending claim. If none is pending, it asks for an approved one to be taken back.
 
 ## Troubleshooting

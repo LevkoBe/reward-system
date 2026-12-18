@@ -15,7 +15,7 @@ export function useMemberAchievements(memberId: string): MemberAchievements {
   return useMemo(() => {
     const catalog = { categories, deeds: worksheetOf(deeds, memberId), achievements };
     const events = deedEvents(
-      records.claimsInState("approved", memberId),
+      records.approvedSteps(memberId),
       catalog,
     );
     const memberLedger = ledger.filter((entry) => entry.memberId === memberId);

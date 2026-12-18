@@ -21,7 +21,7 @@ export type Role = (typeof roles)[number];
 export const deedKinds = ["one-time", "planned", "repeatable"] as const;
 export type DeedKind = (typeof deedKinds)[number];
 
-export const claimCauses = ["step", "skip", "roll"] as const;
+export const claimCauses = ["step", "skip", "roll", "miss"] as const;
 export type ClaimCause = (typeof claimCauses)[number];
 
 export const stages = ["private", "published", "sponsored", "public"] as const;

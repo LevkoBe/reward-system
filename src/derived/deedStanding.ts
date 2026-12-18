@@ -1,6 +1,7 @@
 import { periodWindow } from "@levkobe/c7one-dev/progression";
 import type { Deed } from "../data/data";
 import { periodOptions, type Period } from "../rules/rules";
+import { isDueOn } from "./duePeriods";
 import type { EarnRecords } from "./EarnRecords";
 
 export type DeedStanding = "open" | "skipped" | "finished";
@@ -26,4 +27,14 @@ function standingSince(deed: Deed, since: Date | undefined, { memberId, records 
 
 export function standingOf(deed: Deed, context: StandingContext): DeedStanding {
   return standingSince(deed, standingPeriodStartOf(deed, context.now), context);
+}
+
+function hasMissedThisPeriod(deed: Deed, { memberId, records, now }: StandingContext): boolean {
+  return records.hasMissed(memberId, deed.id, standingPeriodStartOf(deed, now));
+}
+
+export function deedsAtStake(deeds: readonly Deed[], context: StandingContext): Deed[] {
+  return deeds.filter(
+    (deed) => isDueOn(deed, context.now) && standingOf(deed, context) === "open" && !hasMissedThisPeriod(deed, context),
+  );
 }

@@ -12,12 +12,13 @@ import {
   type TimeWindow,
 } from "@levkobe/c7one-dev/progression";
 import type { Claim, Deed, LedgerEntry } from "../data/data";
-import { missedDaysAllowed } from "../rules/rules";
+import { copperValueOfPrice, missedDaysAllowed } from "../rules/rules";
 import { copperValueOfEntry, lifetimeEntries } from "./balance";
 import { categoryChain } from "./categoryChain";
 import { deedEvents, type EarnCatalog } from "./deedEvents";
 import { isRepeatable } from "./deedKind";
-import { groupedBy, sum } from "./rowMath";
+import { claimPriceOf } from "./itemPrices";
+import { groupedBy, rowById, sum } from "./rowMath";
 
 export interface DailyEarning {
   day: Date;
@@ -49,15 +50,16 @@ function daysFrom(first: Date, last: Date): Date[] {
 
 function datedByCompletion(
   entry: LedgerEntry,
-  claimAtById: ReadonlyMap<string, string>,
+  completedAtByRequestId: ReadonlyMap<string, string>,
 ): LedgerEntry {
-  const completedAt = entry.requestId && claimAtById.get(entry.requestId);
+  const completedAt = entry.requestId && completedAtByRequestId.get(entry.requestId);
   return completedAt ? { ...entry, at: completedAt } : entry;
 }
 
 export class MemberStats {
   private readonly earnings: LedgerEntry[];
   private readonly events: ProgressEvent[];
+  private readonly deedById: Map<string, Deed>;
 
   constructor(
     memberId: string,
@@ -65,14 +67,13 @@ export class MemberStats {
     private readonly approvedClaims: readonly Claim[],
     private readonly catalog: EarnCatalog,
     private readonly now: Date,
+    completedAtByRequestId: ReadonlyMap<string, string>,
   ) {
-    const claimAtById = new Map(
-      approvedClaims.map((claim) => [claim.id, claim.at]),
-    );
     this.earnings = lifetimeEntries(memberId, ledger).map((entry) =>
-      datedByCompletion(entry, claimAtById),
+      datedByCompletion(entry, completedAtByRequestId),
     );
     this.events = deedEvents(approvedClaims, catalog);
+    this.deedById = rowById(catalog.deeds);
   }
 
   dailyEarnings(window: TimeWindow): DailyEarning[] {
@@ -94,20 +95,13 @@ export class MemberStats {
   }
 
   earnedByTopCategory(window: TimeWindow): CategoryEarning[] {
-    const claimById = new Map(
-      this.approvedClaims.map((claim) => [claim.id, claim]),
-    );
-    const deedEarnings = this.earnings.filter(
-      (entry) => entry.type === "earn" && isWithin(entry.at, window),
-    );
-    const earningsByCategory = groupedBy(deedEarnings, (entry) =>
-      this.topCategoryOf(claimById.get(entry.requestId ?? "")),
-    );
-    return [...earningsByCategory].map(([categoryId, entries]) => ({
+    const claimsInWindow = this.approvedClaims.filter((claim) => isWithin(claim.at, window));
+    const claimsByCategory = groupedBy(claimsInWindow, (claim) => this.topCategoryOf(claim));
+    return [...claimsByCategory].map(([categoryId, claims]) => ({
       category:
         this.catalog.categories.find((category) => category.id === categoryId)
           ?.name ?? "",
-      earned: sum(entries.map(copperValueOfEntry)),
+      earned: sum(claims.map((claim) => this.copperValueOfClaim(claim))),
     }));
   }
 
@@ -136,10 +130,13 @@ export class MemberStats {
     return Math.max(0, ...this.streaks().map((deedStreak) => deedStreak.best));
   }
 
-  private topCategoryOf(claim: Claim | undefined): string | undefined {
-    const deed = this.catalog.deeds.find(
-      (candidate) => candidate.id === claim?.deedId,
-    );
+  private copperValueOfClaim(claim: Claim): number {
+    const deed = this.deedById.get(claim.deedId);
+    return deed ? copperValueOfPrice(claimPriceOf(claim, deed)) : 0;
+  }
+
+  private topCategoryOf(claim: Claim): string | undefined {
+    const deed = this.deedById.get(claim.deedId);
     const chain = categoryChain(deed?.categoryId, this.catalog.categories);
     return chain[chain.length - 1];
   }

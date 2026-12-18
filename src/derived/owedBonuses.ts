@@ -145,7 +145,7 @@ export function owedBonuses(
       const memberCatalog = { ...catalog, deeds: deedsByOwnerId.get(member.id) ?? [] };
       const habits = memberCatalog.deeds.filter((deed) => isRepeatable(deed) && isBankFunded(deed));
       const events = deedEvents(
-        records.claimsInState("approved", member.id),
+        records.approvedSteps(member.id),
         memberCatalog,
       );
       const betsWon = offers.betWinsOf(member.id).length;

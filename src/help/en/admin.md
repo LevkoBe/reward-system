@@ -53,7 +53,7 @@ The app opens on the Inbox, and its tab shows how many entries wait.
 
 | Entry | What you do |
 | --- | --- |
-| **Done** | A claim on a deed the bank pays for. **Pay** (the bank pays it) or **Reject**. A random-deed bonus shows as a badge. |
+| **Day's work** | One player's submitted day: each deed done or taken back on deeds the bank pays for, the deeds they missed, and the payout. **Pay** (the bank pays the payout) or **Reject**. A random-deed bonus shows as a badge. A day worth zero or less pays nothing. |
 | **Order** | An order for a group reward. **Approve**, then **Deliver** once it's given, or **Reject**. |
 | **A request to the bank or the group** | Its first line says what the player asks: that the bank pay for a deed they wrote, that it pay for their changed copy of a store deed, or that the group take a reward or achievement. Under the buttons, the row says what **Approve** and **Decline** each do. Set the price before approving (for an achievement, its bonus rate); the deed's time estimate and examples are shown to help. Approving a deed makes the bank pay that player for it, including claims already waiting, and a deed the player wrote also enters their store section. When a player changes the name, examples or coin of a deed the bank pays for, it comes back here by itself. |
 

@@ -49,3 +49,31 @@ describe("purse", () => {
     expect(Purse.worth(-5).isEmpty()).toBe(true);
   });
 });
+
+describe("fair payout", () => {
+  const payoutOf = (prices: Parameters<typeof Purse.of>[0]) => Purse.of(prices).fairPayout().prices();
+
+  it("pays a purse without debts as it is", () => {
+    expect(payoutOf([{ count: 2, coin: "silver" }, { count: 5, coin: "bronze" }])).toEqual([
+      { count: 2, coin: "silver" },
+      { count: 5, coin: "bronze" },
+    ]);
+  });
+
+  it("covers a debt by breaking the nearest higher coin at the fair rate", () => {
+    expect(payoutOf([{ count: 2, coin: "silver" }, { count: -3, coin: "bronze" }])).toEqual([{ count: 1, coin: "silver" }]);
+    expect(payoutOf([{ count: 1, coin: "gold" }, { count: -1, coin: "bronze" }])).toEqual([
+      { count: 2, coin: "silver" },
+      { count: 2, coin: "bronze" },
+    ]);
+  });
+
+  it("covers a debt in a higher coin with lower coins of the same worth", () => {
+    expect(payoutOf([{ count: -1, coin: "silver" }, { count: 5, coin: "bronze" }])).toEqual([{ count: 2, coin: "bronze" }]);
+  });
+
+  it("pays nothing when the debts are worth as much as the gains or more", () => {
+    expect(payoutOf([{ count: 1, coin: "silver" }, { count: -3, coin: "bronze" }])).toEqual([]);
+    expect(payoutOf([{ count: 1, coin: "bronze" }, { count: -1, coin: "silver" }])).toEqual([]);
+  });
+});

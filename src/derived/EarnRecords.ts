@@ -1,10 +1,11 @@
 import { periodWindow, sumInPeriod } from "@levkobe/c7one-dev/progression";
-import type { Claim, Deed, LedgerEntry, Review, Roll, StepTick } from "../data/data";
+import type { Claim, Deed, LedgerEntry, Review, Roll, StepTick, Submission } from "../data/data";
 import { multipliedPrice, periodOptions, type EarnMode, type Price } from "../rules/rules";
+import { Batches } from "./Batches";
 import { isCountedWithoutReview } from "./deedOwnership";
 import { RequestLog } from "./RequestLog";
 import { Purse } from "./Purse";
-import { groupedBy, latestByAt, memberDeedKey, rowsSince, sum } from "./rowMath";
+import { groupedBy, latestByAt, memberDeedKey, rowsAfter, rowsSince, sum } from "./rowMath";
 
 export type RequestState = "pending" | "questioned" | "rejected" | "approved";
 
@@ -18,18 +19,25 @@ function isStep(claim: Claim): boolean {
   return claim.cause === "step" || claim.cause === "roll";
 }
 
+export function isPaid(claim: Claim): boolean {
+  return claim.cause !== "skip";
+}
+
+export type DeedPriceLookup = (deedId: string) => Price | undefined;
+
 export function rollBonusKey(claimId: string): string {
   return `roll:${claimId}`;
 }
 
 export function rollBonusOf(claim: Claim, rollBonus: Price): Price {
-  return claim.cause === "roll" ? rollBonus : { ...rollBonus, count: 0 };
+  return claim.cause === "roll" && claim.sign > 0 ? rollBonus : { ...rollBonus, count: 0 };
 }
 
 export class EarnRecords {
   private readonly requests: RequestLog;
   private readonly claimsByMemberDeedKey: Map<string, Claim[]>;
   private readonly stepTicksByMemberDeedKey: Map<string, StepTick[]>;
+  private readonly batches: Batches;
 
   constructor(
     readonly claims: readonly Claim[],
@@ -37,9 +45,11 @@ export class EarnRecords {
     reviews: readonly Review[],
     private readonly rolls: readonly Roll[],
     private readonly sponsorIdByClaimId: ReadonlyMap<string, string> = new Map(),
-    stepTicks: readonly StepTick[] = [],
+    private readonly stepTicks: readonly StepTick[] = [],
+    submissions: readonly Submission[] = [],
   ) {
     this.requests = new RequestLog(ledger, reviews);
+    this.batches = new Batches(submissions, claims.filter((claim) => !sponsorIdByClaimId.has(claim.id)));
     this.claimsByMemberDeedKey = groupedBy(claims, (claim) => memberDeedKey(claim.memberId, claim.deedId));
     this.stepTicksByMemberDeedKey = groupedBy(stepTicks, (tick) => memberDeedKey(tick.memberId, tick.deedId));
   }
@@ -57,9 +67,57 @@ export class EarnRecords {
     return this.requests.latestReview(requestId);
   }
 
+  claimState(claim: Claim): RequestState {
+    if (!this.batches.includes(claim)) return this.requestState(claim.id);
+    const submission = this.batches.submissionOf(claim);
+    return submission ? this.requestState(submission.id) : "pending";
+  }
+
   isOpen(claim: Claim): boolean {
-    const state = this.requestState(claim.id);
+    const state = this.claimState(claim);
     return state === "pending" || state === "questioned";
+  }
+
+  paidClaimsOf(submission: Submission): Claim[] {
+    return this.batches.claimsOf(submission).filter(isPaid);
+  }
+
+  openSubmissions(memberId?: string): Submission[] {
+    return this.batches.submissions.filter(
+      (submission) =>
+        this.requestState(submission.id) === "pending" && (memberId === undefined || submission.memberId === memberId),
+    );
+  }
+
+  private netOf(claims: readonly Claim[], priceOfDeed: DeedPriceLookup): Purse {
+    return Purse.of(
+      claims.filter(isPaid).flatMap((claim) => {
+        const price = priceOfDeed(claim.deedId);
+        return price ? [multipliedPrice(price, claim.sign)] : [];
+      }),
+    );
+  }
+
+  payoutOf(submission: Submission, priceOfDeed: DeedPriceLookup): Purse {
+    return this.netOf(this.paidClaimsOf(submission), priceOfDeed).fairPayout();
+  }
+
+  unsubmittedClaims(memberId: string): Claim[] {
+    return this.batches.unsubmittedClaims(memberId);
+  }
+
+  hasWorkToSubmit(memberId: string, missedDeeds: readonly Deed[]): boolean {
+    return this.unsubmittedClaims(memberId).length > 0 || missedDeeds.length > 0;
+  }
+
+  lastUnsubmittedActivityAt(memberId: string): string | undefined {
+    const memberTicks = this.stepTicks.filter((tick) => tick.memberId === memberId);
+    const ticks = rowsAfter(memberTicks, this.batches.lastSubmissionAt(memberId));
+    return latestByAt([...this.unsubmittedClaims(memberId), ...ticks])?.at;
+  }
+
+  hasMissed(memberId: string, deedId: string, since?: Date): boolean {
+    return this.standingClaimsOf(memberId, deedId, since).some((claim) => claim.cause === "miss");
   }
 
   openClaims(memberId?: string): Claim[] {
@@ -70,10 +128,20 @@ export class EarnRecords {
     );
   }
 
+  approvedSteps(memberId: string): Claim[] {
+    return this.claimsInState("approved", memberId).filter(isStep);
+  }
+
+  completedAtByRequestId(memberId: string): Map<string, string> {
+    const claimEntries = this.approvedSteps(memberId).map((claim): [string, string] => [claim.id, claim.at]);
+    const submissionEntries = this.batches.submissionsOf(memberId).map((submission): [string, string] => [submission.id, submission.at]);
+    return new Map([...claimEntries, ...submissionEntries]);
+  }
+
   claimsInState(state: RequestState, memberId?: string): Claim[] {
     return this.claims.filter(
       (claim) =>
-        this.requestState(claim.id) === state &&
+        this.claimState(claim) === state &&
         (memberId === undefined || claim.memberId === memberId),
     );
   }
@@ -83,8 +151,8 @@ export class EarnRecords {
     deedId: string,
     sign: number,
   ): Claim | undefined {
-    const matching = this.claimsInState("pending", memberId).filter(
-      (claim) => isStep(claim) && claim.deedId === deedId && claim.sign === sign,
+    const matching = this.claimsOfMemberDeed(memberId, deedId).filter(
+      (claim) => this.isRevocable(claim) && isStep(claim) && claim.sign === sign,
     );
     return latestByAt(matching);
   }
@@ -117,7 +185,7 @@ export class EarnRecords {
   latestStepAtByDeedId(memberId: string): Map<string, string> {
     const latestStepAtByDeedId = new Map<string, string>();
     for (const claim of this.claims) {
-      if (claim.memberId !== memberId || !isStep(claim) || this.requestState(claim.id) === "rejected") continue;
+      if (claim.memberId !== memberId || !isStep(claim) || this.claimState(claim) === "rejected") continue;
       const latestAt = latestStepAtByDeedId.get(claim.deedId);
       if (latestAt === undefined || claim.at > latestAt) latestStepAtByDeedId.set(claim.deedId, claim.at);
     }
@@ -130,7 +198,7 @@ export class EarnRecords {
 
   liveRoll(memberId: string): Roll | undefined {
     const roll = this.newestRoll(memberId);
-    const isUsed = roll !== undefined && this.claimsOf(memberId, roll.deedId).some(
+    const isUsed = roll !== undefined && this.claimsOfMemberDeed(memberId, roll.deedId).some(
       (claim) => claim.cause === "roll" && claim.at >= roll.at,
     );
     return isUsed ? undefined : roll;
@@ -146,11 +214,11 @@ export class EarnRecords {
     mode: EarnMode = "all",
     now: Date = new Date(),
   ): DeedMetrics {
-    const claims = this.claimsOf(memberId, deed.id);
+    const claims = this.claimsOfMemberDeed(memberId, deed.id);
     const isUnreviewed = isCountedWithoutReview(deed);
-    const isCounted = (claim: Claim) => this.requestState(claim.id) === "approved" || (isUnreviewed && this.isOpen(claim));
+    const isCounted = (claim: Claim) => this.claimState(claim) === "approved" || (isUnreviewed && this.isOpen(claim));
     const countedSteps = claims.filter((claim) => isStep(claim) && isCounted(claim));
-    const open = isUnreviewed ? [] : claims.filter((claim) => this.isOpen(claim));
+    const open = isUnreviewed ? [] : claims.filter((claim) => isStep(claim) && this.isOpen(claim));
     const stepEvents = countedSteps.map((claim) => ({ at: claim.at, amount: claim.sign, key: deed.id }));
     return {
       done: sumInPeriod(stepEvents, periodWindow(mode, now, periodOptions)),
@@ -159,23 +227,24 @@ export class EarnRecords {
     };
   }
 
-  pendingPurse(
-    memberId: string,
-    priceOfDeed: (deedId: string) => Price | undefined,
-  ): Purse {
-    return Purse.of(
-      this.openClaims(memberId).flatMap((claim) => {
-        const price = priceOfDeed(claim.deedId);
-        return price ? [multipliedPrice(price, claim.sign)] : [];
-      }),
-    );
+  pendingPurse(memberId: string, priceOfDeed: DeedPriceLookup): Purse {
+    const openSponsoredClaims = this.openClaims(memberId).filter((claim) => !this.batches.includes(claim));
+    return this.openSubmissions(memberId)
+      .map((submission) => this.payoutOf(submission, priceOfDeed))
+      .reduce((total, payout) => total.plus(payout), this.netOf(this.unsubmittedClaims(memberId), priceOfDeed))
+      .plus(this.netOf(openSponsoredClaims, priceOfDeed));
   }
 
   private standingClaimsOf(memberId: string, deedId: string, since?: Date): Claim[] {
-    return rowsSince(this.claimsOf(memberId, deedId), since).filter((claim) => this.requestState(claim.id) !== "rejected");
+    return rowsSince(this.claimsOfMemberDeed(memberId, deedId), since).filter((claim) => this.claimState(claim) !== "rejected");
   }
 
-  private claimsOf(memberId: string, deedId: string): Claim[] {
+  private isRevocable(claim: Claim): boolean {
+    if (this.batches.includes(claim)) return this.batches.submissionOf(claim) === undefined;
+    return this.requestState(claim.id) === "pending";
+  }
+
+  private claimsOfMemberDeed(memberId: string, deedId: string): Claim[] {
     return this.claimsByMemberDeedKey.get(memberDeedKey(memberId, deedId)) ?? [];
   }
 }

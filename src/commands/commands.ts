@@ -1,12 +1,14 @@
 export { useEarnCommands } from "./useEarnCommands";
 export { useEarnRecords } from "./useEarnRecords";
+export { useAutoSubmit } from "./useAutoSubmit";
+export { useDaySubmission } from "./useDaySubmission";
 export { useRollBonus } from "./useRollBonus";
 export { useSpendCommands } from "./useSpendCommands";
 export { useSpendRecords } from "./useSpendRecords";
 export { useWalletCommands } from "./useWalletCommands";
 export { requestExchange } from "./walletCommands";
 export type { WalletTables } from "./walletCommands";
-export { claim, justify, review, roll, setStepTicked, skip, unskip } from "./earnCommands";
+export { claim, reviewSubmission, roll, setStepTicked, skip, submit, submitLastActiveDay, unskip } from "./earnCommands";
 export type { EarnTables, StepSign, Verdict } from "./earnCommands";
 export {
   addToCart,
@@ -55,7 +57,7 @@ export { useOfferRecords } from "./useOfferRecords";
 export { useOfferCommands } from "./useOfferCommands";
 export { useCatalogDrop } from "./useBoardCommands";
 export { usePlanCommands } from "./usePlanCommands";
-export { createDeedIn, placeDeed } from "./planCommands";
+export { addStep, createDeedIn, placeDeed } from "./planCommands";
 export { addTargets, forceEvent, planCampaign, settleHome } from "./kingdomCommands";
 export type { KingdomTables } from "./kingdomCommands";
 export { useKingdomCommands } from "./useKingdomCommands";

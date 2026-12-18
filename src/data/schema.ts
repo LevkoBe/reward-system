@@ -281,6 +281,13 @@ export const schema = defineSchema({
     },
     { ownedBy: "memberId", version: 2, migrate: asStepClaim },
   ),
+  submissions: table(
+    {
+      memberId: field.ref("members"),
+      at: field.datetime(),
+    },
+    { ownedBy: "memberId" },
+  ),
   stepTicks: table(
     {
       memberId: field.ref("members"),

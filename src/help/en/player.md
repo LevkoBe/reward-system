@@ -4,11 +4,13 @@ The pages are in the top bar: **Earn, Spend, Kingdom, Profile, Group, Leaderboar
 
 ### Earn
 
-The balance strip at the top shows your **Balance**, what's **Available** to spend, and what's **Pending** approval, with the **Exchange** button. The filter bar picks categories and tags, colors deeds by category, tag or price coin, sorts the lists, and on the Hierarchy picks kinds and the period.
+The balance strip at the top shows your **Balance**, what's **Available** to spend, and what's **Pending**, with the **Exchange** and **Submit the day** buttons. On a phone the labels shrink to icons: tap an icon to see its name. The filter bar has three icon menus: **filter** (categories, tags, and on the Hierarchy, kinds), **sort** (on the Hierarchy, the period instead) and **color** (by category, tag or price coin).
+
+**Your day.** Each day, Pending starts at minus the price of every deed due today, dimmed while it's below zero. Each deed you do raises it, and it brightens once it reaches zero. **Submit the day** sends your work to the admin, and every deed still due counts as missed and takes its price off. If you don't submit, the last day you were active is sent by itself the next time you open the app. A **−** or a missed deed lowers only Pending, never your balance, and a day that comes out below zero pays nothing. **Skip** is neutral: it neither pays nor costs.
 
 | Tab | What it's for |
 | --- | --- |
-| **Plan** | All your deeds: the **Backlog** of one-time deeds, deeds due today, tomorrow, this week, this month or this year, and repeating deeds by how often they repeat. In the evening, drag what you'll do into *Tomorrow*: the next day it moves into *Today* by itself, and an overdue deed stays there too. Fold a list by its arrow. **Done** claims a deed and **Skip** sets it aside; either way it stays in its list, dimmed at the bottom, so you can take it back. |
+| **Plan** | All your deeds: the **Backlog** of one-time deeds, deeds due today, tomorrow, this week, this month or this year, and repeating deeds by how often they repeat. In the evening, drag what you'll do into *Tomorrow*: the next day it moves into *Today* by itself, and an overdue deed stays there too. Fold a list by its arrow. **Done** claims a deed and **Skip** sets it aside; either way it stays in its list, dimmed at the bottom, so you can take it back. Right-click a card, or press and hold it, for quick actions: done, skip, take one back, edit. |
 | **Hierarchy** | Your deeds as a tree by category. Click a deed to claim it, right-click for more. Each node shows what it has earned (✓), what is pending, its level and its streak (a flame icon). A deed shows the achievement closest to its next level; hover it, or press and hold, to see all of its achievements. **List** shows the same as an outline. |
 | **Store** | Deeds the bank pays for and deeds other players pay for themselves. **Common** holds the admin's deeds, and each player has a section with their approved deeds and the deeds they pay for. Click one, then **Add to my deeds** to copy it into your lists. |
 | **Sponsored** | Your deeds others can take from the store at your cost. **Remove from store** makes one unpaid. |
@@ -65,7 +67,7 @@ Under **Advanced**:
 | Field | Meaning |
 | --- | --- |
 | Examples | What counts as doing it. A card with examples shows a list icon; hover it, or press and hold, to read them. |
-| Steps | The parts of the deed, one per line. On the Plan, a card with steps unfolds into a sub-card per step, and **Show steps** unfolds them all. Tick steps one by one: ticking the last one claims the deed, claiming the deed ticks them all, and taking the claim back unticks them. Ticks reset with the deed's period. |
+| Steps | The parts of the deed, one per line. On the Plan, a card with steps unfolds into a sub-card per step, and **Show steps** unfolds them all. Tick steps one by one: ticking the last one claims the deed, claiming the deed ticks them all, and taking the claim back unticks them. Ticks reset with the deed's period. **+ Add step** at the end of the list adds one. |
 | Tags | Your own labels, such as *health* or *home*. Filter, sort and color your deeds by them. Rewards have tags too. |
 | Time estimate | How long it takes, in minutes, hours or days, shown on the card |
 
@@ -130,4 +132,4 @@ The coins move once the admin's app settles the offer.
 
 - **Leaderboard:** players ranked by **lifetime earned**, for all time, this month or this week. Spending and transfers don't lower it.
 - **Stats:** earnings per day, earnings by category, deeds completed per day, and current and best streaks.
-- **Log:** every ledger line, filterable by member and type (earn, spend, bonus, transfer, adjustment, exchange, game).
+- **Log:** every ledger line, filterable by member and type (earn, spend, bonus, transfer, adjustment, exchange, game). **Advanced** shows it as plain text lines, filtered by any text or, with **Regex**, by a regular expression.

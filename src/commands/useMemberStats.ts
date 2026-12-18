@@ -13,9 +13,10 @@ export function useMemberStats(memberId: string): MemberStats {
       new MemberStats(
         memberId,
         ledger,
-        records.claimsInState("approved", memberId),
+        records.approvedSteps(memberId),
         { categories, deeds: worksheetOf(deeds, memberId) },
         new Date(),
+        records.completedAtByRequestId(memberId),
       ),
     [memberId, ledger, records, categories, deeds],
   );

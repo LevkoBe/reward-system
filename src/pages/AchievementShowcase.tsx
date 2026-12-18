@@ -16,7 +16,7 @@ export function AchievementShowcase({ memberId }: { memberId: string }) {
   return (
     <Collection
       flow="row"
-      className="flex-wrap gap-3"
+      className="flex-wrap justify-center gap-3"
       items={achievements}
       keyExtractor={(achievement) => achievement.id}
       renderItem={(achievement) => {

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Achievement, Category, Deed, Member } from "../../data/data";
 import { isUnlocked, MemberAchievements, owedBonuses, deedEvents } from "../../derived/derived";
 import type { AchievementRule } from "../../rules/rules";
-import { claim, grant, review, settle } from "../commands";
+import { claim, grant, settle } from "../commands";
 import { deedRow, memoryGroup, rewardRow } from "./memoryGroup";
 
 const ann = { id: "ann", name: "Ann", role: "player" } as Member;
@@ -17,7 +17,7 @@ function dayAfter(start: Date, dayCount: number): Date {
 
 function approveOn(group: Group, deed: Deed, day: Date): void {
   claim(group.tables, group.records(), ann.id, deed, 1, day.toISOString());
-  review(group.tables, group.claims[group.claims.length - 1], deed, "approved", { at: day.toISOString() });
+  group.reviewBatch(ann.id, [deed], "approved", { at: day.toISOString() });
 }
 
 function approveDays(group: Group, deed: Deed, pattern: string): Date {

@@ -1,15 +1,15 @@
 export { EarnRecords, rollBonusKey, rollBonusOf } from "./EarnRecords";
-export type { RequestState, DeedMetrics } from "./EarnRecords";
+export type { RequestState, DeedMetrics, DeedPriceLookup } from "./EarnRecords";
 export { SpendRecords } from "./SpendRecords";
 export { ExchangeRecords, canExchange } from "./ExchangeRecords";
 export type { CoinExchange } from "./ExchangeRecords";
 export type { OrderState, RewardMetrics } from "./SpendRecords";
 export { balance, copperValueOfEntry, ledgerAmountOf, lifetimeEarned, priceOfEntry, purseOfEntries } from "./balance";
 export { Purse } from "./Purse";
-export { claimPriceOf, deedCoinOf, deedPriceOf, rewardPriceOf } from "./itemPrices";
+export { bankPriceLookupOf, claimPriceOf, stakeOf, deedCoinOf, deedPriceOf, rewardPriceOf } from "./itemPrices";
 export { jarCoinsOf } from "./jarCoins";
 export { bonusesAfter } from "./newBonuses";
-export { latestByAt } from "./rowMath";
+export { byAt, latestByAt } from "./rowMath";
 export { visibleDeeds } from "./visibleDeeds";
 export type { VisibleDeeds } from "./visibleDeeds";
 export { isUnlocked } from "./isUnlocked";
@@ -68,9 +68,9 @@ export {
   hasAgreedTermsChanged,
   storeSectionsOf,
 } from "./deedOwnership";
-export { dueOnFor, isOverdue } from "./duePeriods";
+export { dueOnFor, isDueOn, isOverdue } from "./duePeriods";
 export { kindOf, isRepeatable } from "./deedKind";
-export { standingOf, standingPeriodStartOf } from "./deedStanding";
+export { deedsAtStake, standingOf, standingPeriodStartOf } from "./deedStanding";
 export type { DeedStanding, StandingContext } from "./deedStanding";
 export { deedCards, deedColumnOf, isSettled, placementFor, orderAtIndex } from "./deedBoard";
 export { sortedCards } from "./deedSort";
@@ -91,7 +91,7 @@ export type {
   DeedStreak,
 } from "./MemberStats";
 export { inboxOf } from "./inbox";
-export type { InboxEntry, InboxSources } from "./inbox";
+export type { InboxEntry, InboxSources, SubmissionLine } from "./inbox";
 export {
   replayKingdom,
   replayKingdomAsOf,

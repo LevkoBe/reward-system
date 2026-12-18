@@ -9,7 +9,6 @@ import {
   declinePublication,
   draftOf,
   publish,
-  review,
   settleDeedPayment,
 } from "../commands";
 import { deedRow, memoryGroup, memoryTable, nextTime, rewardRow, storeDeedRow } from "./memoryGroup";
@@ -197,7 +196,7 @@ describe("claims made before a deed is funded", () => {
     const [fundedDeed] = group.worksheet(ann);
     const [pendingClaim] = group.records().openClaims(ann);
     expect(pendingClaim.deedId).toBe(fundedDeed.id);
-    review(group.tables, pendingClaim, fundedDeed, "approved", { at: nextTime() });
+    group.reviewBatch(pendingClaim.memberId, [fundedDeed], "approved", { at: nextTime() });
     expect(balance(ann, group.ledger).prices()).toEqual([gold]);
   });
 });

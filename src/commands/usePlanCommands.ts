@@ -1,6 +1,6 @@
 import { useRows, useTable, type Deed } from "../data/data";
 import { nextOrder, type DeedCard, type DeedColumn } from "../derived/derived";
-import { createDeedIn, placeDeed } from "./planCommands";
+import { addStep, createDeedIn, placeDeed } from "./planCommands";
 import { useEarnCommands } from "./useEarnCommands";
 
 export function usePlanCommands(memberId: string) {
@@ -14,5 +14,6 @@ export function usePlanCommands(memberId: string) {
     tick: (deed: Deed) => claim(memberId, deed, 1),
     cross: (deed: Deed) => skip(memberId, deed),
     unskip: (deed: Deed) => unskip(memberId, deed),
+    addStep: (deed: Deed, step: string) => addStep(deeds, deed, step),
   };
 }

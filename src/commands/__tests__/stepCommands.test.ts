@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { standingPeriodStartOf } from "../../derived/derived";
-import { claim, review, setStepTicked, type StepSign } from "../commands";
+import { claim, setStepTicked, type StepSign } from "../commands";
 import { deedRow, memoryGroup, nextTime } from "./memoryGroup";
 
 const ann = "ann";
@@ -78,7 +78,7 @@ describe("step ticks", () => {
     const { group, tick, tickedSteps } = groupWithDeed();
     tick("Soak");
     tick("Rinse");
-    review(group.tables, group.claims[0], deedRow(), "rejected", { at: nextTime() });
+    group.reviewBatch(ann, [deedRow()], "rejected");
     expect(tickedSteps()).toEqual(["Rinse", "Soak"]);
   });
 

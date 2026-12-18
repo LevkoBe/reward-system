@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Claim, Deed, LedgerEntry, Member, Order, Publication, Review, Reward, Roll, SponsorReview, StepTick } from "../../data/data";
+import type { Claim, Deed, LedgerEntry, Member, Order, Publication, Review, Reward, Roll, SponsorReview, StepTick, Submission } from "../../data/data";
 import {
   balance,
   earnRecordsOf,
@@ -8,7 +8,7 @@ import {
   Publications,
   spendRecordsOf,
 } from "../../derived/derived";
-import { addFromStore, addToCart, approvePublication, claim, placeOrder, reviewAsSponsor, settle } from "../commands";
+import { addFromStore, addToCart, approvePublication, claim, placeOrder, reviewAsSponsor, settle, submit } from "../commands";
 import { deedRow, memoryTable, nextTime, rewardRow, storeDeedRow } from "./memoryGroup";
 
 const mentor = { id: "mentor", name: "Mentor", role: "admin" } as Member;
@@ -27,6 +27,7 @@ function sponsoredGroup() {
   const sponsorReviews: SponsorReview[] = [];
   const rolls: Roll[] = [];
   const publications: Publication[] = [];
+  const submissions: Submission[] = [];
   const tables = {
     claims: memoryTable(claims),
     orders: memoryTable(orders),
@@ -37,9 +38,10 @@ function sponsoredGroup() {
     publications: memoryTable(publications),
     deeds: memoryTable(deeds),
     stepTicks: memoryTable<StepTick>([]),
+    submissions: memoryTable(submissions),
   };
   const fundedDeeds = () => new Publications(publications).withApprovedFunding(deeds);
-  const earn = () => earnRecordsOf({ claims, ledger, reviews, sponsorReviews, rolls, stepTicks: [], fundedDeeds: fundedDeeds() });
+  const earn = () => earnRecordsOf({ claims, ledger, reviews, sponsorReviews, rolls, stepTicks: [], submissions, fundedDeeds: fundedDeeds() });
   const spend = () => spendRecordsOf({ orders, ledger, reviews, sponsorReviews, rewards, exchanges: [] });
   const owed = () =>
     owedSponsorPayments({ earnRecords: earn(), spendRecords: spend(), deeds: fundedDeeds(), rewards });
@@ -57,6 +59,7 @@ function sponsoredGroup() {
     store: (member: Member) => new Publications(publications).storeDeedsOf(deeds, member.id),
     claimOn: (member: Member, deed: Deed) => claim(tables, earn(), member.id, deed, 1, nextTime()),
     claimOnCopy: (member: Member) => claim(tables, earn(), member.id, copyFor(member), 1, nextTime()),
+    submitFor: (member: Member) => submit(tables, earn(), member.id, [], nextTime()),
     inbox: (member: Member) =>
       inboxOf(
         {
@@ -137,16 +140,19 @@ describe("a deed its author sponsors", () => {
       { count: 1, coin: "gold" },
       nextTime(),
     );
+    group.submitFor(ann);
     expect(kindsIn(group.inbox(ann))).toEqual(["sponsoredClaim"]);
-    expect(kindsIn(group.inbox(mentor))).toEqual(["claim"]);
+    expect(kindsIn(group.inbox(mentor))).toEqual(["submission"]);
     expect(group.store(bob).map((deed) => [deed.name, deed.payer, deed.coin])).toEqual([["Run", "bank", "gold"]]);
   });
 
-  it("sends a claim on a copy of a bank deed to the mentor", () => {
+  it("sends a submitted claim on a copy of a bank deed to the mentor", () => {
     const group = sponsoredGroup();
     const bankDeed = storeDeedRow({ name: "Read", coin: "bronze" });
     group.claimOn(bob, group.copyFor(bob, bankDeed));
-    expect(kindsIn(group.inbox(mentor))).toContain("claim");
+    expect(kindsIn(group.inbox(mentor))).toEqual([]);
+    group.submitFor(bob);
+    expect(kindsIn(group.inbox(mentor))).toContain("submission");
     expect(group.inbox(ann)).toEqual([]);
   });
 });

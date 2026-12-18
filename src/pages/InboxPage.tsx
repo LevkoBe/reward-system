@@ -19,6 +19,7 @@ import {
   Collection,
   DropdownMenu,
   Icon,
+  Item,
   Modal,
   Surface,
   Unit,
@@ -32,14 +33,14 @@ import {
   useSponsorCommands,
 } from "../commands/commands";
 import type { Claim, Deed } from "../data/data";
-import { claimPriceOf, isMentor, Purse, rewardPriceOf, rollBonusOf, type InboxEntry } from "../derived/derived";
+import { claimPriceOf, isMentor, Purse, rewardPriceOf, rollBonusOf, type InboxEntry, type SubmissionLine } from "../derived/derived";
 import type { Price } from "../rules/rules";
 import { useI18n } from "../i18n/i18n";
 import { AchievementsTab } from "./AchievementsTab";
 import { CatalogTab } from "./CatalogTab";
 import { MembersTab } from "./MembersTab";
 import { SettingsTab } from "./SettingsTab";
-import { CoinBadge } from "./CoinBadge";
+import { CoinBadge, PurseBadges } from "./CoinBadge";
 import { EstimateMark } from "./EstimateMark";
 import { ItemTextLists } from "./ItemTextLists";
 import { ApprovalTermsInput } from "./ApprovalTermsInput";
@@ -67,11 +68,21 @@ function claimTitleOf(claim: Claim, deed: Deed): string {
   return `${deed.name} ${claim.sign > 0 ? "+1" : "−1"}`;
 }
 
-function useRequestDescription(kindLabel: string, request: { memberId: string; at: string; note?: string }): string {
+interface Request {
+  memberId: string;
+  at: string;
+  note?: string;
+}
+
+function useRequesterAndTime(request: Request): string {
   const { locale } = useI18n();
   const nameById = useMemberNameById();
+  return `${nameById.get(request.memberId) ?? ""} · ${new Date(request.at).toLocaleString(locale)}`;
+}
+
+function useRequestDescription(kindLabel: string, request: Request): string {
   const note = request.note ? ` · ${request.note}` : "";
-  return `${kindLabel} · ${nameById.get(request.memberId) ?? ""} · ${new Date(request.at).toLocaleString(locale)}${note}`;
+  return `${kindLabel} · ${useRequesterAndTime(request)}${note}`;
 }
 
 function RequestRow({ title, description, price, children }: { title: string; description: string; price: Price; children: ReactNode }) {
@@ -168,30 +179,65 @@ function PublicationRow({ entry }: RowProps<"publication">) {
   );
 }
 
-function ClaimRow({ entry }: RowProps<"claim">) {
+function lineLabelOf({ claim, deed }: SubmissionLine, missedLabel: string): string {
+  return claim.cause === "miss" ? `${deed.name} · ${missedLabel}` : claimTitleOf(claim, deed);
+}
+
+function SubmissionLines({ lines }: { lines: readonly SubmissionLine[] }) {
   const { t } = useI18n();
   const coins = useCoins();
-  const { review } = useEarnCommands();
   const rollBonus = useRollBonus();
-  const { claim, deed } = entry;
-  const bonus = rollBonusOf(claim, rollBonus);
   return (
-    <RequestRow
-      title={claimTitleOf(claim, deed)}
-      description={useRequestDescription(t("inbox.kind.claim"), claim)}
-      price={claimPriceOf(claim, deed)}
+    <Box flow="column" width="fill" className="gap-1 text-sm">
+      {lines.map((line) => {
+        const bonus = rollBonusOf(line.claim, rollBonus);
+        return (
+          <Item
+            key={line.claim.id}
+            className={line.claim.sign < 0 ? "text-fg-muted" : undefined}
+            trailing={
+              <Box flow="row" className="inline-flex items-center gap-2">
+                {bonus.count > 0 && (
+                  <Badge variant="accent" title={t("earn.rolled")}>
+                    {t("inbox.rollBonus", { amount: coins.price(bonus) })}
+                  </Badge>
+                )}
+                <CoinBadge price={claimPriceOf(line.claim, line.deed)} />
+              </Box>
+            }
+          >
+            {lineLabelOf(line, t("inbox.missed"))}
+          </Item>
+        );
+      })}
+    </Box>
+  );
+}
+
+function SubmissionRow({ entry }: RowProps<"submission">) {
+  const { t } = useI18n();
+  const { reviewSubmission } = useEarnCommands();
+  const { submission, lines, payout } = entry;
+  return (
+    <Surface
+      elevated
+      title={t("inbox.kind.submission")}
+      description={useRequesterAndTime(submission)}
+      footer={
+        <Box flow="row" width="fill" className="inline-flex flex-wrap items-center gap-2">
+          <Unit as="span" className="text-sm font-medium">
+            <PurseBadges purse={payout} />
+          </Unit>
+          <Button tone="success" onClick={() => reviewSubmission(submission, "approved")}>
+            <Icon icon={Check} />
+            {t("inbox.pay")}
+          </Button>
+          <RejectButton onReject={() => reviewSubmission(submission, "rejected")} />
+        </Box>
+      }
     >
-      {bonus.count > 0 && (
-        <Badge variant="accent" title={t("earn.rolled")}>
-          {t("inbox.rollBonus", { amount: coins.price(bonus) })}
-        </Badge>
-      )}
-      <Button tone="success" onClick={() => review(claim, "approved")}>
-        <Icon icon={Check} />
-        {t("inbox.pay")}
-      </Button>
-      <RejectButton onReject={() => review(claim, "rejected")} />
-    </RequestRow>
+      <SubmissionLines lines={lines} />
+    </Surface>
   );
 }
 
@@ -287,7 +333,7 @@ function SponsoredOrderRow({ entry, context }: RowProps<"sponsoredOrder">) {
 
 const rowByKind: { [Kind in InboxEntry["kind"]]: ComponentType<RowProps<Kind>> } = {
   publication: PublicationRow,
-  claim: ClaimRow,
+  submission: SubmissionRow,
   order: OrderRow,
   sponsoredClaim: SponsoredClaimRow,
   sponsoredOrder: SponsoredOrderRow,

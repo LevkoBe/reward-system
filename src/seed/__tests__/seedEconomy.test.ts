@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { claim, review } from "../../commands/commands";
+import { claim } from "../../commands/commands";
 import { deedRow, memoryGroup } from "../../commands/__tests__/memoryGroup";
 import type { Achievement, Category, Deed, Member } from "../../data/data";
 import { copperValueOfEntry, owedBonuses, type OwedEntry } from "../../derived/derived";
@@ -46,8 +46,9 @@ function dayAfter(dayCount: number): Date {
 }
 
 function approveOn(group: Group, deed: Deed, day: Date): void {
-  claim(group.tables, group.records(), player.id, deed, 1, day.toISOString());
-  review(group.tables, group.claims[group.claims.length - 1], deed, "approved", { at: day.toISOString() });
+  const at = new Date(day.getTime() + group.claims.length * 1000).toISOString();
+  claim(group.tables, group.records(), player.id, deed, 1, at);
+  group.reviewBatch(player.id, [deed], "approved", { at });
 }
 
 function averageMonths(monthCount: number) {
@@ -59,10 +60,13 @@ function averageMonths(monthCount: number) {
   const group = memoryGroup();
   for (let month = 0; month < monthCount; month += 1) {
     const monthStart = month * monthDays;
-    for (let day = 0; day < monthDays; day += 1) approveOn(group, habit, dayAfter(monthStart + day));
-    for (const day of [3, 13, 23]) approveOn(group, chore, dayAfter(monthStart + day));
-    for (const day of [8, 22]) approveOn(group, practice, dayAfter(monthStart + day));
-    approveOn(group, quest, dayAfter(monthStart + 15));
+    for (let day = 0; day < monthDays; day += 1) {
+      const date = dayAfter(monthStart + day);
+      approveOn(group, habit, date);
+      if ([3, 13, 23].includes(day)) approveOn(group, chore, date);
+      if ([8, 22].includes(day)) approveOn(group, practice, date);
+      if (day === 15) approveOn(group, quest, date);
+    }
   }
   const now = dayAfter(monthCount * monthDays - 1);
   const progress = {

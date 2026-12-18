@@ -3,6 +3,7 @@ import { exchangeYield, type CoinKind, type Price } from "../rules/rules";
 import { balance, ledgerAmountOf } from "./balance";
 import type { OwedEntry } from "./owedEntry";
 import { Purse } from "./Purse";
+import { byAt } from "./rowMath";
 
 export interface CoinExchange {
   from: CoinKind;
@@ -33,10 +34,6 @@ function ledgerEntriesOf(exchange: Exchange): OwedEntry[] {
     { ...shared, ...ledgerAmountOf({ ...given, count: -given.count }) },
     { ...shared, ...ledgerAmountOf(receivedPriceOf(exchange)) },
   ];
-}
-
-function byAt(first: Exchange, second: Exchange): number {
-  return first.at.localeCompare(second.at);
 }
 
 export class ExchangeRecords {

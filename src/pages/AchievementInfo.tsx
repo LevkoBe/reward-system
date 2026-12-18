@@ -1,10 +1,10 @@
 import { Check, ChevronRight, Lock } from "lucide-react";
 import type { MilestoneProgress } from "@levkobe/c7one-dev/progression";
-import { Body, Box, Item } from "@levkobe/c7one-dev";
+import { Body, Box, Icon, Item, Table, type ColumnDef } from "@levkobe/c7one-dev";
 import { useRows, type Achievement } from "../data/data";
 import { achievementBonusOf, balance, thresholdsOf, type Purse } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
-import type { AchievementRule } from "../rules/rules";
+import type { AchievementRule, Price } from "../rules/rules";
 import { CoinBadge, PurseBadges } from "./CoinBadge";
 
 type LevelState = "reached" | "next" | "locked";
@@ -43,25 +43,54 @@ function useReceivedPurse(achievementId: string, memberId: string): Purse {
   return balance(memberId, ledger.filter((entry) => entry.achievementId === achievementId));
 }
 
+interface LevelRow {
+  level: number;
+  target: number;
+  bonus: Price;
+  state: LevelState;
+}
+
+function levelRowsOf(achievement: Achievement, reachedLevel: number): LevelRow[] {
+  return thresholdsOf(achievement).map((target, index) => ({
+    level: index + 1,
+    target,
+    bonus: achievementBonusOf(achievement, index + 1),
+    state: levelStateOf(index + 1, reachedLevel),
+  }));
+}
+
 function AchievementLevels({ achievement, reachedLevel }: { achievement: Achievement; reachedLevel: number }) {
   const { t } = useI18n();
+  const columns: ColumnDef<LevelRow>[] = [
+    { key: "level", header: t("achievement.column.level"), align: "center" },
+    { key: "target", header: t("achievement.column.goal"), align: "center" },
+    {
+      key: "bonus",
+      header: t("achievement.column.bonus"),
+      align: "right",
+      render: (_, row) => <CoinBadge price={row.bonus} />,
+    },
+    {
+      key: "state",
+      header: t("achievement.column.state"),
+      render: (_, row) => <LabelledState state={row.state} />,
+    },
+  ];
   return (
-    <Box flow="column" width="fill">
-      {thresholdsOf(achievement).map((target, index) => {
-        const level = index + 1;
-        const state = levelStateOf(level, reachedLevel);
-        return (
-          <Item
-            key={level}
-            icon={iconByLevelState[state]}
-            description={t(`achievement.state.${state}`)}
-            trailing={<CoinBadge price={achievementBonusOf(achievement, level)} />}
-            className={state === "locked" ? "text-fg-muted" : undefined}
-          >
-            {t("achievement.levelTarget", { level, target })}
-          </Item>
-        );
-      })}
+    <Table
+      data={levelRowsOf(achievement, reachedLevel)}
+      columns={columns}
+      rowClassName={(row) => (row.state === "locked" ? "text-fg-muted" : undefined)}
+    />
+  );
+}
+
+function LabelledState({ state }: { state: LevelState }) {
+  const { t } = useI18n();
+  return (
+    <Box flow="row" className="inline-flex items-center gap-1.5">
+      <Icon icon={iconByLevelState[state]} />
+      {t(`achievement.state.${state}`)}
     </Box>
   );
 }

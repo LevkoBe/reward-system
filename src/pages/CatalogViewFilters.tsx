@@ -1,21 +1,20 @@
 import type { Side } from "../rules/rules";
+import { CatalogFilterSelect } from "./CatalogFilterSelect";
 import type { CatalogView } from "./catalogView";
-import { CategoryMultiSelect } from "./CategorySelect";
 import { ColorBySelect } from "./ColorBySelect";
-import { TagMultiSelect } from "./TagMultiSelect";
 
 interface CatalogViewFiltersProps {
   side: Side;
   memberId: string;
   view: CatalogView;
   onViewChange: (view: CatalogView) => void;
+  isKindShown?: boolean;
 }
 
-export function CatalogViewFilters({ side, memberId, view, onViewChange }: CatalogViewFiltersProps) {
+export function CatalogViewFilters({ side, memberId, view, onViewChange, isKindShown }: CatalogViewFiltersProps) {
   return (
     <>
-      <CategoryMultiSelect side={side} values={view.categoryIds} onValuesChange={(categoryIds) => onViewChange({ ...view, categoryIds })} />
-      <TagMultiSelect side={side} memberId={memberId} values={view.tags} onValuesChange={(tags) => onViewChange({ ...view, tags })} />
+      <CatalogFilterSelect side={side} memberId={memberId} view={view} onViewChange={onViewChange} isKindShown={isKindShown} />
       <ColorBySelect colorBy={view.colorBy} onColorByChange={(colorBy) => onViewChange({ ...view, colorBy })} />
     </>
   );

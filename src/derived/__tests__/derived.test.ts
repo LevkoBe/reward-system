@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Category, Deed } from "../../data/data";
-import { claim, review, skip } from "../../commands/commands";
+import { claim, skip } from "../../commands/commands";
 import { deedRow, memoryGroup, nextTime } from "../../commands/__tests__/memoryGroup";
 import {
   catalogEntries,
@@ -19,7 +19,7 @@ const bob = "bob";
 
 function approve(group: ReturnType<typeof memoryGroup>, memberId: string, deed: Deed) {
   claim(group.tables, group.records(), memberId, deed, 1, nextTime());
-  review(group.tables, group.claims[group.claims.length - 1], deed, "approved", { at: nextTime() });
+  group.reviewBatch(memberId, [deed], "approved");
 }
 
 function categoryRow(id: string, parentId?: string, side: "earn" | "spend" = "earn"): Category {
@@ -48,7 +48,7 @@ describe("visibleDeeds", () => {
     const group = memoryGroup();
     const quest = deedRow({ repeat: "never" });
     claim(group.tables, group.records(), ann, quest, 1, nextTime());
-    review(group.tables, group.claims[group.claims.length - 1], quest, "rejected", { at: nextTime() });
+    group.reviewBatch(ann, [quest], "rejected");
     expect(visibleDeeds([quest], ann, group.records()).open).toEqual([quest]);
   });
 
@@ -137,7 +137,7 @@ describe("deedMetrics dated by completion", () => {
     const lastWeek = new Date(2026, 2, 2, 12);
     const thisWeek = new Date(2026, 2, 11, 12);
     claim(group.tables, group.records(), ann, dishes, 1, lastWeek.toISOString());
-    review(group.tables, group.claims[0], dishes, "approved", { at: thisWeek.toISOString() });
+    group.reviewBatch(ann, [dishes], "approved", { at: thisWeek.toISOString() });
     const records = group.records();
     expect(records.deedMetrics(dishes, ann, "week", thisWeek).done).toBe(0);
     expect(records.deedMetrics(dishes, ann, "week", lastWeek).done).toBe(1);

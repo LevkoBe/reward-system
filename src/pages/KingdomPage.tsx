@@ -44,7 +44,7 @@ function MemberKingdomPage({ memberId }: { memberId: string }) {
         onHold={commands.hold}
         onClearDraft={() => setDraftTargets([])}
       />
-      <Box flow="row" width="fill" height="fill">
+      <Box flow="row" width="fill" height="fill" className="max-md:flex-col">
         <CellGrid
           columns={mapColumns}
           items={view.items}
@@ -52,7 +52,7 @@ function MemberKingdomPage({ memberId }: { memberId: string }) {
           animateFrom={lastSeenView}
           onStroke={onStroke}
           aria-label={t("kingdom.map")}
-          className="p-4"
+          className="p-2 sm:p-4"
         />
         <KingdomLeaderboard map={map} />
       </Box>

@@ -23,6 +23,7 @@ export type {
   Claim,
   Roll,
   StepTick,
+  Submission,
   Review,
   LedgerEntry,
   Reward,

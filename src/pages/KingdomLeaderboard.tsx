@@ -11,7 +11,7 @@ export function KingdomLeaderboard({ map }: { map: KingdomMap }) {
   const ownerById = useKingdomOwnerById();
   const territories = useMemo(() => map.territories(), [map]);
   return (
-    <Box flow="column" width="18rem" className="shrink-0 gap-3 px-4 py-4">
+    <Box flow="column" width="18rem" className="shrink-0 gap-3 px-4 py-4 max-md:w-full">
       <Heading level={3}>{t("kingdom.leaderboard")}</Heading>
       {territories.length === 0 && <Body className="text-sm text-fg-muted">{t("kingdom.noKingdoms")}</Body>}
       {territories.map(({ memberId, size }) => {

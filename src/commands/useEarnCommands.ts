@@ -1,16 +1,17 @@
 import { useMemo } from "react";
-import { useTable, type Claim, type Deed } from "../data/data";
+import { useTable, type Deed, type Submission } from "../data/data";
 import { useEarnRecords } from "./useEarnRecords";
 import { useFundedDeeds } from "./useFundedDeeds";
 import { useRollBonus } from "./useRollBonus";
 import {
   claim,
+  reviewSubmission,
+  roll,
   setStepTicked,
   skip,
+  submit,
+  submitLastActiveDay,
   unskip,
-  justify,
-  review,
-  roll,
   type StepSign,
   type Verdict,
 } from "./earnCommands";
@@ -23,13 +24,12 @@ export function useEarnCommands() {
   const reviews = useTable("reviews");
   const rolls = useTable("rolls");
   const stepTicks = useTable("stepTicks");
+  const submissions = useTable("submissions");
   const rollBonus = useRollBonus();
   const tables = useMemo(
-    () => ({ claims, ledger, reviews, rolls, stepTicks }),
-    [claims, ledger, reviews, rolls, stepTicks],
+    () => ({ claims, ledger, reviews, rolls, stepTicks, submissions }),
+    [claims, ledger, reviews, rolls, stepTicks, submissions],
   );
-  const deedOf = (reviewedClaim: Claim) =>
-    deeds.find((deed) => deed.id === reviewedClaim.deedId);
 
   return {
     claim: (memberId: string, deed: Deed, delta: StepSign, at?: string) =>
@@ -40,11 +40,10 @@ export function useEarnCommands() {
     unskip: (memberId: string, deed: Deed) => unskip(tables, records, memberId, deed),
     roll: (memberId: string, candidateDeeds: readonly Deed[]) =>
       roll(tables, records, memberId, candidateDeeds),
-    justify: (questionedClaim: Claim, note: string) =>
-      justify(tables, questionedClaim, note),
-    review: (reviewedClaim: Claim, verdict: Verdict, note?: string) => {
-      const deed = deedOf(reviewedClaim);
-      if (deed) review(tables, reviewedClaim, deed, verdict, { note, rollBonus });
-    },
+    submit: (memberId: string, missedDeeds: readonly Deed[]) => submit(tables, records, memberId, missedDeeds),
+    submitLastActiveDay: (memberId: string, worksheet: readonly Deed[]) =>
+      submitLastActiveDay(tables, records, memberId, worksheet),
+    reviewSubmission: (submission: Submission, verdict: Verdict, note?: string) =>
+      reviewSubmission(tables, records, submission, deeds, verdict, { note, rollBonus }),
   };
 }

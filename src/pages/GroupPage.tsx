@@ -58,7 +58,7 @@ export function GroupPage() {
     <Box flow="column" width="fill" className="gap-6 p-6">
       <Collection
         flow="row"
-        className="flex-wrap gap-4"
+        className="flex-wrap justify-center gap-4"
         items={members}
         keyExtractor={(member) => member.id}
         renderItem={(member) => (

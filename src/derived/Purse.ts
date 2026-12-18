@@ -2,9 +2,31 @@ import { coinKinds, copperValueOf, highestCoinFirst, type CoinKind, type Price }
 
 type CountByCoin = Record<CoinKind, number>;
 
-
 function zeroCountByCoin(): CountByCoin {
   return Object.fromEntries(coinKinds.map((coin) => [coin, 0])) as CountByCoin;
+}
+
+function lowerCoinsPerCoinAt(index: number): number {
+  return copperValueOf(coinKinds[index]) / copperValueOf(coinKinds[index - 1]);
+}
+
+function breakNearestHigherCoinDownTo(countByCoin: CountByCoin, coinIndex: number): boolean {
+  const higherIndex = coinKinds.findIndex((coin, index) => index > coinIndex && countByCoin[coin] > 0);
+  if (higherIndex < 0) return false;
+  for (let index = higherIndex; index > coinIndex; index--) {
+    countByCoin[coinKinds[index]] -= 1;
+    countByCoin[coinKinds[index - 1]] += lowerCoinsPerCoinAt(index);
+  }
+  return true;
+}
+
+function coverDebtsFromHigherCoins(countByCoin: CountByCoin): boolean {
+  return coinKinds.every((coin, index) => {
+    while (countByCoin[coin] < 0) {
+      if (!breakNearestHigherCoinDownTo(countByCoin, index)) return false;
+    }
+    return true;
+  });
 }
 
 export class Purse {
@@ -42,6 +64,12 @@ export class Purse {
 
   shortfallOf(needed: Purse): Purse {
     return Purse.of(coinKinds.map((coin) => ({ coin, count: Math.max(0, needed.count(coin) - this.count(coin)) })));
+  }
+
+  fairPayout(): Purse {
+    if (this.copperValue() <= 0) return Purse.empty;
+    const countByCoin = { ...this.countByCoin };
+    return coverDebtsFromHigherCoins(countByCoin) ? new Purse(countByCoin) : Purse.worth(this.copperValue());
   }
 
   copperValue(): number {

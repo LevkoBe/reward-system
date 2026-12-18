@@ -1,6 +1,7 @@
 import { Dices, Eraser, Shield, Swords } from "lucide-react";
 import { Body, Box, Button, Icon } from "@levkobe/c7one-dev";
 import { useI18n } from "../i18n/i18n";
+import { LabelHiddenOnPhones } from "./LabelHiddenOnPhones";
 
 interface KingdomToolbarProps {
   needsHome: boolean;
@@ -12,7 +13,7 @@ interface KingdomToolbarProps {
   onClearDraft: () => void;
 }
 
-const toolbarClassName = "c7-align flex-wrap gap-3 px-6 py-2";
+const toolbarClassName = "c7-align flex-wrap gap-3 px-4 py-2 sm:px-6";
 
 export function KingdomToolbar({ needsHome, hasLostHome, hasDraft, onRandomHome, onMarch, onHold, onClearDraft }: KingdomToolbarProps) {
   const { t } = useI18n();
@@ -20,26 +21,26 @@ export function KingdomToolbar({ needsHome, hasLostHome, hasDraft, onRandomHome,
     return (
       <Box flow="row" width="fill" className={toolbarClassName}>
         <Body>{t(hasLostHome ? "kingdom.homeLost" : "kingdom.chooseHome")}</Body>
-        <Button variant="secondary" size="sm" onClick={onRandomHome}>
+        <Button variant="secondary" size="sm" title={t("kingdom.randomHome")} onClick={onRandomHome}>
           <Icon icon={Dices} />
-          {t("kingdom.randomHome")}
+          <LabelHiddenOnPhones>{t("kingdom.randomHome")}</LabelHiddenOnPhones>
         </Button>
       </Box>
     );
   return (
     <Box flow="row" width="fill" className={toolbarClassName}>
-      <Body className="text-sm text-fg-muted">{t("kingdom.planHint")}</Body>
-      <Button size="sm" disabled={!hasDraft} onClick={onMarch}>
+      <Body className="text-sm text-fg-muted max-sm:hidden">{t("kingdom.planHint")}</Body>
+      <Button size="sm" disabled={!hasDraft} title={t("kingdom.march")} onClick={onMarch}>
         <Icon icon={Swords} />
-        {t("kingdom.march")}
+        <LabelHiddenOnPhones>{t("kingdom.march")}</LabelHiddenOnPhones>
       </Button>
-      <Button variant="secondary" size="sm" disabled={!hasDraft} onClick={onClearDraft}>
+      <Button variant="secondary" size="sm" disabled={!hasDraft} title={t("kingdom.clearDraft")} onClick={onClearDraft}>
         <Icon icon={Eraser} />
-        {t("kingdom.clearDraft")}
+        <LabelHiddenOnPhones>{t("kingdom.clearDraft")}</LabelHiddenOnPhones>
       </Button>
-      <Button variant="secondary" size="sm" onClick={onHold}>
+      <Button variant="secondary" size="sm" title={t("kingdom.hold")} onClick={onHold}>
         <Icon icon={Shield} />
-        {t("kingdom.hold")}
+        <LabelHiddenOnPhones>{t("kingdom.hold")}</LabelHiddenOnPhones>
       </Button>
     </Box>
   );

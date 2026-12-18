@@ -1,8 +1,9 @@
-import type { Achievement, Claim, Deed, Member, Order, Reward } from "../data/data";
+import type { Achievement, Claim, Deed, Member, Order, Reward, Submission } from "../data/data";
 import type { OwnedItemTable } from "../rules/rules";
 import type { EarnRecords } from "./EarnRecords";
-import { isBankFunded } from "./deedOwnership";
+import { bankPriceLookupOf } from "./itemPrices";
 import { isMentor, isPublic, type OwnedItem, type Publications } from "./Publications";
+import type { Purse } from "./Purse";
 import { rowById } from "./rowMath";
 import type { SpendRecords } from "./SpendRecords";
 
@@ -15,11 +16,16 @@ type PublicationEntry = {
 
 export type InboxEntry = { id: string } & (
   | PublicationEntry
-  | { kind: "claim"; claim: Claim; deed: Deed }
+  | { kind: "submission"; submission: Submission; lines: SubmissionLine[]; payout: Purse }
   | { kind: "order"; order: Order; reward: Reward; isApproved: boolean }
   | { kind: "sponsoredClaim"; claim: Claim; deed: Deed }
   | { kind: "sponsoredOrder"; order: Order; reward: Reward }
 );
+
+export interface SubmissionLine {
+  claim: Claim;
+  deed: Deed;
+}
 
 export interface InboxSources {
   itemsByTable: { [Table in OwnedItemTable]: readonly ItemOf[Table][] };
@@ -48,15 +54,28 @@ function publicationEntries({ itemsByTable, publications }: InboxSources): Inbox
   });
 }
 
-function claimEntries({ itemsByTable, earnRecords }: InboxSources, member: Member): InboxEntry[] {
+function sponsoredClaimEntries({ itemsByTable, earnRecords }: InboxSources, member: Member): InboxEntry[] {
   const deedById = rowById(itemsByTable.deeds);
   return earnRecords.openClaims().flatMap((claim): InboxEntry[] => {
     const deed = deedById.get(claim.deedId);
-    const sponsorId = earnRecords.sponsorIdOf(claim.id);
-    if (!deed) return [];
-    if (sponsorId === member.id) return [{ id: claim.id, kind: "sponsoredClaim", claim, deed }];
-    return isMentor(member) && isBankFunded(deed) ? [{ id: claim.id, kind: "claim", claim, deed }] : [];
+    const isSponsoredByMember = earnRecords.sponsorIdOf(claim.id) === member.id;
+    return deed && isSponsoredByMember ? [{ id: claim.id, kind: "sponsoredClaim", claim, deed }] : [];
   });
+}
+
+function submissionEntries({ itemsByTable, earnRecords }: InboxSources): InboxEntry[] {
+  const deedById = rowById(itemsByTable.deeds);
+  const priceOfDeed = bankPriceLookupOf(itemsByTable.deeds);
+  return earnRecords.openSubmissions().map((submission) => ({
+    id: submission.id,
+    kind: "submission",
+    submission,
+    lines: earnRecords.paidClaimsOf(submission).flatMap((claim) => {
+      const deed = deedById.get(claim.deedId);
+      return deed ? [{ claim, deed }] : [];
+    }),
+    payout: earnRecords.payoutOf(submission, priceOfDeed),
+  }));
 }
 
 function orderEntries({ itemsByTable, spendRecords }: InboxSources, member: Member): InboxEntry[] {
@@ -73,6 +92,6 @@ function orderEntries({ itemsByTable, spendRecords }: InboxSources, member: Memb
 }
 
 export function inboxOf(sources: InboxSources, member: Member): InboxEntry[] {
-  const publicationsToDecide = isMentor(member) ? publicationEntries(sources) : [];
-  return [...publicationsToDecide, ...claimEntries(sources, member), ...orderEntries(sources, member)];
+  const mentorEntries = isMentor(member) ? [...publicationEntries(sources), ...submissionEntries(sources)] : [];
+  return [...mentorEntries, ...sponsoredClaimEntries(sources, member), ...orderEntries(sources, member)];
 }

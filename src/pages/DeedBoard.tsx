@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Check, Clock, Dices, Minus, Plus, Repeat, Undo2, X } from "lucide-react";
+import { Check, Clock, Dices, Minus, Pencil, Plus, Repeat, Undo2, X, type LucideIcon } from "lucide-react";
 import { Badge, Box, cn, IconButton, UndoableExit, Unit, type Entries } from "@levkobe/c7one-dev";
 import { Board } from "@levkobe/c7one-dev/dnd";
 import { useEarnCommands, usePlanCommands, usePublications } from "../commands/commands";
@@ -144,45 +144,68 @@ interface CardCommands {
   cross: (card: DeedCard) => void;
   unskip: (card: DeedCard) => void;
   setStepTicked: (card: DeedCard, step: string, isTicked: boolean) => void;
+  addStep: (card: DeedCard, step: string) => void;
 }
 
-interface DeedCardViewProps {
-  face: CardFace;
-  commands: CardCommands;
+interface CardAction {
+  value: string;
+  label: string;
+  icon: LucideIcon;
+  run: () => void;
 }
 
-function SettledActions({ card, commands }: { card: DeedCard; commands: CardCommands }) {
+function crossLabelKey(card: DeedCard) {
+  return isRepeatable(card) ? "plan.skip" : "plan.skipDeed";
+}
+
+function useCardActions(commands: CardCommands): (card: DeedCard) => CardAction[] {
   const { t } = useI18n();
-  if (card.standing === "skipped") {
-    return <IconButton variant="soft" tone="accent" label={t("plan.unskip")} icon={Undo2} onClick={() => commands.unskip(card)} />;
-  }
+  return (card) => {
+    if (card.standing === "skipped") return [{ value: "unskip", label: t("plan.unskip"), icon: Undo2, run: () => commands.unskip(card) }];
+    if (isSettled(card)) {
+      return [
+        { value: "claimOnce", label: t("plan.claimOnce"), icon: Plus, run: () => commands.claim(card, 1) },
+        { value: "unclaimOnce", label: t("plan.unclaimOnce"), icon: Minus, run: () => commands.claim(card, -1) },
+      ];
+    }
+    return [
+      { value: "tick", label: t("plan.tick"), icon: Check, run: () => commands.tick(card) },
+      { value: "cross", label: t(crossLabelKey(card)), icon: X, run: () => commands.cross(card) },
+    ];
+  };
+}
+
+function SettledActions({ actions }: { actions: readonly CardAction[] }) {
   return (
     <Box flow="column" className="shrink-0 gap-0.5">
-      <IconButton variant="soft" tone="accent" label={t("plan.claimOnce")} icon={Plus} onClick={() => commands.claim(card, 1)} />
-      <IconButton variant="soft" tone="accent" label={t("plan.unclaimOnce")} icon={Minus} onClick={() => commands.claim(card, -1)} />
+      {actions.map((action) => (
+        <IconButton key={action.value} variant="soft" tone="accent" label={action.label} icon={action.icon} onClick={action.run} />
+      ))}
     </Box>
   );
 }
 
-function useExitActions(card: DeedCard): Entries {
+function useCardMenu(actionsOf: (card: DeedCard) => CardAction[], onOpen: (deed: Deed) => void): (card: DeedCard) => Entries {
   const { t } = useI18n();
-  const crossLabel = isRepeatable(card) ? t("plan.skip") : t("plan.skipDeed");
-  return useMemo(
-    () => [
-      { value: "tick", label: t("plan.tick"), icon: Check },
-      { value: "cross", label: crossLabel, icon: X },
-    ],
-    [t, crossLabel],
-  );
+  return (card) => [
+    ...actionsOf(card).map((action) => ({ label: action.label, icon: action.icon, onSelect: action.run })),
+    "-",
+    { label: t("item.edit.deeds"), icon: Pencil, onSelect: () => onOpen(card) },
+  ];
 }
 
-function OpenCardView({ face, commands }: DeedCardViewProps) {
-  const { card } = face;
+interface DeedCardViewProps {
+  face: CardFace;
+  actions: readonly CardAction[];
+}
+
+function OpenCardView({ face, actions }: DeedCardViewProps) {
+  const exitEntries = actions.map(({ value, label, icon }) => ({ value, label, icon }));
   return (
     <UndoableExit
       content={<CardBody face={face} />}
-      actions={useExitActions(card)}
-      onCommit={(action) => (action === "tick" ? commands.tick(card) : commands.cross(card))}
+      actions={exitEntries}
+      onCommit={(value) => actions.find((action) => action.value === value)?.run()}
     />
   );
 }
@@ -191,7 +214,7 @@ function colorStripeOf(color: string | undefined) {
   return color ? { boxShadow: `inset 3px 0 0 ${color}` } : undefined;
 }
 
-function DeedCardView({ face, commands }: DeedCardViewProps) {
+function DeedCardView({ face, actions }: DeedCardViewProps) {
   return (
     <Box
       flow="row"
@@ -203,10 +226,10 @@ function DeedCardView({ face, commands }: DeedCardViewProps) {
       {isSettled(face.card) ? (
         <>
           <CardBody face={face} />
-          <SettledActions card={face.card} commands={commands} />
+          <SettledActions actions={actions} />
         </>
       ) : (
-        <OpenCardView face={face} commands={commands} />
+        <OpenCardView face={face} actions={actions} />
       )}
     </Box>
   );
@@ -214,12 +237,13 @@ function DeedCardView({ face, commands }: DeedCardViewProps) {
 
 function useCardCommands(memberId: string): CardCommands {
   const { claim, setStepTicked } = useEarnCommands();
-  const { tick, cross, unskip } = usePlanCommands(memberId);
+  const { tick, cross, unskip, addStep } = usePlanCommands(memberId);
   return {
     claim: (card, sign) => claim(memberId, card, sign),
     tick,
     cross,
     unskip,
+    addStep,
     setStepTicked: (card, step, isTicked) => setStepTicked(memberId, card, step, isTicked),
   };
 }
@@ -247,13 +271,18 @@ export function DeedBoard({ memberId, cards, sort, colorBy, onOpen }: DeedBoardP
   const colorOf = useItemColor(colorBy);
   const rolledDeedId = records.liveRoll(memberId)?.deedId;
 
+  const actionsOf = useCardActions(commands);
+  const cardMenu = useCardMenu(actionsOf, onOpen);
+
   const stepsOf = (card: DeedCard) => {
-    if (!card.steps?.length) return null;
+    const isOwnDeed = card.ownerId === memberId;
+    if (!card.steps?.length && !isOwnDeed) return null;
     return (
       <DeedSteps
-        steps={card.steps}
+        steps={card.steps ?? []}
         tickedSteps={records.tickedStepsSince(memberId, card, standingPeriodStartOf(card, standingContext.now))}
         onTickedChange={(step, isTicked) => commands.setStepTicked(card, step, isTicked)}
+        onStepAdd={isOwnDeed ? (step) => commands.addStep(card, step) : undefined}
       />
     );
   };
@@ -269,8 +298,9 @@ export function DeedBoard({ memberId, cards, sort, colorBy, onOpen }: DeedBoardP
     <Board
       items={cards}
       columns={columns}
-      renderCard={(card) => <DeedCardView face={faceOf(card)} commands={commands} />}
+      renderCard={(card) => <DeedCardView face={faceOf(card)} actions={actionsOf(card)} />}
       renderCardDetails={stepsOf}
+      cardMenu={cardMenu}
       detailsLabel={t("earn.showSteps")}
       onMove={(card, column, index) =>
         moveCard(card, column as DeedColumn, orderAfterMove(cards, sort, card, column as DeedColumn, index))

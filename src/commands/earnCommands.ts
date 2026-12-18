@@ -1,11 +1,13 @@
-import type { Claim, Deed } from "../data/data";
+import { addDays, dayKeyOf, startOfDay } from "@levkobe/c7one-dev";
+import type { Claim, Deed, Submission } from "../data/data";
 import {
-  claimPriceOf,
-  isBankFunded,
+  bankPriceLookupOf,
+  deedsAtStake,
   standingPeriodStartOf,
   ledgerAmountOf,
   rollBonusKey,
   rollBonusOf,
+  rowById,
   type EarnRecords,
 } from "../derived/derived";
 import { noCoins, type ClaimCause, type Price } from "../rules/rules";
@@ -17,6 +19,7 @@ export interface EarnTables {
   reviews: Pick<WriterOf<"reviews">, "insert">;
   rolls: Pick<WriterOf<"rolls">, "insert">;
   stepTicks: Pick<WriterOf<"stepTicks">, "insert" | "remove">;
+  submissions: Pick<WriterOf<"submissions">, "insert">;
 }
 
 export type StepSign = 1 | -1;
@@ -118,42 +121,66 @@ export function unskip(tables: EarnTables, records: EarnRecords, memberId: strin
   for (const skipClaim of records.skipClaimsOf(memberId, deed.id, periodStart)) tables.claims.remove(skipClaim.id);
 }
 
-export function justify(
+export function submit(
   tables: EarnTables,
-  questionedClaim: Claim,
-  note: string,
+  records: EarnRecords,
+  memberId: string,
+  missedDeeds: readonly Deed[],
+  at = now(),
 ): void {
-  tables.claims.update(questionedClaim.id, { note });
+  if (!records.hasWorkToSubmit(memberId, missedDeeds)) return;
+  for (const deed of missedDeeds) tables.claims.insert({ memberId, deedId: deed.id, sign: -1, cause: "miss", at });
+  tables.submissions.insert({ memberId, at });
 }
 
-export function review(
+function lastMomentOfDay(day: Date): Date {
+  return new Date(addDays(startOfDay(day), 1).getTime() - 1);
+}
+
+export function submitLastActiveDay(
   tables: EarnTables,
-  reviewedClaim: Claim,
-  deed: Deed,
+  records: EarnRecords,
+  memberId: string,
+  worksheet: readonly Deed[],
+  today = new Date(),
+): void {
+  const lastActiveAt = records.lastUnsubmittedActivityAt(memberId);
+  if (lastActiveAt === undefined) return;
+  const lastActiveDay = new Date(lastActiveAt);
+  if (dayKeyOf(lastActiveDay) >= dayKeyOf(today)) return;
+  const dayEnd = lastMomentOfDay(lastActiveDay);
+  const missedDeeds = deedsAtStake(worksheet, { memberId, records, now: dayEnd });
+  submit(tables, records, memberId, missedDeeds, dayEnd.toISOString());
+}
+
+function payRollBonuses(tables: EarnTables, claims: readonly Claim[], deedById: ReadonlyMap<string, Deed>, rollBonus: Price, at: string): void {
+  for (const rolledClaim of claims) {
+    const bonus = rollBonusOf(rolledClaim, rollBonus);
+    if (bonus.count <= 0) continue;
+    tables.ledger.insert({
+      memberId: rolledClaim.memberId,
+      type: "bonus",
+      ...ledgerAmountOf(bonus),
+      requestId: rollBonusKey(rolledClaim.id),
+      note: deedById.get(rolledClaim.deedId)?.name,
+      at,
+    });
+  }
+}
+
+export function reviewSubmission(
+  tables: EarnTables,
+  records: EarnRecords,
+  submission: Submission,
+  deeds: readonly Deed[],
   verdict: Verdict,
   { note, at = now(), rollBonus = noCoins }: ReviewDetails = {},
 ): void {
-  if (verdict !== "approved") {
-    tables.reviews.insert({ requestId: reviewedClaim.id, verdict, note, at });
-    return;
+  if (verdict === "approved") {
+    for (const price of records.payoutOf(submission, bankPriceLookupOf(deeds)).prices()) {
+      tables.ledger.insert({ memberId: submission.memberId, type: "earn", ...ledgerAmountOf(price), requestId: submission.id, at });
+    }
+    payRollBonuses(tables, records.paidClaimsOf(submission), rowById(deeds), rollBonus, at);
   }
-  if (!isBankFunded(deed)) return;
-  tables.ledger.insert({
-    memberId: reviewedClaim.memberId,
-    type: "earn",
-    ...ledgerAmountOf(claimPriceOf(reviewedClaim, deed)),
-    requestId: reviewedClaim.id,
-    note: deed.name,
-    at,
-  });
-  const bonus = rollBonusOf(reviewedClaim, rollBonus);
-  if (bonus.count <= 0) return;
-  tables.ledger.insert({
-    memberId: reviewedClaim.memberId,
-    type: "bonus",
-    ...ledgerAmountOf(bonus),
-    requestId: rollBonusKey(reviewedClaim.id),
-    note: deed.name,
-    at,
-  });
+  tables.reviews.insert({ requestId: submission.id, verdict, note, at });
 }

@@ -14,6 +14,7 @@ export type Deed = RowIn<"deeds">;
 export type Claim = RowIn<"claims">;
 export type Roll = RowIn<"rolls">;
 export type StepTick = RowIn<"stepTicks">;
+export type Submission = RowIn<"submissions">;
 export type Review = RowIn<"reviews">;
 export type LedgerEntry = RowIn<"ledger">;
 export type Reward = RowIn<"rewards">;

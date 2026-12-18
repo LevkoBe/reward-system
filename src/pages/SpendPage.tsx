@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { History, Package, ShoppingBag, ShoppingCart } from "lucide-react";
 import { Box, SlideTabs } from "@levkobe/c7one-dev";
 import type { Reward } from "../data/data";
 import { isEditableBy, isMentor } from "../derived/derived";
@@ -36,6 +37,7 @@ function MemberSpendPage({ memberId }: { memberId: string }) {
         items={[
           {
             value: "catalog",
+            icon: ShoppingBag,
             label: t("spend.catalog"),
             content: (
               <RewardTree purpose="buy" memberId={memberId} view={view} onOpen={openReward} onCategoryEdit={editCategory} />
@@ -43,16 +45,19 @@ function MemberSpendPage({ memberId }: { memberId: string }) {
           },
           {
             value: "cart",
+            icon: ShoppingCart,
             label: t("spend.cart"),
             content: <CartTab memberId={memberId} />,
           },
           {
             value: "orders",
+            icon: Package,
             label: t("spend.orders"),
             content: <OrdersTab memberId={memberId} />,
           },
           {
             value: "recent",
+            icon: History,
             label: t("spend.recent"),
             content: <RecentTab memberId={memberId} />,
           },
