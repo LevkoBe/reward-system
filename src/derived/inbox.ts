@@ -4,7 +4,7 @@ import type { EarnRecords } from "./EarnRecords";
 import { bankPriceLookupOf } from "./itemPrices";
 import { isMentor, isPublic, type OwnedItem, type Publications } from "./Publications";
 import type { Purse } from "./Purse";
-import { rowById } from "./rowMath";
+import { groupedBy, rowById } from "./rowMath";
 import type { SpendRecords } from "./SpendRecords";
 
 type ItemOf = { deeds: Deed; rewards: Reward; achievements: Achievement };
@@ -23,8 +23,20 @@ export type InboxEntry = { id: string } & (
 );
 
 export interface SubmissionLine {
-  claim: Claim;
   deed: Deed;
+  claims: Claim[];
+  isMissed: boolean;
+}
+
+function lineKeyOf(claim: Claim): string {
+  return `${claim.deedId}/${claim.cause === "miss" ? "missed" : "done"}`;
+}
+
+function submissionLinesOf(claims: readonly Claim[], deedById: ReadonlyMap<string, Deed>): SubmissionLine[] {
+  return [...groupedBy(claims, lineKeyOf).values()].flatMap((lineClaims) => {
+    const deed = deedById.get(lineClaims[0].deedId);
+    return deed ? [{ deed, claims: lineClaims, isMissed: lineClaims[0].cause === "miss" }] : [];
+  });
 }
 
 export interface InboxSources {
@@ -70,10 +82,7 @@ function submissionEntries({ itemsByTable, earnRecords }: InboxSources): InboxEn
     id: submission.id,
     kind: "submission",
     submission,
-    lines: earnRecords.paidClaimsOf(submission).flatMap((claim) => {
-      const deed = deedById.get(claim.deedId);
-      return deed ? [{ claim, deed }] : [];
-    }),
+    lines: submissionLinesOf(earnRecords.paidClaimsOf(submission), deedById),
     payout: earnRecords.payoutOf(submission, priceOfDeed),
   }));
 }

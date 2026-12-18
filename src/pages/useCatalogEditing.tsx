@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { FilePlus } from "lucide-react";
 import type { Deed, Reward } from "../data/data";
 import { useI18n } from "../i18n/i18n";
 import type { Side } from "../rules/rules";
@@ -18,7 +19,7 @@ export function useCatalogEditing(side: Side) {
     createButtons: (
       <>
         {newCategoryButton}
-        <CreateButton label={t(`create.${table}`)} onClick={() => setEditorSubject({ purpose: "create" })} />
+        <CreateButton icon={FilePlus} label={t(`create.${table}`)} onClick={() => setEditorSubject({ purpose: "create" })} />
       </>
     ),
     editorDialogs: (

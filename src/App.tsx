@@ -16,6 +16,7 @@ import {
 } from "./pages/pages";
 import {
   GroupHeaderActions,
+  GroupHeaderControls,
   GroupSession,
   MemberGate,
   useCurrentMember,
@@ -91,6 +92,7 @@ function GroupApp() {
           {t("app.title")}
         </Unit>
       }
+      headerControls={<GroupHeaderControls />}
       headerActions={<GroupHeaderActions />}
       showThemeSwitcher
       showSettings

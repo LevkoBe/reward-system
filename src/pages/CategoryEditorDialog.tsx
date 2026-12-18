@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { FolderPlus } from "lucide-react";
 import { Modal } from "@levkobe/c7one-dev";
 import { NewRecordForm, useRows } from "../data/data";
 import { nextOrder } from "../derived/derived";
@@ -74,7 +75,7 @@ export function useCategoryEditor(side: Side) {
   return {
     editCategory: setSubject,
     newCategoryButton: (
-      <CreateButton label={t("catalog.new.categories")} onClick={() => setSubject({ purpose: "create" })} />
+      <CreateButton icon={FolderPlus} label={t("catalog.new.categories")} onClick={() => setSubject({ purpose: "create" })} />
     ),
     categoryEditorDialog: (
       <CategoryEditorDialog side={side} subject={subject} onClose={() => setSubject(undefined)} />

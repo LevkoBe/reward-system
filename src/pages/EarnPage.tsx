@@ -158,7 +158,7 @@ function MemberEarnPage({ memberId }: { memberId: string }) {
               value: "sponsored",
               icon: HandCoins,
               label: t("earn.sponsored"),
-              content: <SponsoredTab memberId={memberId} onOpen={openDeed} />,
+              content: <SponsoredTab memberId={memberId} onOpen={openDeed} onOpenStoreDeed={setOpenStoreDeed} />,
             },
           ]}
         />

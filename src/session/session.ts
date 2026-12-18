@@ -3,7 +3,7 @@ export { useGroups } from "./useGroups";
 export { useCurrentMember } from "./useCurrentMember";
 export { useGroupRenaming } from "./useGroupRenaming";
 export { useGroupNameFromSettings } from "./useGroupNameFromSettings";
-export { GroupHeaderActions } from "./GroupHeaderActions";
+export { GroupHeaderActions, GroupHeaderControls } from "./GroupHeaderActions";
 export { MemberGate } from "./MemberGate";
 export { MemberAvatar } from "./MemberAvatar";
 export { useSheetsSource, joinLinkOf } from "./groupSource";

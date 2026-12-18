@@ -1,10 +1,10 @@
 ## Your pages
 
-The pages are in the top bar: **Earn, Spend, Kingdom, Profile, Group, Leaderboard, Stats, Log, Inbox**.
+The pages are in the top bar: **Earn, Spend, Kingdom, Profile, Group, Leaderboard, Stats, Log, Inbox**. On a phone they sit at the bottom, and the group, profile and language pickers sit behind the menu button (☰) in the header.
 
 ### Earn
 
-The balance strip at the top shows your **Balance**, what's **Available** to spend, and what's **Pending**, with the **Exchange** and **Submit the day** buttons. On a phone the labels shrink to icons: tap an icon to see its name. The filter bar has three icon menus: **filter** (categories, tags, and on the Hierarchy, kinds), **sort** (on the Hierarchy, the period instead) and **color** (by category, tag or price coin).
+The balance strip at the top shows your **Balance**, what's **Available** to spend, and what's **Pending**, with the **Exchange** and **Submit the day** buttons. On a phone the labels and buttons shrink to icons: tap an icon to see its name. The filter bar has three icon menus: **filter** (categories, tags, and on the Hierarchy, kinds), **sort** (on the Hierarchy, the period instead) and **color** (by category, tag or price coin).
 
 **Your day.** Each day, Pending starts at minus the price of every deed due today, dimmed while it's below zero. Each deed you do raises it, and it brightens once it reaches zero. **Submit the day** sends your work to the admin, and every deed still due counts as missed and takes its price off. If you don't submit, the last day you were active is sent by itself the next time you open the app. A **−** or a missed deed lowers only Pending, never your balance, and a day that comes out below zero pays nothing. **Skip** is neutral: it neither pays nor costs.
 
@@ -13,7 +13,7 @@ The balance strip at the top shows your **Balance**, what's **Available** to spe
 | **Plan** | All your deeds: the **Backlog** of one-time deeds, deeds due today, tomorrow, this week, this month or this year, and repeating deeds by how often they repeat. In the evening, drag what you'll do into *Tomorrow*: the next day it moves into *Today* by itself, and an overdue deed stays there too. Fold a list by its arrow. **Done** claims a deed and **Skip** sets it aside; either way it stays in its list, dimmed at the bottom, so you can take it back. Right-click a card, or press and hold it, for quick actions: done, skip, take one back, edit. |
 | **Hierarchy** | Your deeds as a tree by category. Click a deed to claim it, right-click for more. Each node shows what it has earned (✓), what is pending, its level and its streak (a flame icon). A deed shows the achievement closest to its next level; hover it, or press and hold, to see all of its achievements. **List** shows the same as an outline. |
 | **Store** | Deeds the bank pays for and deeds other players pay for themselves. **Common** holds the admin's deeds, and each player has a section with their approved deeds and the deeds they pay for. Click one, then **Add to my deeds** to copy it into your lists. |
-| **Sponsored** | Your deeds others can take from the store at your cost. **Remove from store** makes one unpaid. |
+| **Sponsored** | **Mine:** your deeds others can take from the store at your cost; **Remove from store** makes one unpaid. **Others':** deeds other players pay for, with who pays; click one, then **Add to my deeds**. |
 
 Every deed in your lists is your own copy: nobody else sees it, and you can move, edit or delete it. A new player starts with empty lists and fills them from the store. Each list's title shows how many cards it holds, and **+** adds a deed straight into that list. Drag a card to move it between lists. A card's badges show its level and, for a repeating deed you keep doing, its current streak next to a flame. The payment icon says who pays; hover it to read more. **Random deed** picks one of your bank-paid deeds. Doing it pays the group's random-deed bonus on top. **New deed** makes your own deed (see *Making your own*).
 

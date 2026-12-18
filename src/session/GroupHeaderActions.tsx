@@ -23,7 +23,7 @@ const memberActionsByKind: Record<GroupKind, ComponentType> = {
   shared: SharedGroupActions,
 };
 
-export function GroupHeaderActions() {
+export function GroupHeaderControls() {
   const { currentGroup } = useGroups();
   const MemberActions = memberActionsByKind[currentGroup?.kind ?? "local"];
   return (
@@ -31,6 +31,13 @@ export function GroupHeaderActions() {
       <GroupSwitch />
       <MemberActions />
       <LocaleSelect locales={seedLocales} />
+    </>
+  );
+}
+
+export function GroupHeaderActions() {
+  return (
+    <>
       <RandomizeButton variant="ghost" size="sm" />
       <HelpButton />
     </>

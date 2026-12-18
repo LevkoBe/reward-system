@@ -1,11 +1,10 @@
 import { useState } from "react";
 import { ArrowLeftRight, Coins, Hourglass, Send, Wallet } from "lucide-react";
-import { Box, Button, Icon, Unit } from "@levkobe/c7one-dev";
+import { Box, Button, Unit } from "@levkobe/c7one-dev";
 import { useDaySubmission } from "../commands/commands";
 import { useI18n } from "../i18n/i18n";
 import { PurseBadges } from "./CoinBadge";
 import { ExchangeDialog } from "./ExchangeDialog";
-import { LabelHiddenOnPhones } from "./LabelHiddenOnPhones";
 import { LabelledStat } from "./LabelledStat";
 import { useWallet } from "./useWallet";
 
@@ -28,13 +27,11 @@ export function BalanceStrip({ memberId }: { memberId: string }) {
           </Unit>
         }
       />
-      <Button variant="secondary" size="sm" title={t("earn.submitDay")} disabled={!day.canSubmit} onClick={day.submitToday}>
-        <Icon icon={Send} />
-        <LabelHiddenOnPhones>{t("earn.submitDay")}</LabelHiddenOnPhones>
+      <Button variant="secondary" size="sm" icon={Send} disabled={!day.canSubmit} onClick={day.submitToday}>
+        {t("earn.submitDay")}
       </Button>
-      <Button variant="secondary" size="sm" title={t("wallet.exchange")} onClick={() => setIsExchanging(true)}>
-        <Icon icon={ArrowLeftRight} />
-        <LabelHiddenOnPhones>{t("wallet.exchange")}</LabelHiddenOnPhones>
+      <Button variant="secondary" size="sm" icon={ArrowLeftRight} onClick={() => setIsExchanging(true)}>
+        {t("wallet.exchange")}
       </Button>
       <ExchangeDialog
         memberId={memberId}

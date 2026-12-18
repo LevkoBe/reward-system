@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Trophy } from "lucide-react";
 import { DynamicIcon, type IconName } from "lucide-react/dynamic";
 import {
   Box,
@@ -222,7 +223,7 @@ export function NewAchievementButton({ creator }: { creator: Member }) {
   const [type, setType] = useState<RuleType>("count");
   return (
     <>
-      <CreateButton label={t("create.achievements")} onClick={() => setIsOpen(true)} />
+      <CreateButton icon={Trophy} label={t("create.achievements")} onClick={() => setIsOpen(true)} />
       <Modal open={isOpen} onOpenChange={setIsOpen} title={t("create.achievements")}>
         <Box flow="column" width="fill" className="gap-4">
           <Select

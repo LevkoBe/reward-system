@@ -54,8 +54,7 @@ export function RandomDeedButton({ memberId, cards }: { memberId: string; cards:
 
   return (
     <>
-      <Button variant="secondary" size="sm" disabled={rollableCards.length === 0} onClick={rollAgain}>
-        <Icon icon={Dices} />
+      <Button variant="secondary" size="sm" icon={Dices} disabled={rollableCards.length === 0} onClick={rollAgain}>
         {t("earn.roll")}
       </Button>
       <Modal

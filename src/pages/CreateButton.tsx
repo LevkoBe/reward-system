@@ -1,10 +1,9 @@
-import { Plus } from "lucide-react";
-import { Button, Icon } from "@levkobe/c7one-dev";
+import type { LucideIcon } from "lucide-react";
+import { Button } from "@levkobe/c7one-dev";
 
-export function CreateButton({ label, onClick }: { label: string; onClick: () => void }) {
+export function CreateButton({ icon, label, onClick }: { icon: LucideIcon; label: string; onClick: () => void }) {
   return (
-    <Button variant="secondary" size="sm" onClick={onClick}>
-      <Icon icon={Plus} />
+    <Button variant="secondary" size="sm" icon={icon} onClick={onClick}>
       {label}
     </Button>
   );

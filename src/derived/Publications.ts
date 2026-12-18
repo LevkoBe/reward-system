@@ -120,8 +120,11 @@ export class Publications {
 
   storeDeedsOf(deeds: readonly Deed[], memberId: string): Deed[] {
     const isBankEntry = (deed: Deed) => isPublic(deed) && !deed.archived;
-    const isSponsoredByOther = (deed: Deed) => isSponsoredByOtherThan(deed, memberId) && this.currentApprovalOf(deed) === undefined;
-    return deeds.filter((deed) => isBankEntry(deed) || isSponsoredByOther(deed));
+    return deeds.filter((deed) => isBankEntry(deed) || this.isInStoreSponsoredByOtherThan(deed, memberId));
+  }
+
+  sponsoredByOthersOf(deeds: readonly Deed[], memberId: string): Deed[] {
+    return deeds.filter((deed) => this.isInStoreSponsoredByOtherThan(deed, memberId));
   }
 
   deedPaymentOf(fundedDeed: Deed): DeedPayment {
@@ -143,6 +146,10 @@ export class Publications {
     const replacedIds = new Set(mine.map((item) => item.replacesId));
     const publicItems = items.filter((item) => isPublic(item) && !replacedIds.has(item.id));
     return [...publicItems, ...sponsoredByOthers, ...mine];
+  }
+
+  private isInStoreSponsoredByOtherThan(deed: Deed, memberId: string): boolean {
+    return isSponsoredByOtherThan(deed, memberId) && this.currentApprovalOf(deed) === undefined;
   }
 
   private latestDecision(item: OwnedItem): Publication | undefined {

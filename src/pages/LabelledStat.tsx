@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
-import { HoverCard, Icon, Item, Unit } from "@levkobe/c7one-dev";
-import { LabelHiddenOnPhones } from "./LabelHiddenOnPhones";
+import { HoverCard, Icon, Item, labelHiddenOnPhones, Unit } from "@levkobe/c7one-dev";
 
 interface LabelledStatProps {
   icon: LucideIcon;
@@ -22,7 +21,9 @@ export function LabelledStat({ icon, label, value }: LabelledStatProps) {
   );
   return (
     <Item icon={iconWithLabelCard} trailing={value}>
-      <LabelHiddenOnPhones>{label}</LabelHiddenOnPhones>
+      <Unit as="span" className={labelHiddenOnPhones}>
+        {label}
+      </Unit>
     </Item>
   );
 }

@@ -17,14 +17,14 @@ function AvatarEditor({ profile }: { profile: Profile }) {
   const profiles = useTable("profiles");
   return (
     <Box flow="row" width="fill" className="flex-wrap items-start gap-4">
-      <Box flow="column" width="20rem" className="gap-2">
+      <Box flow="column" width="60+" className="gap-2">
         <p className="text-sm text-fg-muted">{t("profile.drawAvatar")}</p>
         <DrawingPad
           value={profile.avatar}
           onChange={(avatar) => profiles.update(profile.id, { avatar })}
         />
       </Box>
-      <Box flow="column" width="16+">
+      <Box flow="column" width="60+">
         <RecordEditForm
           table="profiles"
           id={profile.id}

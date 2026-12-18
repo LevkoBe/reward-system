@@ -1,4 +1,4 @@
-import { Check, ChevronRight, Lock } from "lucide-react";
+import { Check, Lock, Target } from "lucide-react";
 import type { MilestoneProgress } from "@levkobe/c7one-dev/progression";
 import { Body, Box, Icon, Item, Table, type ColumnDef } from "@levkobe/c7one-dev";
 import { useRows, type Achievement } from "../data/data";
@@ -12,7 +12,7 @@ type SentenceByRuleType = {
   [Type in AchievementRule["type"]]: (rule: Extract<AchievementRule, { type: Type }>) => string;
 };
 
-const iconByLevelState = { reached: Check, next: ChevronRight, locked: Lock };
+const iconByLevelState = { reached: Check, next: Target, locked: Lock };
 
 function levelStateOf(level: number, reachedLevel: number): LevelState {
   if (level <= reachedLevel) return "reached";

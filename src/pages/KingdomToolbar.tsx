@@ -1,7 +1,6 @@
 import { Dices, Eraser, Shield, Swords } from "lucide-react";
-import { Body, Box, Button, Icon } from "@levkobe/c7one-dev";
+import { Body, Box, Button } from "@levkobe/c7one-dev";
 import { useI18n } from "../i18n/i18n";
-import { LabelHiddenOnPhones } from "./LabelHiddenOnPhones";
 
 interface KingdomToolbarProps {
   needsHome: boolean;
@@ -21,26 +20,22 @@ export function KingdomToolbar({ needsHome, hasLostHome, hasDraft, onRandomHome,
     return (
       <Box flow="row" width="fill" className={toolbarClassName}>
         <Body>{t(hasLostHome ? "kingdom.homeLost" : "kingdom.chooseHome")}</Body>
-        <Button variant="secondary" size="sm" title={t("kingdom.randomHome")} onClick={onRandomHome}>
-          <Icon icon={Dices} />
-          <LabelHiddenOnPhones>{t("kingdom.randomHome")}</LabelHiddenOnPhones>
+        <Button variant="secondary" size="sm" icon={Dices} onClick={onRandomHome}>
+          {t("kingdom.randomHome")}
         </Button>
       </Box>
     );
   return (
     <Box flow="row" width="fill" className={toolbarClassName}>
       <Body className="text-sm text-fg-muted max-sm:hidden">{t("kingdom.planHint")}</Body>
-      <Button size="sm" disabled={!hasDraft} title={t("kingdom.march")} onClick={onMarch}>
-        <Icon icon={Swords} />
-        <LabelHiddenOnPhones>{t("kingdom.march")}</LabelHiddenOnPhones>
+      <Button size="sm" disabled={!hasDraft} icon={Swords} onClick={onMarch}>
+        {t("kingdom.march")}
       </Button>
-      <Button variant="secondary" size="sm" disabled={!hasDraft} title={t("kingdom.clearDraft")} onClick={onClearDraft}>
-        <Icon icon={Eraser} />
-        <LabelHiddenOnPhones>{t("kingdom.clearDraft")}</LabelHiddenOnPhones>
+      <Button variant="secondary" size="sm" disabled={!hasDraft} icon={Eraser} onClick={onClearDraft}>
+        {t("kingdom.clearDraft")}
       </Button>
-      <Button variant="secondary" size="sm" title={t("kingdom.hold")} onClick={onHold}>
-        <Icon icon={Shield} />
-        <LabelHiddenOnPhones>{t("kingdom.hold")}</LabelHiddenOnPhones>
+      <Button variant="secondary" size="sm" icon={Shield} onClick={onHold}>
+        {t("kingdom.hold")}
       </Button>
     </Box>
   );

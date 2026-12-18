@@ -57,6 +57,7 @@ function sponsoredGroup() {
     settle: () => settle(tables, owed(), nextTime()),
     copyFor,
     store: (member: Member) => new Publications(publications).storeDeedsOf(deeds, member.id),
+    sponsoredByOthers: (member: Member) => new Publications(publications).sponsoredByOthersOf(deeds, member.id),
     claimOn: (member: Member, deed: Deed) => claim(tables, earn(), member.id, deed, 1, nextTime()),
     claimOnCopy: (member: Member) => claim(tables, earn(), member.id, copyFor(member), 1, nextTime()),
     submitFor: (member: Member) => submit(tables, earn(), member.id, [], nextTime()),
@@ -78,6 +79,12 @@ function kindsIn(entries: { kind: string }[]): string[] {
 }
 
 describe("a deed its author sponsors", () => {
+  it("is listed among the deeds others sponsor for every player but its sponsor", () => {
+    const group = sponsoredGroup();
+    expect(group.sponsoredByOthers(bob).map((deed) => deed.id)).toEqual(["run"]);
+    expect(group.sponsoredByOthers(ann)).toEqual([]);
+  });
+
   it("copies its sponsor into the copy a player takes from the store", () => {
     const group = sponsoredGroup();
     expect(group.copyFor(bob)).toMatchObject({ ownerId: bob.id, origin: "store", payer: "sponsor", sponsorId: ann.id, coin: "silver" });

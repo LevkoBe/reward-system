@@ -33,7 +33,7 @@ import {
   useSponsorCommands,
 } from "../commands/commands";
 import type { Claim, Deed } from "../data/data";
-import { claimPriceOf, isMentor, Purse, rewardPriceOf, rollBonusOf, type InboxEntry, type SubmissionLine } from "../derived/derived";
+import { claimPriceOf, isMentor, Purse, rewardPriceOf, rollBonusOf, sum, type InboxEntry, type SubmissionLine } from "../derived/derived";
 import type { Price } from "../rules/rules";
 import { useI18n } from "../i18n/i18n";
 import { AchievementsTab } from "./AchievementsTab";
@@ -179,8 +179,8 @@ function PublicationRow({ entry }: RowProps<"publication">) {
   );
 }
 
-function lineLabelOf({ claim, deed }: SubmissionLine, missedLabel: string): string {
-  return claim.cause === "miss" ? `${deed.name} · ${missedLabel}` : claimTitleOf(claim, deed);
+function lineLabelOf({ deed, isMissed }: SubmissionLine, missedLabel: string): string {
+  return isMissed ? `${deed.name} · ${missedLabel}` : deed.name;
 }
 
 function SubmissionLines({ lines }: { lines: readonly SubmissionLine[] }) {
@@ -190,11 +190,12 @@ function SubmissionLines({ lines }: { lines: readonly SubmissionLine[] }) {
   return (
     <Box flow="column" width="fill" className="gap-1 text-sm">
       {lines.map((line) => {
-        const bonus = rollBonusOf(line.claim, rollBonus);
+        const netCount = sum(line.claims.map((claim) => claim.sign));
+        const bonus = { ...rollBonus, count: sum(line.claims.map((claim) => rollBonusOf(claim, rollBonus).count)) };
         return (
           <Item
-            key={line.claim.id}
-            className={line.claim.sign < 0 ? "text-fg-muted" : undefined}
+            key={line.claims[0].id}
+            className={netCount < 0 ? "text-fg-muted" : undefined}
             trailing={
               <Box flow="row" className="inline-flex items-center gap-2">
                 {bonus.count > 0 && (
@@ -202,7 +203,7 @@ function SubmissionLines({ lines }: { lines: readonly SubmissionLine[] }) {
                     {t("inbox.rollBonus", { amount: coins.price(bonus) })}
                   </Badge>
                 )}
-                <CoinBadge price={claimPriceOf(line.claim, line.deed)} />
+                <CoinBadge price={claimPriceOf({ sign: netCount }, line.deed)} />
               </Box>
             }
           >

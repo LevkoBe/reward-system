@@ -9,7 +9,7 @@ export { Purse } from "./Purse";
 export { bankPriceLookupOf, claimPriceOf, stakeOf, deedCoinOf, deedPriceOf, rewardPriceOf } from "./itemPrices";
 export { jarCoinsOf } from "./jarCoins";
 export { bonusesAfter } from "./newBonuses";
-export { byAt, latestByAt } from "./rowMath";
+export { byAt, latestByAt, sum } from "./rowMath";
 export { visibleDeeds } from "./visibleDeeds";
 export type { VisibleDeeds } from "./visibleDeeds";
 export { isUnlocked } from "./isUnlocked";
@@ -52,6 +52,7 @@ export {
   ownershipFor,
   privateOwnership,
   publicOwnership,
+  sponsorIdOf,
   targetIdOf,
 } from "./Publications";
 export { deedPaymentKinds } from "./Publications";
