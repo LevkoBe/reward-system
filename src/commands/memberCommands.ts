@@ -5,7 +5,7 @@ import type { WriterOf } from "./writers";
 export type RowsByTable = ReturnType<ReturnType<typeof useReadEveryTable>>;
 
 interface MemberRestartTables {
-  members: Pick<WriterOf<"members">, "insert" | "remove">;
+  members: Pick<WriterOf<"members">, "remove">;
   profiles: Pick<WriterOf<"profiles">, "insert">;
   removeRow: (tableName: TableName, id: string) => void;
 }
@@ -29,11 +29,8 @@ function removeOwnedRows(tables: MemberRestartTables, rowsByTable: RowsByTable, 
   }
 }
 
-export function restartMember(tables: MemberRestartTables, rowsByTable: RowsByTable, member: Member): Member {
-  const { name, email, role } = member;
-  const restarted = tables.members.insert({ name, email, role });
-  copyProfile(tables, rowsByTable, member.id, restarted.id);
+export function replaceMember(tables: MemberRestartTables, rowsByTable: RowsByTable, member: Member, replacement: Member): void {
+  copyProfile(tables, rowsByTable, member.id, replacement.id);
   removeOwnedRows(tables, rowsByTable, member.id);
   tables.members.remove(member.id);
-  return restarted;
 }

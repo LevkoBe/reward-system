@@ -1,13 +1,12 @@
 # Plans
 
-- [x] "Spend" tab
-  - [x] money cap amounts don't fit inside badges in the list representation, overlap with other circles, add bigger padding
-  - [x] "Cart"
-    - [x] list is a bit ugly, use a different list, e.g., same as in other tabs
-    - [x] add "dicard" or even "+"/"-" counter modifiers
+- [ ] color by smth draws line to the right of the chevron, but should be to the left
+- [ ] allow admin to delete non-empty categories along with all their subcategories and items
+- [ ] make the default actions (+/- and tick/cross) to be strictly positive/negative, NOT neutral. Meaning, the "skip" action should only be available through menu.
+
+# Ideation
+
 - [ ] steps count partial completion and reward
-- [ ] paint by smth
-- [ ] pfp
 
 # When I have no other changes to make
 

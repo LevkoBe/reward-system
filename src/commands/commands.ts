@@ -41,7 +41,7 @@ export { useStoreAssignment } from "./useStoreAssignment";
 export { addFromStore } from "./storeCommands";
 export { removeReward } from "./catalogCommands";
 export { useCatalogItemRemoval } from "./useCatalogItemRemoval";
-export { restartMember } from "./memberCommands";
+export { replaceMember } from "./memberCommands";
 export type { RowsByTable } from "./memberCommands";
 export { useMemberRestart } from "./useMemberRestart";
 export {

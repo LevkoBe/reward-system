@@ -20,20 +20,31 @@ function RestartMemberDialog({ member, onClose }: { member: Member | undefined; 
   const { t } = useI18n();
   const restart = useMemberRestart();
   const profiles = useRows("profiles");
+  const [failure, setFailure] = useState<string>();
   const name = member ? memberName(member, profiles) : "";
-  const confirm = () => {
-    if (member) restart(member);
+  const close = () => {
+    setFailure(undefined);
     onClose();
   };
+  const confirm = async () => {
+    if (!member) return;
+    try {
+      await restart(member);
+      close();
+    } catch (error) {
+      setFailure(t("members.inviteFailed", { reason: String(error) }));
+    }
+  };
   const confirmButton = (
-    <Button tone="error" onClick={confirm}>
+    <Button tone="error" onClick={() => void confirm()}>
       <Icon icon={RotateCcw} />
       {t("members.restart")}
     </Button>
   );
   return (
-    <Modal open={member !== undefined} onOpenChange={(open) => !open && onClose()} title={t("members.restartTitle", { name })} footer={confirmButton}>
+    <Modal open={member !== undefined} onOpenChange={(open) => !open && close()} title={t("members.restartTitle", { name })} footer={confirmButton}>
       <Body>{t("members.restartDescription", { name })}</Body>
+      {failure && <Body className="text-error">{failure}</Body>}
     </Modal>
   );
 }

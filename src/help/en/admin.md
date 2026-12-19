@@ -68,7 +68,7 @@ Players' own rewards never reach you: their authors deliver them.
 | --- | --- |
 | **Achievements and grants** | Automatic achievements are earned by rules. Grant the manual ones to a player, one level at a time. |
 | **Catalog** | Earn (the store) and Spend trees. Add and edit categories, deeds and rewards, and drag rows to reorder or move them. Archive what you no longer want offered. |
-| **Members** | Add members, set roles, invite by email (shared groups). **Restart** starts a player over as new: their deeds, orders, progress and coins go; their name, email and look stay. |
+| **Members** | Add members, set roles, invite by email (shared groups). **Restart** starts a player over as new: their deeds, orders, progress and coins go; their name, email, look and invite stay. |
 | **Settings** | Group name, currency name, money name (used by price caps), level scale, admin PIN, and the random-deed bonus. |
 
 ### Writing a good deed

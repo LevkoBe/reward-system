@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { schema, type Deed, type Member, type Profile, type TableName } from "../../data/data";
-import { claim, restartMember, type RowsByTable } from "../commands";
+import { claim, replaceMember, type RowsByTable } from "../commands";
 import { deedRow, memoryGroup, memoryTable, nextTime } from "./memoryGroup";
 
 const ann = { id: "ann", name: "Ann", email: "ann@example.com", role: "player" } as Member;
@@ -34,14 +34,14 @@ function groupWithTwoPlayers() {
 }
 
 describe("restarting a player", () => {
-  it("replaces them with a new member who keeps their name, email and look but nothing they owned", () => {
+  it("moves their look to the new member and removes the old member with everything they owned", () => {
     const { group, members, profiles, deeds, rowsByTable, tables } = groupWithTwoPlayers();
 
-    const restarted = restartMember(tables, rowsByTable, ann);
+    const restarted = memoryTable(members).insert({ name: ann.name, email: ann.email, role: ann.role });
+
+    replaceMember(tables, rowsByTable, ann, restarted);
 
     expect(members.map((member) => member.name)).toEqual(["Bob", "Ann"]);
-    expect(restarted).toMatchObject({ name: "Ann", email: "ann@example.com", role: "player" });
-    expect(restarted.id).not.toBe("ann");
     expect(profiles).toEqual([expect.objectContaining({ memberId: restarted.id, symbol: "🦊", color: "#f80" })]);
     expect(deeds.map((deed) => deed.ownerId)).toEqual(["bob"]);
     expect(group.claims.map((row) => row.memberId)).toEqual(["bob"]);
