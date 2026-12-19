@@ -36,7 +36,13 @@ export { useFundedDeeds } from "./useFundedDeeds";
 export { useWorksheet } from "./useWorksheet";
 export { useStoreDeeds } from "./useStoreDeeds";
 export { useStoreCommands } from "./useStoreCommands";
+export { useStoreAssignment } from "./useStoreAssignment";
 export { addFromStore } from "./storeCommands";
+export { removeReward } from "./catalogCommands";
+export { useCatalogItemRemoval } from "./useCatalogItemRemoval";
+export { restartMember } from "./memberCommands";
+export type { RowsByTable } from "./memberCommands";
+export { useMemberRestart } from "./useMemberRestart";
 export {
   publish,
   unpublish,

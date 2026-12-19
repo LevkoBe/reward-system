@@ -4,11 +4,10 @@ import { TreeView } from "@levkobe/c7one-dev/graph";
 import { Landmark, Plus, UserRound } from "lucide-react";
 import { useStoreDeeds } from "../commands/commands";
 import { useRows, type Deed } from "../data/data";
-import { catalogEntries, deedPriceOf, rowById, storePaymentOf, storeSectionsOf } from "../derived/derived";
+import { catalogEntries, deedPriceOf, rowById, storePaymentOf, storeSectionsOf, type EmptyCategories } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import { useNodeTone } from "../look/look";
-import type { CategoryEditorSubject } from "./CategoryEditorDialog";
-import { useCatalogLeafFilter, useCatalogTreeActions } from "./catalogTreeActions";
+import { useCatalogLeafFilter, useCatalogTreeActions, type CatalogNodeActions } from "./catalogTreeActions";
 import type { CatalogView } from "./catalogView";
 import { CoinBadge } from "./CoinBadge";
 import { EstimateMark } from "./EstimateMark";
@@ -27,10 +26,11 @@ interface StoreTreeProps {
   memberId: string;
   view: CatalogView;
   onOpen: (storeDeed: Deed) => void;
-  onCategoryEdit: (subject: CategoryEditorSubject) => void;
+  emptyCategories: EmptyCategories;
+  nodeActions: CatalogNodeActions;
 }
 
-export function StoreTree({ memberId, view, onOpen, onCategoryEdit }: StoreTreeProps) {
+export function StoreTree({ memberId, view, emptyCategories, onOpen, nodeActions }: StoreTreeProps) {
   const { t, locale } = useI18n();
   const categories = useRows("categories");
   const storeDeeds = useStoreDeeds(memberId);
@@ -50,19 +50,20 @@ export function StoreTree({ memberId, view, onOpen, onCategoryEdit }: StoreTreeP
     const sectionOf = (label: string, icon: IconSource, deeds: readonly Deed[]) => ({
       label,
       icon,
-      items: catalogEntries(categories, "earn", deeds, leafOf, t("category.uncategorized")),
+      items: catalogEntries(categories, "earn", deeds, leafOf, t("category.uncategorized"), emptyCategories),
     });
     const { commonDeeds, deedsByAuthorId } = storeSectionsOf(storeDeeds);
     const authorSections = [...deedsByAuthorId]
       .map(([authorId, deeds]) => sectionOf(nameById.get(authorId) ?? "", UserRound, deeds))
       .sort((left, right) => left.label.localeCompare(right.label, locale));
-    const commonSections = commonDeeds.length > 0 ? [sectionOf(t("store.common"), Landmark, commonDeeds)] : [];
+    const commonSection = sectionOf(t("store.common"), Landmark, commonDeeds);
+    const commonSections = commonSection.items.length > 0 ? [commonSection] : [];
     return [...commonSections, ...authorSections];
-  }, [categories, storeDeeds, nameById, locale, t]);
+  }, [categories, storeDeeds, nameById, locale, t, emptyCategories]);
 
   const isShown = useCatalogLeafFilter(deedById, view, "earn");
   const nodeTone = useNodeTone(deedById, view.colorBy);
-  const treeActions = useCatalogTreeActions<Deed>({ rowById: deedById, open: onOpen, onCategoryEdit });
+  const treeActions = useCatalogTreeActions<Deed>({ rowById: deedById, open: onOpen, nodeActions });
 
   if (items.length === 0) return <EmptyMessage message={t("store.empty")} />;
   return (

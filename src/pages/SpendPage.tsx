@@ -24,7 +24,7 @@ function useRewardEditing(memberId: string) {
 function MemberSpendPage({ memberId }: { memberId: string }) {
   const { t } = useI18n();
   const [view, setView] = useState(defaultCatalogView);
-  const { openReward, editCategory, createButtons, editorDialogs } = useRewardEditing(memberId);
+  const { openReward, nodeActions, createButtons, editorDialogs } = useRewardEditing(memberId);
   return (
     <Box flow="column" width="fill" height="fill">
       <BalanceStrip memberId={memberId} />
@@ -40,7 +40,7 @@ function MemberSpendPage({ memberId }: { memberId: string }) {
             icon: ShoppingBag,
             label: t("spend.catalog"),
             content: (
-              <RewardTree purpose="buy" memberId={memberId} view={view} onOpen={openReward} onCategoryEdit={editCategory} />
+              <RewardTree purpose="buy" memberId={memberId} view={view} onOpen={openReward} nodeActions={nodeActions} />
             ),
           },
           {
@@ -70,13 +70,13 @@ function MemberSpendPage({ memberId }: { memberId: string }) {
 
 function MentorSpendPage({ memberId }: { memberId: string }) {
   const [view, setView] = useState(defaultCatalogView);
-  const { openReward, editCategory, createButtons, editorDialogs } = useRewardEditing(memberId);
+  const { openReward, nodeActions, createButtons, editorDialogs } = useRewardEditing(memberId);
   return (
     <Box flow="column" width="fill" height="fill">
       <FilterBar actions={createButtons}>
         <CatalogViewFilters side="spend" memberId={memberId} view={view} onViewChange={setView} />
       </FilterBar>
-      <RewardTree purpose="edit" memberId={memberId} view={view} onOpen={openReward} onCategoryEdit={editCategory} />
+      <RewardTree purpose="edit" memberId={memberId} view={view} onOpen={openReward} nodeActions={nodeActions} />
       {editorDialogs}
     </Box>
   );

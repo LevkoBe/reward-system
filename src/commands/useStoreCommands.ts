@@ -1,11 +1,9 @@
-import { useRows, useTable, type Deed } from "../data/data";
-import { nextOrder } from "../derived/derived";
-import { addFromStore } from "./storeCommands";
+import type { Deed } from "../data/data";
+import { useStoreAssignment } from "./useStoreAssignment";
 
 export function useStoreCommands(memberId: string) {
-  const deedRows = useRows("deeds");
-  const deeds = useTable("deeds");
+  const assignTo = useStoreAssignment();
   return {
-    addFromStore: (storeDeed: Deed) => addFromStore(deeds, memberId, storeDeed, nextOrder(deedRows)),
+    addFromStore: (storeDeed: Deed) => assignTo(memberId, storeDeed),
   };
 }

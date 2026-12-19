@@ -102,7 +102,7 @@ function MemberEarnPage({ memberId }: { memberId: string }) {
   const { mode, sort, view } = filterValues;
   const [tab, setTab] = useState("plan");
   const [openStoreDeed, setOpenStoreDeed] = useState<Deed>();
-  const { editItem: openDeed, editCategory, createButtons, editorDialogs } = useCatalogEditing("earn");
+  const { editItem: openDeed, nodeActions, createButtons, editorDialogs } = useCatalogEditing("earn");
   const { addFromStore } = useStoreCommands(memberId);
   const deedCards = useDeedCards(memberId, view, sort);
 
@@ -144,7 +144,7 @@ function MemberEarnPage({ memberId }: { memberId: string }) {
                   kinds={view.kinds}
                   layout="vertical"
                   onOpen={openDeed}
-                  onCategoryEdit={editCategory}
+                  nodeActions={nodeActions}
                 />
               ),
             },
@@ -152,7 +152,7 @@ function MemberEarnPage({ memberId }: { memberId: string }) {
               value: "store",
               icon: Store,
               label: t("earn.store"),
-              content: <StoreTree memberId={memberId} view={view} onOpen={setOpenStoreDeed} onCategoryEdit={editCategory} />,
+              content: <StoreTree memberId={memberId} view={view} emptyCategories="hide" onOpen={setOpenStoreDeed} nodeActions={nodeActions} />,
             },
             {
               value: "sponsored",
@@ -172,14 +172,14 @@ function MemberEarnPage({ memberId }: { memberId: string }) {
 function MentorEarnPage({ memberId }: { memberId: string }) {
   const [view, setView] = useState(defaultCatalogView);
   const [sponsoredDeed, setSponsoredDeed] = useState<Deed>();
-  const { editItem, editCategory, createButtons, editorDialogs } = useCatalogEditing("earn");
+  const { editItem, nodeActions, createButtons, editorDialogs } = useCatalogEditing("earn");
   const openStoreDeed = (deed: Deed) => (isPublic(deed) ? editItem(deed) : setSponsoredDeed(deed));
   return (
     <Box flow="column" width="fill" height="fill">
       <FilterBar actions={createButtons}>
         <CatalogViewFilters side="earn" memberId={memberId} view={view} onViewChange={setView} />
       </FilterBar>
-      <StoreTree memberId={memberId} view={view} onOpen={openStoreDeed} onCategoryEdit={editCategory} />
+      <StoreTree memberId={memberId} view={view} emptyCategories="show" onOpen={openStoreDeed} nodeActions={nodeActions} />
       <StoreDeedDialog storeDeed={sponsoredDeed} onClose={() => setSponsoredDeed(undefined)} />
       {editorDialogs}
     </Box>

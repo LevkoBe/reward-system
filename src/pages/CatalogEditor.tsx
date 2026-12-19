@@ -9,7 +9,7 @@ import {
   type TreeNodeProps,
 } from "@levkobe/c7one-dev/graph";
 import { now, useCatalogDrop } from "../commands/commands";
-import { NewRecordForm, useRows } from "../data/data";
+import { NewRecordForm, useRows, type Deed, type Reward } from "../data/data";
 import {
   catalogEntries,
   deedPriceOf,
@@ -18,6 +18,7 @@ import {
   bankStoreOwnership,
   publicOwnership,
   rewardPriceOf,
+  rowById,
   categoryIdOf,
   type CatalogLeaf,
   type CatalogNode,
@@ -31,17 +32,12 @@ import {
   type CatalogItemTable,
 } from "./catalogFields";
 import { CatalogRowDialog } from "./CatalogRowDialog";
-import { useCategoryEntries } from "./catalogTreeActions";
-import { NewCategoryForm, useCategoryEditor } from "./CategoryEditorDialog";
+import { useCatalogTreeActions } from "./catalogTreeActions";
+import { NewCategoryForm } from "./CategoryEditorDialog";
 import { TreeCoinAmount } from "./TreeCoinAmount";
+import { useCatalogEditing } from "./useCatalogEditing";
 
-interface CatalogRow {
-  id: string;
-  name: string;
-  categoryId?: string;
-  archived: boolean;
-  order: number;
-}
+type CatalogRow = Deed | Reward;
 
 interface SelectedRow {
   table: CatalogItemTable;
@@ -110,10 +106,15 @@ export function CatalogEditor({ side }: { side: Side }) {
   const categories = useRows("categories");
   const { rows, amountById } = useSideRows(side);
   const [selectedRow, setSelectedRow] = useState<SelectedRow>();
-  const { editCategory, categoryEditorDialog } = useCategoryEditor(side);
-  const categoryEntries = useCategoryEntries(editCategory);
   const itemTable = itemTableBySide[side];
   const dropOnCatalogRow = useCatalogDrop(itemTable);
+  const catalogRowById = useMemo(() => rowById(rows), [rows]);
+  const { nodeActions, editorDialogs } = useCatalogEditing(side);
+  const { nodeMenu } = useCatalogTreeActions<CatalogRow>({
+    rowById: catalogRowById,
+    open: (row) => setSelectedRow({ table: itemTable, id: row.id }),
+    nodeActions,
+  });
 
   const items = useMemo(() => {
     const active = rows.filter((row) => !row.archived);
@@ -131,12 +132,7 @@ export function CatalogEditor({ side }: { side: Side }) {
     const categoryId = categoryIdOf(item);
     if (!("items" in item))
       setSelectedRow({ table: itemTable, id: item.value });
-    else if (categoryId) editCategory({ purpose: "edit", id: categoryId });
-  };
-
-  const categoryMenu = (item: TreeItem<CatalogLeaf>) => {
-    const categoryId = categoryIdOf(item);
-    return categoryId ? categoryEntries(categoryId) : [];
+    else if (categoryId) nodeActions.editCategory({ purpose: "edit", id: categoryId });
   };
 
   return (
@@ -151,7 +147,7 @@ export function CatalogEditor({ side }: { side: Side }) {
             metrics={(leaf) => ({ price: amountById.get(leaf.value) ?? 0 })}
             amounts={[{ name: "price", label: t("inbox.price") }]}
             onSelect={openNodeEditor}
-            nodeMenu={categoryMenu}
+            nodeMenu={nodeMenu}
             slots={draggableRows}
             storageKey={`reward-system:tree:catalog-${side}`}
           />
@@ -177,7 +173,7 @@ export function CatalogEditor({ side }: { side: Side }) {
         selectedRow={selectedRow}
         onClose={() => setSelectedRow(undefined)}
       />
-      {categoryEditorDialog}
+      {editorDialogs}
     </Box>
   );
 }

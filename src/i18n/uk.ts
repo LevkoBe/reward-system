@@ -141,6 +141,9 @@ export const uk: Translation<typeof en, "uk"> = {
 
   "members.new": "Новий учасник",
   "members.edit": "Змінити",
+  "members.restart": "Почати заново",
+  "members.restartTitle": "Почати {name} заново?",
+  "members.restartDescription": "{name} починає заново як новий гравець: справи, замовлення, прогрес і монети видаляються. Ім’я, пошта й вигляд лишаються.",
 
   "groupMenu.rename": "Перейменувати групу",
   "groupMenu.save": "Зберегти",
@@ -500,6 +503,7 @@ export const uk: Translation<typeof en, "uk"> = {
   "plan.skipDeed": "Пропустити",
   "plan.dueOn": "До {date}",
   "plan.addStep": "Додати крок",
+  "plan.addStepTitle": "Додати крок до {name}",
   "plan.newStep": "Новий крок",
   "earn.done": "Готово",
   "earn.store": "Крамниця",
@@ -507,6 +511,8 @@ export const uk: Translation<typeof en, "uk"> = {
   "earn.showSteps": "Показати кроки",
   "earn.worksheetEmpty": "Справ ще немає. Додай їх із Крамниці або створи власні.",
   "store.add": "Додати до моїх справ",
+  "store.assign": "Призначити гравцеві",
+  "store.assignTitle": "Призначити {name}",
   "store.empty": "Крамниця порожня.",
   "store.common": "Спільне",
   "field.deeds.estimate": "Оцінка часу",

@@ -10,25 +10,26 @@ import {
   useSpendRecords,
 } from "../commands/commands";
 import { useRows, type Reward } from "../data/data";
-import { catalogEntries, isEditableBy, isUnlocked, rewardPriceOf, rowById } from "../derived/derived";
+import { catalogEntries, isEditableBy, isUnlocked, rewardPriceOf, rowById, type EmptyCategories } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
-import type { CategoryEditorSubject } from "./CategoryEditorDialog";
-import { useCatalogLeafFilter, useCatalogTreeActions, useCatalogTreeAmounts } from "./catalogTreeActions";
+import { useCatalogLeafFilter, useCatalogTreeActions, useCatalogTreeAmounts, type CatalogNodeActions } from "./catalogTreeActions";
 import type { CatalogView } from "./catalogView";
 import { titledTreeNodes } from "./titledTreeNodes";
 import { useNodeTone } from "../look/look";
 import { statusLeafRimMarkers, type StatusLeaf } from "./pricedLeaf";
 import { useCoins } from "./useCoins";
 
+const emptyCategoriesByPurpose: Record<RewardTreeProps["purpose"], EmptyCategories> = { buy: "hide", edit: "show" };
+
 interface RewardTreeProps {
   purpose: "buy" | "edit";
   memberId: string;
   view: CatalogView;
   onOpen: (reward: Reward) => void;
-  onCategoryEdit: (subject: CategoryEditorSubject) => void;
+  nodeActions: CatalogNodeActions;
 }
 
-export function RewardTree({ purpose, memberId, view, onOpen, onCategoryEdit }: RewardTreeProps) {
+export function RewardTree({ purpose, memberId, view, onOpen, nodeActions }: RewardTreeProps) {
   const { t } = useI18n();
   const coins = useCoins();
   const categories = useRows("categories");
@@ -61,7 +62,7 @@ export function RewardTree({ purpose, memberId, view, onOpen, onCategoryEdit }: 
         status: publications.statusOf(reward),
         examples: reward.examples,
       };
-      if (!isUnlocked(reward, levelOfAchievement)) {
+      if (purpose === "buy" && !isUnlocked(reward, levelOfAchievement)) {
         return { ...pricedLeaf, label: lockedLabel(reward), icon: Lock, disabled: true };
       }
       const title = isPurchasable(reward, memberId)
@@ -70,8 +71,8 @@ export function RewardTree({ purpose, memberId, view, onOpen, onCategoryEdit }: 
       return { ...pricedLeaf, label: reward.name, title };
     };
     const offered = rewards.filter((reward) => !reward.archived);
-    return catalogEntries(categories, "spend", offered, leafOf, t("category.uncategorized"));
-  }, [categories, rewards, achievements, levelOfAchievement, coins, t, publications, memberId]);
+    return catalogEntries(categories, "spend", offered, leafOf, t("category.uncategorized"), emptyCategoriesByPurpose[purpose]);
+  }, [categories, rewards, achievements, levelOfAchievement, coins, t, publications, memberId, purpose]);
 
   const nodeTone = useNodeTone(rewardById, view.colorBy);
   const amounts = useCatalogTreeAmounts("delivered", t("spend.delivered"), PackageCheck);
@@ -87,7 +88,7 @@ export function RewardTree({ purpose, memberId, view, onOpen, onCategoryEdit }: 
           }
         : undefined,
     edit: { label: t("item.edit.rewards"), isAllowed: (reward) => isEditableBy(reward, memberId) },
-    onCategoryEdit,
+    nodeActions,
   });
 
   const isShown = useCatalogLeafFilter(rewardById, view, "spend");

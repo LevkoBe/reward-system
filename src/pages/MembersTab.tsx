@@ -1,17 +1,42 @@
 import { useState } from "react";
-import { Mail, Pencil } from "lucide-react";
-import { Box, Modal, Surface } from "@levkobe/c7one-dev";
+import { Mail, Pencil, RotateCcw } from "lucide-react";
+import { Body, Box, Button, Icon, Modal, Surface } from "@levkobe/c7one-dev";
+import { useMemberRestart } from "../commands/commands";
 import type { RecordAction } from "@levkobe/c7one-dev/data";
 import {
   NewRecordForm,
   RecordEditForm,
   RecordTable,
+  useRows,
   useTable,
   type Member,
 } from "../data/data";
+import { memberName } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import { useSheetsSource } from "../session/session";
 import { InviteDialog } from "./InviteDialog";
+
+function RestartMemberDialog({ member, onClose }: { member: Member | undefined; onClose: () => void }) {
+  const { t } = useI18n();
+  const restart = useMemberRestart();
+  const profiles = useRows("profiles");
+  const name = member ? memberName(member, profiles) : "";
+  const confirm = () => {
+    if (member) restart(member);
+    onClose();
+  };
+  const confirmButton = (
+    <Button tone="error" onClick={confirm}>
+      <Icon icon={RotateCcw} />
+      {t("members.restart")}
+    </Button>
+  );
+  return (
+    <Modal open={member !== undefined} onOpenChange={(open) => !open && onClose()} title={t("members.restartTitle", { name })} footer={confirmButton}>
+      <Body>{t("members.restartDescription", { name })}</Body>
+    </Modal>
+  );
+}
 
 const localMemberFields = ["name", "role"] as const;
 const sharedMemberFields = ["name", "role", "email"] as const;
@@ -23,6 +48,7 @@ export function MembersTab() {
   const memberFields = isShared ? sharedMemberFields : localMemberFields;
   const [editedMember, setEditedMember] = useState<Member>();
   const [invitedMember, setInvitedMember] = useState<Member>();
+  const [restartedMember, setRestartedMember] = useState<Member>();
   const edit: RecordAction<Member> = {
     label: t("members.edit"),
     icon: Pencil,
@@ -33,6 +59,12 @@ export function MembersTab() {
     icon: Mail,
     run: setInvitedMember,
   };
+  const restart: RecordAction<Member> = {
+    label: t("members.restart"),
+    icon: RotateCcw,
+    tone: "error",
+    run: setRestartedMember,
+  };
   const closeEditor = () => setEditedMember(undefined);
 
   return (
@@ -42,7 +74,7 @@ export function MembersTab() {
           table="members"
           columns={memberFields}
           sort={{ by: "name", direction: "asc" }}
-          actions={isShared ? [edit, invite] : [edit]}
+          actions={isShared ? [edit, invite, restart] : [edit, restart]}
         />
       </Surface>
       <Surface elevated width="fill<28rem" title={t("members.new")}>
@@ -67,6 +99,7 @@ export function MembersTab() {
           />
         )}
       </Modal>
+      <RestartMemberDialog member={restartedMember} onClose={() => setRestartedMember(undefined)} />
       <InviteDialog
         member={invitedMember}
         onClose={() => setInvitedMember(undefined)}

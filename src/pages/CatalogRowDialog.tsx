@@ -1,7 +1,6 @@
 import { Archive, ArchiveRestore, Trash2 } from "lucide-react";
 import { Box, Button, Icon, Modal } from "@levkobe/c7one-dev";
 import { RecordEditForm, useRows, useTable } from "../data/data";
-import { isEmptyCategory } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import {
   categoryFields,
@@ -10,6 +9,7 @@ import {
   type CatalogItemTable,
   type CatalogTable,
 } from "./catalogFields";
+import { useNonEmptyCategoryIds } from "./useNonEmptyCategoryIds";
 
 interface RowProps {
   id: string;
@@ -41,14 +41,8 @@ function ArchiveButton({
 
 function DeleteCategoryButton({ id, onDone }: RowProps) {
   const { t } = useI18n();
-  const categories = useRows("categories");
-  const deeds = useRows("deeds");
-  const rewards = useRows("rewards");
   const categoryTable = useTable("categories");
-  const category = categories.find((row) => row.id === id);
-  const canDelete =
-    category !== undefined &&
-    isEmptyCategory(category, { categories, deeds, rewards });
+  const canDelete = !useNonEmptyCategoryIds().has(id);
   const deleteCategory = () => {
     categoryTable.remove(id);
     onDone();

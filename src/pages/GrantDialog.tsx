@@ -1,7 +1,7 @@
-import { useRows, type Achievement } from "../data/data";
-import { memberName } from "../derived/derived";
+import type { Achievement } from "../data/data";
 import { useI18n } from "../i18n/i18n";
 import { FormDialog } from "./FormDialog";
+import { usePlayerItems } from "./usePlayerItems";
 
 interface GrantDialogProps {
   achievement: Achievement | undefined;
@@ -15,14 +15,7 @@ export function GrantDialog({
   onClose,
 }: GrantDialogProps) {
   const { t } = useI18n();
-  const members = useRows("members");
-  const profiles = useRows("profiles");
-  const playerItems = members
-    .filter((member) => member.role === "player")
-    .map((member) => ({
-      value: member.id,
-      label: memberName(member, profiles),
-    }));
+  const playerItems = usePlayerItems();
   return (
     <FormDialog
       subject={achievement}

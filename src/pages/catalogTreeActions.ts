@@ -1,13 +1,33 @@
 import { useCallback, useMemo } from "react";
-import { Hourglass, Minus, Pencil, Plus, type LucideIcon } from "lucide-react";
+import { FilePlus, FolderPlus, Hourglass, ListPlus, Minus, Pencil, Plus, Trash2, UserPlus, type LucideIcon } from "lucide-react";
 import type { Entries, StepDelta } from "@levkobe/c7one-dev";
 import type { TreeAmount, TreeItem, TreeLeaf } from "@levkobe/c7one-dev/graph";
-import { useRows } from "../data/data";
-import { catalogItemFilter, categoryIdOf, type CatalogItem, type CatalogLeaf } from "../derived/derived";
+import { useRows, useTable, type Deed, type Reward } from "../data/data";
+import {
+  catalogItemFilter,
+  categoryIdOf,
+  isManagedBy,
+  isMentor,
+  isPublic,
+  type CatalogItem,
+  type CatalogLeaf,
+} from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import type { Side } from "../rules/rules";
-import type { CatalogView } from "./catalogView";
+import { useCurrentMember } from "../session/session";
+import { itemTableBySide } from "./catalogFields";
 import type { CategoryEditorSubject } from "./CategoryEditorDialog";
+import type { CatalogView } from "./catalogView";
+import { useNonEmptyCategoryIds } from "./useNonEmptyCategoryIds";
+
+export interface CatalogNodeActions {
+  side: Side;
+  editCategory: (subject: CategoryEditorSubject) => void;
+  createItemIn: (categoryId: string) => void;
+  addStepTo: (deed: Deed) => void;
+  assign: (storeDeed: Deed) => void;
+  removeItem: (item: Deed | Reward) => void;
+}
 
 interface StepAction<Row> {
   apply: (row: Row, delta: StepDelta) => void;
@@ -25,7 +45,7 @@ interface CatalogTreeRows<Row> {
   open: (row: Row) => void;
   step?: StepAction<Row>;
   edit?: EditAction<Row>;
-  onCategoryEdit: (subject: CategoryEditorSubject) => void;
+  nodeActions: CatalogNodeActions;
 }
 
 export function useCatalogTreeAmounts(countName: string, countLabel: string, countIcon: LucideIcon): TreeAmount[] {
@@ -36,12 +56,22 @@ export function useCatalogTreeAmounts(countName: string, countLabel: string, cou
   ];
 }
 
-export function useCategoryEntries(onCategoryEdit: (subject: CategoryEditorSubject) => void) {
+function useCategoryEntries(nodeActions: CatalogNodeActions) {
   const { t } = useI18n();
-  return (categoryId: string): Entries => [
-    { label: t("catalog.edit.categories"), onSelect: () => onCategoryEdit({ purpose: "edit", id: categoryId }) },
-    { label: t("catalog.addSubcategory"), onSelect: () => onCategoryEdit({ purpose: "create", parentId: categoryId }) },
-  ];
+  const member = useCurrentMember();
+  const categoryTable = useTable("categories");
+  const nonEmptyCategoryIds = useNonEmptyCategoryIds();
+  const { editCategory, createItemIn, side } = nodeActions;
+  return (categoryId: string): Entries => {
+    const entries: Entries[number][] = [
+      { label: t("catalog.edit.categories"), icon: Pencil, onSelect: () => editCategory({ purpose: "edit", id: categoryId }) },
+      { label: t(`create.${itemTableBySide[side]}`), icon: FilePlus, onSelect: () => createItemIn(categoryId) },
+      { label: t("catalog.addSubcategory"), icon: FolderPlus, onSelect: () => editCategory({ purpose: "create", parentId: categoryId }) },
+    ];
+    if (member && isMentor(member) && !nonEmptyCategoryIds.has(categoryId))
+      entries.push("-", { label: t("catalog.delete"), icon: Trash2, onSelect: () => categoryTable.remove(categoryId) });
+    return entries;
+  };
 }
 
 function alwaysShown() {
@@ -83,8 +113,27 @@ function editEntriesOf<Row>(row: Row, edit: EditAction<Row> | undefined, open: (
   return [{ label: edit.label, icon: Pencil, onSelect: () => open(row) }];
 }
 
-export function useCatalogTreeActions<Row>(rows: CatalogTreeRows<Row>) {
-  const categoryEntries = useCategoryEntries(rows.onCategoryEdit);
+function useManagementEntries(nodeActions: CatalogNodeActions) {
+  const { t } = useI18n();
+  const member = useCurrentMember();
+  const isDeedTable = itemTableBySide[nodeActions.side] === "deeds";
+  return (row: Deed | Reward): Entries => {
+    if (!member || !isManagedBy(row, member)) return [];
+    const entries: Entries[number][] = [];
+    if (isDeedTable) {
+      const deed = row as Deed;
+      entries.push({ label: t("plan.addStep"), icon: ListPlus, onSelect: () => nodeActions.addStepTo(deed) });
+      if (isMentor(member) && isPublic(deed))
+        entries.push({ label: t("store.assign"), icon: UserPlus, onSelect: () => nodeActions.assign(deed) });
+    }
+    entries.push("-", { label: t("item.delete"), icon: Trash2, onSelect: () => nodeActions.removeItem(row) });
+    return entries;
+  };
+}
+
+export function useCatalogTreeActions<Row extends Deed | Reward>(rows: CatalogTreeRows<Row>) {
+  const categoryEntries = useCategoryEntries(rows.nodeActions);
+  const managementEntries = useManagementEntries(rows.nodeActions);
   const rowOf = (item: TreeItem<CatalogLeaf>) => ("items" in item ? undefined : rows.rowById.get(item.value));
   return {
     onStep: (leaf: TreeLeaf<CatalogLeaf>, delta: StepDelta) => {
@@ -99,7 +148,8 @@ export function useCatalogTreeActions<Row>(rows: CatalogTreeRows<Row>) {
       const categoryId = categoryIdOf(item);
       if (categoryId) return categoryEntries(categoryId);
       const row = rowOf(item);
-      return row ? [...stepEntriesOf(row, rows.step), ...editEntriesOf(row, rows.edit, rows.open)] : [];
+      if (!row) return [];
+      return [...stepEntriesOf(row, rows.step), ...editEntriesOf(row, rows.edit, rows.open), ...managementEntries(row)];
     },
   };
 }

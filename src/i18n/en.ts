@@ -124,6 +124,9 @@ export const en = {
 
   "members.new": "New member",
   "members.edit": "Edit",
+  "members.restart": "Restart",
+  "members.restartTitle": "Restart {name}?",
+  "members.restartDescription": "{name} starts over as a new player: their deeds, orders, progress and coins are removed. Name, email and look stay.",
 
   "groupMenu.rename": "Rename group",
   "groupMenu.save": "Save",
@@ -477,6 +480,7 @@ export const en = {
   "plan.skipDeed": "Skip",
   "plan.dueOn": "Due {date}",
   "plan.addStep": "Add step",
+  "plan.addStepTitle": "Add step to {name}",
   "plan.newStep": "New step",
   "earn.done": "Done",
   "earn.store": "Store",
@@ -484,6 +488,8 @@ export const en = {
   "earn.showSteps": "Show steps",
   "earn.worksheetEmpty": "No deeds yet. Add some from the Store or create your own.",
   "store.add": "Add to my deeds",
+  "store.assign": "Assign to player",
+  "store.assignTitle": "Assign {name}",
   "store.empty": "The store is empty.",
   "store.common": "Common",
   "field.deeds.estimate": "Time estimate",

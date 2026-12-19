@@ -14,7 +14,7 @@ export { visibleDeeds } from "./visibleDeeds";
 export type { VisibleDeeds } from "./visibleDeeds";
 export { isUnlocked } from "./isUnlocked";
 export { catalogEntries, categoryIdOf } from "./catalogEntries";
-export type { CatalogLeaf, CatalogBranch } from "./catalogEntries";
+export type { CatalogLeaf, CatalogBranch, EmptyCategories } from "./catalogEntries";
 export { leaderboard } from "./leaderboard";
 export type { Standing } from "./leaderboard";
 export { deedEvents } from "./deedEvents";
@@ -38,8 +38,8 @@ export type { GroupProgress } from "./owedBonuses";
 export type { OwedEntry } from "./owedEntry";
 export { OfferRecords, isOpeningOffer } from "./OfferRecords";
 export type { OfferState, BetWin } from "./OfferRecords";
-export { isEmptyCategory } from "./isEmptyCategory";
-export type { Catalog } from "./isEmptyCategory";
+export { nonEmptyCategoryIds } from "./nonEmptyCategoryIds";
+export type { Catalog } from "./nonEmptyCategoryIds";
 export { memberName, profileOf } from "./memberName";
 export { byOrder, nextOrder } from "./catalogOrder";
 export {
@@ -48,6 +48,7 @@ export {
   isSponsored,
   isOffered,
   isEditableBy,
+  isManagedBy,
   isMentor,
   ownershipFor,
   privateOwnership,

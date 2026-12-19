@@ -5,6 +5,7 @@ import {
   draftOf,
   now,
   settleDeedPayment,
+  useCatalogItemRemoval,
   usePublicationCommands,
   usePublications,
 } from "../commands/commands";
@@ -22,6 +23,7 @@ import {
   deedOwnershipFor,
   isMentor,
   isPublic,
+  isManagedBy,
   nextOrder,
   ownershipFor,
   type DeedPayment,
@@ -116,11 +118,11 @@ function EditorActionBar({ table, subject, member, intent, onDone }: ActionBarPr
   const { t } = useI18n();
   const publications = usePublications();
   const { unpublish } = usePublicationCommands(table);
-  const writer = useTable(table);
+  const removeItem = useCatalogItemRemoval(table);
   const editedItem = subject.purpose === "edit" ? subject.item : undefined;
   const hasPublishStep = hasPublishStepByTable[table];
   const status = editedItem ? publications.statusOf(editedItem) : "draft";
-  const isOwnItem = editedItem !== undefined && !isPublic(editedItem);
+  const isManaged = editedItem !== undefined && isManagedBy(editedItem, member);
   const canPublish = hasPublishStep && !isMentor(member) && status !== "awaiting";
   const closeAfter = (action: () => void) => () => {
     action();
@@ -128,8 +130,8 @@ function EditorActionBar({ table, subject, member, intent, onDone }: ActionBarPr
   };
   return (
     <Box flow="row" width="fill" data-item-editor-actions="" className="inline-flex items-center gap-2">
-      {isOwnItem && (
-        <Button type="button" variant="ghost" tone="error" onClick={closeAfter(() => writer.remove(editedItem.id))}>
+      {isManaged && (
+        <Button type="button" variant="ghost" tone="error" onClick={closeAfter(() => removeItem(editedItem))}>
           <Icon icon={Trash2} />
           {t("item.delete")}
         </Button>

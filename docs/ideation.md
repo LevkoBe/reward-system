@@ -1,13 +1,5 @@
 # Plans
 
-- [x] add "Mine" and "Others'" sections in the "Sponsored" subtab for convenience (currently only shows "mine" if I understand correctly)
-- [x] "Next" icon (e.g., in "Achievements") resembles toggle, gets confused
-- [x] admin's approval letters get duplicated price counters
-- [x] mobile
-  - [x] reduce "Random deed", "New category", "New deed" to icons only
-  - [x] "Profile" canvas overflows
-  - [x] header looks weird. Move icon-buttons out of menu dropdown into header
-
 # When I have no other changes to make
 
 - [x] use command in the process

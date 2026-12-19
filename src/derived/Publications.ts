@@ -65,6 +65,11 @@ export function isMentor(member: Member): boolean {
   return member.role === "admin";
 }
 
+export function isManagedBy(item: OwnedItem, member: Member): boolean {
+  const isOwn = item.ownerId === member.id && !isPublic(item);
+  return isOwn || (isMentor(member) && isPublic(item));
+}
+
 export function ownershipFor(member: Member) {
   return isMentor(member) ? publicOwnership : privateOwnership(member.id);
 }

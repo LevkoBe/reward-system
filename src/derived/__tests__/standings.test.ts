@@ -7,7 +7,7 @@ import { deedRow, memoryGroup, nextTime, rewardRow } from "../../commands/__test
 import {
   balance,
   catalogEntries,
-  isEmptyCategory,
+  nonEmptyCategoryIds,
   leaderboard,
   lifetimeEarned,
   type CatalogBranch,
@@ -103,9 +103,10 @@ describe("catalog editing", () => {
 
   it("a category is empty only without child categories, Deeds or Rewards, archived ones included", () => {
     const catalog = { categories, deeds: [deedRow({ categoryId: "kitchen", archived: true })], rewards: [rewardRow({ categoryId: "garden" })] };
-    expect(isEmptyCategory(categories[0], catalog)).toBe(false);
-    expect(isEmptyCategory(categories[1], catalog)).toBe(false);
-    expect(isEmptyCategory(categories[2], catalog)).toBe(false);
-    expect(isEmptyCategory(categories[2], { ...catalog, rewards: [] })).toBe(true);
+    const isEmpty = (catalogNow: typeof catalog, index: number) => !nonEmptyCategoryIds(catalogNow).has(categories[index].id);
+    expect(isEmpty(catalog, 0)).toBe(false);
+    expect(isEmpty(catalog, 1)).toBe(false);
+    expect(isEmpty(catalog, 2)).toBe(false);
+    expect(isEmpty({ ...catalog, rewards: [] }, 2)).toBe(true);
   });
 });

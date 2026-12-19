@@ -8,8 +8,7 @@ import { catalogEntries, deedPriceOf, kindOf } from "../derived/derived";
 import type { DeedKind, EarnMode } from "../rules/rules";
 import { useI18n } from "../i18n/i18n";
 import { achievementBadgeOf } from "./achievementBadge";
-import type { CategoryEditorSubject } from "./CategoryEditorDialog";
-import { useCatalogLeafFilter, useCatalogTreeActions, useCatalogTreeAmounts } from "./catalogTreeActions";
+import { useCatalogLeafFilter, useCatalogTreeActions, useCatalogTreeAmounts, type CatalogNodeActions } from "./catalogTreeActions";
 import type { CatalogView } from "./catalogView";
 import { deedRimMarkers, type DeedLeaf } from "./deedRimMarkers";
 import { titledTreeNodes } from "./titledTreeNodes";
@@ -23,7 +22,7 @@ interface DeedTreeProps {
   view: CatalogView;
   layout: TreeLayout;
   onOpen: (deed: Deed) => void;
-  onCategoryEdit: (subject: CategoryEditorSubject) => void;
+  nodeActions: CatalogNodeActions;
 }
 
 export function DeedTree({
@@ -33,7 +32,7 @@ export function DeedTree({
   view,
   layout,
   onOpen,
-  onCategoryEdit,
+  nodeActions,
 }: DeedTreeProps) {
   const { t, tn } = useI18n();
   const categories = useRows("categories");
@@ -104,7 +103,7 @@ export function DeedTree({
       downLabel: t("plan.unclaimOnce"),
     },
     edit: { label: t("item.edit.deeds") },
-    onCategoryEdit,
+    nodeActions,
   });
 
   if (items.length === 0)
