@@ -1,18 +1,6 @@
 {
   "title": {"en": "Privileges", "uk": "Привілеї"},
   "items": [
-    {
-      "name": {"en": "Pick the group activity", "uk": "Вибрати спільне заняття"},
-      "category": "control",
-      "cost": 5,
-      "coin": "silver"
-    },
-    {
-      "name": {"en": "Pick a weekend outing", "uk": "Вибрати прогулянку на вихідних"},
-      "category": "control",
-      "cost": 4,
-      "coin": "gold",
-      "gate": {"achievement": "streakKeeper", "level": 3}
-    }
+    {"name": {"en": "Pick the group activity", "uk": "Вибрати спільне заняття"}, "category": "control", "cost": 1, "coin": "bronze"}
   ]
 }

@@ -61,5 +61,12 @@
     "side": "spend",
     "icon": "sliders-horizontal",
     "name": {"en": "Control", "uk": "Контроль"}
+  },
+  {
+    "key": "general",
+    "side": "spend",
+    "icon": "gift",
+    "color": "#9f5ac4",
+    "name": {"en": "General", "uk": "Загальне"}
   }
 ]

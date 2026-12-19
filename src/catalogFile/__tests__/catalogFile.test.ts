@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { deedRow, memoryTable, rewardRow, storeDeedRow } from "../../commands/__tests__/memoryGroup";
-import type { Achievement, Category, Deed, Member, Reward } from "../../data/data";
+import type { Achievement, Category, Deed, Member, Order, Reward } from "../../data/data";
 import { catalogFileOf, importCatalog, parseCatalogFile, type CatalogRows } from "../catalogFile";
 
 const mentor = { id: "mentor", name: "Mentor", role: "admin" } as Member;
@@ -17,7 +17,7 @@ const sourceCategories = [
   categoryRow("treats", "Treats", "spend"),
 ];
 
-const hero = { id: "hero", name: "Hero", stage: "public" } as Achievement;
+const hero = { id: "hero", name: "Hero", icon: "star", rule: { type: "manual", levels: [1, 2] }, bonusRate: 10, stage: "public", revision: 0 } as Achievement;
 
 function sourceRows(): CatalogRows {
   return {
@@ -32,10 +32,15 @@ function sourceRows(): CatalogRows {
 }
 
 function emptyGroup(categories: Category[] = [], achievements: Achievement[] = []) {
-  const rows = { categories, achievements, deeds: [] as Deed[], rewards: [] as Reward[] };
+  const rows = { categories, achievements, deeds: [] as Deed[], rewards: [] as Reward[], orders: [] as Order[] };
   return {
     rows,
-    tables: { categories: memoryTable(rows.categories), deeds: memoryTable(rows.deeds), rewards: memoryTable(rows.rewards) },
+    tables: {
+      categories: memoryTable(rows.categories),
+      deeds: memoryTable(rows.deeds),
+      rewards: memoryTable(rows.rewards),
+      achievements: memoryTable(rows.achievements),
+    },
   };
 }
 
@@ -57,8 +62,9 @@ describe("catalog file", () => {
 
   it("imports into a mentor's group as public items, recreating the category path and the achievement gate", () => {
     const group = emptyGroup([], [{ ...hero, id: "hero2" }]);
-    const counts = importCatalog(group.tables, roundTrip(mentor, false), group.rows, mentor, "all");
-    expect(counts).toEqual({ deeds: 2, rewards: 1 });
+    const counts = importCatalog(group.tables, roundTrip(mentor, false), group.rows, mentor, { scope: "all", mode: "add" });
+    expect(counts).toEqual({ deeds: 2, rewards: 1, achievements: 1 });
+    expect(group.rows.achievements.map((achievement) => achievement.id)).toEqual(["hero2"]);
     const kitchen = group.rows.categories.find((category) => category.name === "Kitchen")!;
     const chores = group.rows.categories.find((category) => category.name === "Chores")!;
     expect(kitchen.parentId).toBe(chores.id);
@@ -71,7 +77,7 @@ describe("catalog file", () => {
 
   it("imports into a player's group as their own deeds asking the bank to pay, never creating categories", () => {
     const group = emptyGroup([categoryRow("c", "Chores", "earn"), categoryRow("s", "Sweets", "spend")]);
-    importCatalog(group.tables, roundTrip(mentor, false), group.rows, bob, "all");
+    importCatalog(group.tables, roundTrip(mentor, false), group.rows, bob, { scope: "all", mode: "add" });
     expect(group.rows.categories).toHaveLength(2);
     const dishes = group.rows.deeds.find((deed) => deed.name === "Dishes")!;
     expect(dishes).toMatchObject({ categoryId: "c", ownerId: "bob", stage: "published", origin: "written", payer: "nobody", requestedPayer: "bank" });
@@ -80,14 +86,14 @@ describe("catalog file", () => {
 
   it("imports only the author's own items when asked", () => {
     const group = emptyGroup();
-    const counts = importCatalog(group.tables, roundTrip(ann, false), group.rows, mentor, "exportersOwn");
-    expect(counts).toEqual({ deeds: 1, rewards: 0 });
+    const counts = importCatalog(group.tables, roundTrip(ann, false), group.rows, mentor, { scope: "exportersOwn", mode: "add" });
+    expect(counts).toEqual({ deeds: 1, rewards: 0, achievements: 0 });
     expect(group.rows.deeds.map((deed) => deed.name)).toEqual(["Ann's run"]);
   });
 
   it("carries each deed's and reward's examples into the importing group", () => {
     const group = emptyGroup();
-    importCatalog(group.tables, roundTrip(mentor, false), group.rows, mentor, "all");
+    importCatalog(group.tables, roundTrip(mentor, false), group.rows, mentor, { scope: "all", mode: "add" });
     expect(group.rows.deeds.find((deed) => deed.name === "Dishes")?.examples).toEqual(["Plates", "Pans"]);
     expect(group.rows.rewards[0].examples).toEqual(["Cupcake"]);
   });
@@ -100,7 +106,7 @@ describe("catalog file", () => {
 
   it("carries a deed's time estimate into the importing group", () => {
     const group = emptyGroup();
-    importCatalog(group.tables, roundTrip(mentor, false), group.rows, bob, "all");
+    importCatalog(group.tables, roundTrip(mentor, false), group.rows, bob, { scope: "all", mode: "add" });
     expect(group.rows.deeds.find((deed) => deed.name === "Dishes")).toMatchObject({ estimate: 20, requestedPayer: "bank" });
     expect(group.rows.deeds.find((deed) => deed.name === "Dishes")?.authorId).toBeUndefined();
   });
@@ -109,7 +115,7 @@ describe("catalog file", () => {
     const file = roundTrip(mentor, false);
     Object.assign(file.deeds[0].content, { estimate: "half an hour" });
     const group = emptyGroup();
-    importCatalog(group.tables, file, group.rows, mentor, "all");
+    importCatalog(group.tables, file, group.rows, mentor, { scope: "all", mode: "add" });
     const dishes = group.rows.deeds.find((deed) => deed.name === "Dishes")!;
     expect(dishes.estimate).toBeUndefined();
     expect(dishes.name).toBe("Dishes");
@@ -119,7 +125,7 @@ describe("catalog file", () => {
     const file = roundTrip(mentor, false);
     Object.assign(file.deeds[0].content, { coin: "diamond" });
     const group = emptyGroup();
-    const counts = importCatalog(group.tables, file, group.rows, mentor, "all");
+    const counts = importCatalog(group.tables, file, group.rows, mentor, { scope: "all", mode: "add" });
     expect(counts.deeds).toBe(1);
     expect(group.rows.deeds.map((deed) => deed.name)).toEqual(["Ann's run"]);
   });
@@ -129,10 +135,46 @@ describe("catalog file", () => {
     file.deeds.forEach((item) => Object.assign(item.content, { goal: 3, limit: 2 }));
     file.rewards.forEach((item) => Object.assign(item.content, { limit: 1 }));
     const group = emptyGroup();
-    importCatalog(group.tables, file, group.rows, mentor, "all");
+    importCatalog(group.tables, file, group.rows, mentor, { scope: "all", mode: "add" });
     for (const row of [...group.rows.deeds, ...group.rows.rewards]) {
       expect(row).not.toHaveProperty("goal");
       expect(row).not.toHaveProperty("limit");
     }
+  });
+
+  it("carries an achievement with its rule's category into a new group", () => {
+    const counter = { ...hero, id: "counter", name: "Dish washer", rule: { type: "countIn", categoryId: "kitchen", levels: [5] } } as Achievement;
+    const rows = { ...sourceRows(), achievements: [counter] };
+    const file = parseCatalogFile(JSON.stringify(catalogFileOf(rows, mentor, false)))!;
+    const group = emptyGroup();
+    importCatalog(group.tables, file, group.rows, mentor, { scope: "all", mode: "add" });
+    const kitchen = group.rows.categories.find((category) => category.name === "Kitchen")!;
+    expect(group.rows.achievements).toEqual([
+      expect.objectContaining({ name: "Dish washer", stage: "public", rule: { type: "countIn", categoryId: kitchen.id, levels: [5] } }),
+    ]);
+  });
+
+  it("replaces the store: public items go, an ordered reward is archived, a same-named achievement keeps its id", () => {
+    const group = emptyGroup(sourceCategories.map((category) => ({ ...category })), [
+      { ...hero, id: "oldHero", bonusRate: 5 },
+      { ...hero, id: "gone", name: "Gone" },
+    ]);
+    group.rows.deeds.push(storeDeedRow({ id: "oldDeed", name: "Old deed" }), deedRow({ id: "annsCopy", name: "Ann's copy", ownerId: "ann" }));
+    group.rows.rewards.push(rewardRow({ id: "ordered", name: "Ordered" }), rewardRow({ id: "unordered", name: "Unordered" }));
+    group.rows.orders.push({ id: "order", memberId: "ann", rewardId: "ordered", placed: true, at: "2026-01-01T00:00:00Z" } as Order);
+
+    importCatalog(group.tables, roundTrip(mentor, false), group.rows, mentor, { scope: "all", mode: "replaceStore" });
+
+    expect(group.rows.deeds.map((deed) => deed.name)).toEqual(["Ann's copy", "Dishes", "Ann's run"]);
+    expect(group.rows.rewards.map((reward) => [reward.name, reward.archived])).toEqual([["Ordered", true], ["Cake", false]]);
+    expect(group.rows.achievements).toEqual([expect.objectContaining({ id: "oldHero", bonusRate: 10 })]);
+    expect(group.rows.rewards[1].gateAchievementId).toBe("oldHero");
+  });
+
+  it("lets only the admin replace the store", () => {
+    const group = emptyGroup();
+    group.rows.deeds.push(storeDeedRow({ id: "oldDeed", name: "Old deed" }));
+    importCatalog(group.tables, roundTrip(mentor, false), group.rows, bob, { scope: "all", mode: "replaceStore" });
+    expect(group.rows.deeds.map((deed) => deed.name)).toContain("Old deed");
   });
 });

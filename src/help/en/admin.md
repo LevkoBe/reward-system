@@ -33,10 +33,11 @@ Their email must also be on the owner's list of Google test users (see `docs/set
 
 The header's group menu switches between groups on this device, creates a new one, and renames or deletes the current one. Deleting a local group erases its data. On the admin's device, deleting a shared group deletes its spreadsheet from Google Drive for good, for everyone; on other devices it only removes the group from that device. When a group's spreadsheet is gone, every device removes the group by itself and says so. If the spreadsheet comes back, its join link adds the group again.
 
-It also has **Export…** and **Import…** for deeds and rewards:
+It also has **Export…** and **Import…** for deeds, rewards and achievements:
 
 - **Export** saves a file with **everything I can see** (your deeds, the store and the rewards), **only mine**, or **the whole group, as a backup** (every table). A file never says who pays for a deed.
-- **Import** reads an export and adds **everything in the file** or **only what its author made**. A player's imports arrive as their own deeds that ask the bank to pay, and as draft rewards. The admin's imports go straight into the store and the catalog. Deeds that don't fit the current format are skipped.
+- **Import** reads an export and adds **everything in the file** or **only what its author made**. A player's imports arrive as their own deeds that ask the bank to pay, and as draft rewards. The admin's imports go straight into the store and the catalog. Deeds that don't fit the current format are skipped. An achievement whose name the group already has updates that achievement instead of adding a second one.
+- The admin can also pick **Replace the store with the file**: the store's deeds, the group rewards and the group achievements missing from the file are removed first, then the file is imported. A reward someone ordered is archived instead, so its order stays in the Inbox. Players' own deeds and rewards stay.
 - Categories are matched by name. The admin's import creates missing ones; a player's import puts items in the nearest existing category.
 
 ## Your pages
@@ -68,7 +69,7 @@ Players' own rewards never reach you: their authors deliver them.
 | **Achievements and grants** | Automatic achievements are earned by rules. Grant the manual ones to a player, one level at a time. |
 | **Catalog** | Earn (the store) and Spend trees. Add and edit categories, deeds and rewards, and drag rows to reorder or move them. Archive what you no longer want offered. |
 | **Members** | Add members, set roles, invite by email (shared groups). **Restart** starts a player over as new: their deeds, orders, progress and coins go; their name, email and look stay. |
-| **Settings** | Group name, currency name, exchange rate and money name (the Spend page shows an approximate real-money value), level scale, admin PIN, and the random-deed bonus. |
+| **Settings** | Group name, currency name, money name (used by price caps), level scale, admin PIN, and the random-deed bonus. |
 
 ### Writing a good deed
 
@@ -91,6 +92,7 @@ Under **Advanced**:
 | Field | Meaning |
 | --- | --- |
 | Cost and coin | The price |
+| Price cap | The most real money the item may cost, such as 1000 for "a toy up to 1000 UAH". Players see it on the reward and may pick anything up to it. You set it, and you confirm it when you approve a player's reward. |
 | Required achievement and level | Locked until the player reaches that achievement level |
 
 ### Judging bets

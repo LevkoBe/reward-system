@@ -35,6 +35,7 @@ export const rewardFields = [
   "gateAchievementId",
   "gateLevel",
   ["cost", "coin"],
+  "priceCap",
 ] as const;
 
 export const itemTableBySide = {

@@ -1,43 +1,10 @@
 {
   "title": {"en": "Devices and games", "uk": "Гаджети й ігри"},
   "items": [
-    {
-      "name": {"en": "Phone or earbuds accessory", "uk": "Аксесуар для телефона чи навушників"},
-      "category": "devicesTech",
-      "cost": 2,
-      "coin": "gold"
-    },
-    {
-      "name": {"en": "Headphones", "uk": "Навушники"},
-      "category": "devicesTech",
-      "cost": 4,
-      "coin": "unique"
-    },
-    {
-      "name": {"en": "Video game", "uk": "Відеогра"},
-      "category": "devicesTech",
-      "cost": 3,
-      "coin": "unique"
-    },
-    {
-      "name": {"en": "Smartphone", "uk": "Смартфон"},
-      "category": "devicesTech",
-      "cost": 30,
-      "coin": "unique",
-      "gate": {"achievement": "streakKeeper", "level": 4}
-    },
-    {
-      "name": {"en": "Laptop", "uk": "Ноутбук"},
-      "category": "devicesTech",
-      "cost": 67,
-      "coin": "unique",
-      "gate": {"achievement": "streakKeeper", "level": 5}
-    },
-    {
-      "name": {"en": "In-game title or cosmetic perk", "uk": "Ігровий титул чи косметичний бонус"},
-      "category": "promotions",
-      "cost": 2,
-      "coin": "gold"
-    }
+    {"name": {"en": "Headphones", "uk": "Навушники"}, "category": "devicesTech", "cost": 10, "coin": "unique", "priceCap": 1000},
+    {"name": {"en": "Video game", "uk": "Відеогра"}, "category": "devicesTech", "cost": 10, "coin": "unique", "priceCap": 1000},
+    {"name": {"en": "Smartphone", "uk": "Смартфон"}, "category": "devicesTech", "cost": 50, "coin": "unique", "priceCap": 5000, "gate": {"achievement": "streakKeeper", "level": 4}},
+    {"name": {"en": "Laptop", "uk": "Ноутбук"}, "category": "devicesTech", "cost": 100, "coin": "unique", "priceCap": 10000, "gate": {"achievement": "streakKeeper", "level": 5}},
+    {"name": {"en": "In-game title or cosmetic perk", "uk": "Ігровий титул чи косметичний бонус"}, "category": "promotions", "cost": 1, "coin": "gold"}
   ]
 }

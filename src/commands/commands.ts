@@ -54,7 +54,7 @@ export {
   approvalTermsOf,
   contentOf,
 } from "./publicationCommands";
-export type { PublicationTables, ItemRow, ApprovalTermsByTable } from "./publicationCommands";
+export type { PublicationTables, ItemRow, ApprovalTermsByTable, RewardTerms } from "./publicationCommands";
 export { usePublicationCommands } from "./usePublicationCommands";
 export { useIdeaConversion } from "./useIdeaConversion";
 export { answerOffer, repay, nameWinner } from "./offerCommands";

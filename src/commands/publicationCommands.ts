@@ -36,9 +36,14 @@ export interface PublicationTables {
   publications: Pick<WriterOf<"publications">, "insert">;
 }
 
+export interface RewardTerms {
+  price: Price;
+  priceCap?: number;
+}
+
 export interface ApprovalTermsByTable {
   deeds: Price;
-  rewards: Price;
+  rewards: RewardTerms;
   achievements: number;
 }
 
@@ -55,9 +60,12 @@ const termsByTable: { [Table in OwnedItemTable]: TableTerms<ApprovalTermsByTable
     recordedPriceOf: (price) => price,
   },
   rewards: {
-    termsOf: (reward) => ({ count: Number(reward.cost ?? 0), coin: (reward.coin as CoinKind | undefined) ?? "bronze" }),
-    fieldsOf: (price) => ({ cost: price.count, coin: price.coin }),
-    recordedPriceOf: (price) => price,
+    termsOf: (reward) => ({
+      price: { count: Number(reward.cost ?? 0), coin: (reward.coin as CoinKind | undefined) ?? "bronze" },
+      priceCap: reward.priceCap as number | undefined,
+    }),
+    fieldsOf: ({ price, priceCap }) => ({ cost: price.count, coin: price.coin, priceCap }),
+    recordedPriceOf: ({ price }) => price,
   },
   achievements: {
     termsOf: (achievement) => Number(achievement.bonusRate ?? 0),

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Box, Input, Select } from "@levkobe/c7one-dev";
-import type { ApprovalTermsByTable } from "../commands/commands";
+import type { ApprovalTermsByTable, RewardTerms } from "../commands/commands";
 import { deedCoinOf, deedPriceOf } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import type { CoinKind, DeedCoin, OwnedItemTable, Price } from "../rules/rules";
@@ -40,6 +40,30 @@ function CountedPriceInput({ terms: price, onTermsChange }: TermsInputProps<Pric
   );
 }
 
+function PriceCapInput({ priceCap, onPriceCapChange }: { priceCap: number | undefined; onPriceCapChange: (priceCap: number | undefined) => void }) {
+  const { t } = useI18n();
+  return (
+    <Input
+      type="number"
+      min={0}
+      width={24}
+      aria-label={t("field.rewards.priceCap")}
+      placeholder={t("field.rewards.priceCap")}
+      value={priceCap ?? ""}
+      onChange={(event) => onPriceCapChange(event.target.value === "" ? undefined : Number(event.target.value))}
+    />
+  );
+}
+
+function RewardTermsInput({ terms, onTermsChange }: TermsInputProps<RewardTerms>) {
+  return (
+    <Box flow="row" className="inline-flex c7-align gap-2">
+      <CountedPriceInput terms={terms.price} onTermsChange={(price) => onTermsChange({ ...terms, price })} />
+      <PriceCapInput priceCap={terms.priceCap} onPriceCapChange={(priceCap) => onTermsChange({ ...terms, priceCap })} />
+    </Box>
+  );
+}
+
 function DeedPriceInput({ terms: price, onTermsChange }: TermsInputProps<Price>) {
   const { t } = useI18n();
   const { deedCoinItems } = useCoins();
@@ -62,7 +86,7 @@ type TermsInputOf<Table extends OwnedItemTable> = (props: TermsInputProps<Approv
 
 const termsInputByTable: { [Table in OwnedItemTable]: TermsInputOf<Table> } = {
   deeds: DeedPriceInput,
-  rewards: CountedPriceInput,
+  rewards: RewardTermsInput,
   achievements: BonusRateInput,
 };
 

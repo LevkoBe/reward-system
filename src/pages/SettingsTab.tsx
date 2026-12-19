@@ -6,7 +6,6 @@ import { useGroupRenaming } from "../session/session";
 const settingsFields = [
   "groupName",
   "currencyName",
-  "exchangeRate",
   "moneyName",
   "adminPin",
   ["rollBonus", "rollBonusCoin"],

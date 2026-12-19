@@ -1,0 +1,7 @@
+{
+  "title": {"en": "General", "uk": "Загальне"},
+  "items": [
+    {"name": {"en": "Toy", "uk": "Іграшка"}, "category": "general", "cost": 11, "coin": "unique", "priceCap": 1000},
+    {"name": {"en": "Toy", "uk": "Іграшка"}, "category": "general", "cost": 3, "coin": "unique", "priceCap": 250}
+  ]
+}

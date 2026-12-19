@@ -165,16 +165,18 @@ function isOnSide(side: Side) {
 }
 
 export const schema = defineSchema({
-  settings: table({
-    groupName: field.text(),
-    currencyName: field.text(),
-    exchangeRate: field.number(),
-    moneyName: field.text(),
-    levelScale: field.choice(levelScales),
-    adminPin: field.text().optional(),
-    rollBonus: field.number().optional(),
-    rollBonusCoin: field.choice(coinKinds).optional(),
-  }),
+  settings: table(
+    {
+      groupName: field.text(),
+      currencyName: field.text(),
+      moneyName: field.text(),
+      levelScale: field.choice(levelScales),
+      adminPin: field.text().optional(),
+      rollBonus: field.number().optional(),
+      rollBonusCoin: field.choice(coinKinds).optional(),
+    },
+    { version: 2, migrate: withoutFields("exchangeRate") },
+  ),
   members: table(
     {
       name: field.text(),
@@ -240,6 +242,7 @@ export const schema = defineSchema({
       categoryId: field.ref("categories").where(isOnSide("spend")),
       cost: field.number(),
       coin: field.choice(coinKinds),
+      priceCap: field.number().optional(),
       gateAchievementId: field.ref("achievements").optional(),
       gateLevel: field.number().optional(),
       ...ownership,

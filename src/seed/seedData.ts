@@ -11,6 +11,7 @@ interface SeedCategory {
   key: string;
   side: Side;
   icon: IconName;
+  color?: string;
   name: LocalizedText;
 }
 
@@ -38,7 +39,6 @@ interface SeedAchievement {
 }
 
 interface SeedEconomy {
-  exchangeRate: number;
   levelScale: LevelScale;
   currencyName: LocalizedText;
   moneyName: LocalizedText;
@@ -57,6 +57,7 @@ export interface SeedReward {
   category: string;
   cost: number;
   coin: CoinKind;
+  priceCap?: number;
   gate?: { achievement: string; level: number };
 }
 

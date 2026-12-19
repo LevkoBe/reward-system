@@ -59,6 +59,7 @@ export function RewardTree({ purpose, memberId, view, onOpen, nodeActions }: Rew
       const pricedLeaf = {
         value: reward.id,
         price: rewardPriceOf(reward),
+        priceCap: reward.priceCap,
         status: publications.statusOf(reward),
         examples: reward.examples,
       };

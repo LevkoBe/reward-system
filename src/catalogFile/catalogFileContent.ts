@@ -2,13 +2,16 @@ import { dayKeyOf, parseJsonOrNull } from "@levkobe/c7one-dev";
 import { contentOf, type ItemRow } from "../commands/commands";
 import type { Achievement, Category, Deed, Member, Reward } from "../data/data";
 import { categoryChain, isMentor, isPublic } from "../derived/derived";
-import type { Side } from "../rules/rules";
+import type { AchievementRule, Side } from "../rules/rules";
 
 export const exportScopes = ["visible", "mine", "backup"] as const;
 export type ExportScope = (typeof exportScopes)[number];
 
 export const importScopes = ["all", "exportersOwn"] as const;
 export type ImportScope = (typeof importScopes)[number];
+
+export const importModes = ["add", "replaceStore"] as const;
+export type ImportMode = (typeof importModes)[number];
 
 const fileApp = "reward-system";
 const fileVersion = 1;
@@ -34,6 +37,7 @@ export interface CatalogFile {
   categories: FileCategory[];
   deeds: FileItem[];
   rewards: FileItem[];
+  achievements?: FileItem[];
 }
 
 interface GroupBackup {
@@ -50,7 +54,7 @@ export interface CatalogRows {
   rewards: readonly Reward[];
 }
 
-function isExportersOwn(item: Deed | Reward, member: Member): boolean {
+function isExportersOwn(item: Deed | Reward | Achievement, member: Member): boolean {
   return item.ownerId === member.id || (isMentor(member) && isPublic(item));
 }
 
@@ -83,7 +87,7 @@ class CatalogFileBuilder {
   }
 
   fileOf(isOnlyOwn: boolean): CatalogFile {
-    const isIncluded = (item: Deed | Reward) => !isOnlyOwn || isExportersOwn(item, this.member);
+    const isIncluded = (item: Deed | Reward | Achievement) => !isOnlyOwn || isExportersOwn(item, this.member);
     return {
       app: fileApp,
       kind: "catalog",
@@ -91,6 +95,17 @@ class CatalogFileBuilder {
       categories: this.rows.categories.map((category) => this.fileCategoryOf(category)),
       deeds: this.rows.deeds.filter(isIncluded).map((deed) => this.fileItemOf(deed)),
       rewards: this.rows.rewards.filter(isIncluded).map((reward) => this.fileItemOf(reward)),
+      achievements: this.rows.achievements.filter(isIncluded).map((achievement) => this.fileAchievementOf(achievement)),
+    };
+  }
+
+  private fileAchievementOf(achievement: Achievement): FileItem {
+    const { rule, ...content } = withoutCatalogLinks(contentOf(achievement as ItemRow));
+    const { categoryId, ...ruleWithoutCategory } = rule as AchievementRule & { categoryId?: string };
+    return {
+      content: { ...content, rule: ruleWithoutCategory },
+      categoryPath: this.pathOf(categoryId),
+      isExportersOwn: isExportersOwn(achievement, this.member),
     };
   }
 

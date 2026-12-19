@@ -89,6 +89,12 @@ describe("seed packs", () => {
     for (const { gate } of rewardPacks.flatMap(({ items }) => items)) if (gate) expect(achievementKeys).toContain(gate.achievement);
   });
 
+  it("loads a reward's price cap and its category's color", () => {
+    const rows = seededRows("en", ["rewards/general"]);
+    expect(rows.rewards.map(({ name, priceCap }) => [name, priceCap])).toEqual([["Toy", 1000], ["Toy", 250]]);
+    expect(rows.categories.find(({ name }) => name === "General")).toMatchObject({ color: "#9f5ac4" });
+  });
+
   it("loads only the picked packs, and only the categories they or the achievements use", () => {
     const [pickedDeedPack] = deedPacks;
     const rows = seededRows("en", [pickedDeedPack.id]);

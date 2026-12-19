@@ -1,23 +1,7 @@
 {
   "title": {"en": "Treats", "uk": "Ласощі"},
   "items": [
-    {
-      "name": {"en": "Extra treat", "uk": "Додатковий смаколик"},
-      "category": "treats",
-      "cost": 2,
-      "coin": "silver"
-    },
-    {
-      "name": {"en": "Choose dinner or takeout", "uk": "Вибрати вечерю чи доставку"},
-      "category": "treats",
-      "cost": 5,
-      "coin": "silver"
-    },
-    {
-      "name": {"en": "Movie or arcade outing", "uk": "Кіно чи ігрові автомати"},
-      "category": "treats",
-      "cost": 2,
-      "coin": "gold"
-    }
+    {"name": {"en": "Movie", "uk": "Фільм"}, "category": "treats", "cost": 1, "coin": "bronze"},
+    {"name": {"en": "Candy", "uk": "Цукерка"}, "category": "treats", "cost": 1, "coin": "copper"}
   ]
 }

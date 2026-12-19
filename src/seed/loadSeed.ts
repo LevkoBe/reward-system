@@ -41,9 +41,9 @@ function categoryKeysNeededBy(items: readonly { category: string }[]): Set<strin
 
 function insertCategories(locale: SeedLocale, categories: SeedTables["categories"], usedKeys: ReadonlySet<string>): IdByKey {
   const usedCategories = seedCategories.filter(({ key }) => usedKeys.has(key));
-  const entries = usedCategories.map(({ key, side, icon, name }, order) => [
+  const entries = usedCategories.map(({ key, side, icon, color, name }, order) => [
     key,
-    categories.insert({ name: name[locale], side, icon, order }).id,
+    categories.insert({ name: name[locale], side, icon, color, order }).id,
   ]);
   return Object.fromEntries(entries);
 }
@@ -98,6 +98,7 @@ function insertRewards(
       categoryId: categoryIdByKey[reward.category],
       cost: reward.cost,
       coin: reward.coin,
+      priceCap: reward.priceCap,
       gateAchievementId: reward.gate && achievementIdByKey[reward.gate.achievement],
       gateLevel: reward.gate?.level,
       ...publicOwnership,
@@ -122,6 +123,6 @@ export function loadSeed(locale: SeedLocale, tables: SeedTables, packIds: readon
 }
 
 export function seedSettingsOf(locale: SeedLocale) {
-  const { exchangeRate, levelScale, currencyName, moneyName } = seedEconomy;
-  return { exchangeRate, levelScale, currencyName: currencyName[locale], moneyName: moneyName[locale] };
+  const { levelScale, currencyName, moneyName } = seedEconomy;
+  return { levelScale, currencyName: currencyName[locale], moneyName: moneyName[locale] };
 }

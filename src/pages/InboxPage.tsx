@@ -245,9 +245,11 @@ function SubmissionRow({ entry }: RowProps<"submission">) {
 function OrderRow({ entry }: RowProps<"order">) {
   const { t } = useI18n();
   const { reviewOrder, deliver } = useSpendCommands();
+  const coins = useCoins();
   const { order, reward, isApproved } = entry;
   return (
     <RequestRow title={reward.name} description={useRequestDescription(t("inbox.kind.order"), order)} price={rewardPriceOf(reward)}>
+      {reward.priceCap !== undefined && <Body size="sm" muted>{coins.priceCap(reward.priceCap)}</Body>}
       {isApproved ? (
         <Button tone="accent" onClick={() => deliver(order)}>
           <Icon icon={PackageCheck} />

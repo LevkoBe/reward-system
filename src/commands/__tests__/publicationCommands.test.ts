@@ -180,9 +180,18 @@ describe("rewards and achievements", () => {
     rewardTable.insert({ ...draftOf(shared, ann), name: "Cinema night", examples: ["Cartoon", "Popcorn"] } as Reward);
     publish(rewardTable, "rewards", rewards[1]);
     expect(new Publications(publicationRows).inViewOf(rewards, bob).map((reward) => reward.name)).toEqual(["Cinema"]);
-    approvePublication({ items: rewardTable, publications: memoryTable(publicationRows) }, "rewards", rewards[1], { count: 3, coin: "gold" }, nextTime());
+    approvePublication({ items: rewardTable, publications: memoryTable(publicationRows) }, "rewards", rewards[1], { price: { count: 3, coin: "gold" } }, nextTime());
     expect(rewards[0]).toMatchObject({ name: "Cinema night", examples: ["Cartoon", "Popcorn"], cost: 3, coin: "gold" });
     expect(new Publications(publicationRows).inViewOf(rewards, ann).map((reward) => reward.id)).toEqual([shared.id]);
+  });
+
+  it("approving a reward sets the price cap the admin agreed, over the one the player proposed", () => {
+    const rewards: Reward[] = [];
+    const rewardTable = memoryTable(rewards);
+    rewardTable.insert(rewardRow({ name: "Toy", stage: "private", ownerId: "ann", priceCap: 2000 }));
+    publish(rewardTable, "rewards", rewards[0]);
+    approvePublication({ items: rewardTable, publications: memoryTable<Publication>([]) }, "rewards", rewards[0], { price: { count: 10, coin: "unique" }, priceCap: 1000 }, nextTime());
+    expect(rewards.find((reward) => reward.stage === "public")).toMatchObject({ name: "Toy", priceCap: 1000 });
   });
 });
 

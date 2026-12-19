@@ -6,7 +6,7 @@ import type { CatalogRows } from "./catalogFileContent";
 
 export function useCatalogRows(memberId: string): CatalogRows {
   const categories = useRows("categories");
-  const achievements = useRows("achievements");
+  const achievements = useItemsInView("achievements", memberId);
   const deedRows = useRows("deeds");
   const storeDeeds = useStoreDeeds(memberId);
   const rewards = useItemsInView("rewards", memberId);

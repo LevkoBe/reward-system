@@ -1,5 +1,8 @@
 # Plans
 
+- [x] Add "price cap" field to rewards. Standard default is 1 unique coin to 100 UAH for defined items and 1 unique coin to ~81 UAH for undefined (any purchase)
+  - [x] replace rewards with these: `C:\Users\1levk\Downloads\JeLuLe Group-mine-2026-12-19.json` (use numbers in parentheses for the cap)
+
 # When I have no other changes to make
 
 - [x] use command in the process
