@@ -5,6 +5,9 @@
   - [x] "Cart"
     - [x] list is a bit ugly, use a different list, e.g., same as in other tabs
     - [x] add "dicard" or even "+"/"-" counter modifiers
+- [ ] steps count partial completion and reward
+- [ ] paint by smth
+- [ ] pfp
 
 # When I have no other changes to make
 
