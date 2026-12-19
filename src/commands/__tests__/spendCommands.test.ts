@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Reward } from "../../data/data";
 import { balance, Purse, type CoinExchange } from "../../derived/derived";
-import { addToCart, deliver, placeOrder, requestExchange, reviewOrder, settle, withdraw } from "../commands";
+import { addToCart, deliver, discardFromCart, placeOrder, requestExchange, reviewOrder, settle, withdraw } from "../commands";
 import { memoryGroup, nextTime, rewardRow } from "./memoryGroup";
 
 const ann = "ann";
@@ -38,6 +38,19 @@ function fillCart(group: ReturnType<typeof memoryGroup>, memberId: string, rewar
 }
 
 describe("the cart", () => {
+  it("removes every unit of one reward at once, leaving the others and placed orders", () => {
+    const ball = rewardRow({ id: "ball" });
+    const kite = rewardRow({ id: "kite" });
+    const group = groupWithBalance([ball, kite], { ann: 100 });
+    fillCart(group, "ann", ball, 1);
+    placeOrder(group.tables, group.spendRecords(), "ann");
+    fillCart(group, "ann", ball, 2);
+    fillCart(group, "ann", kite, 1);
+    discardFromCart(group.tables, group.spendRecords(), "ann", "ball");
+    expect(group.spendRecords().cartUnits("ann").map((unit) => unit.rewardId)).toEqual(["kite"]);
+    expect(group.orders.filter((order) => order.placed).map((order) => order.rewardId)).toEqual(["ball"]);
+  });
+
   it("−1 removes the newest cart unit, and does nothing with an empty cart", () => {
     const ball = rewardRow({ cost: 5 });
     const group = groupWithBalance([ball], { [ann]: 50 });

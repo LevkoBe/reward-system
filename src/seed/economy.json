@@ -1,5 +1,5 @@
 {
   "levelScale": "fibonacci",
   "currencyName": {"en": "Belevons", "uk": "Белевони"},
-  "moneyName": {"en": "UAH", "uk": "грн"}
+  "moneyName": {"en": "₴", "uk": "грн"}
 }

@@ -51,6 +51,16 @@ export function addToCart(
   if (newest) tables.orders.remove(newest.id);
 }
 
+export function discardFromCart(
+  tables: SpendTables,
+  records: SpendRecords,
+  memberId: string,
+  rewardId: string,
+): void {
+  for (const unit of records.cartUnits(memberId).filter((order) => order.rewardId === rewardId))
+    tables.orders.remove(unit.id);
+}
+
 export function placeOrder(
   tables: SpendTables,
   records: SpendRecords,

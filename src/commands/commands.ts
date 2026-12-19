@@ -12,6 +12,7 @@ export { claim, reviewSubmission, roll, setStepTicked, skip, submit, submitLastA
 export type { EarnTables, StepSign, Verdict } from "./earnCommands";
 export {
   addToCart,
+  discardFromCart,
   isPurchasable,
   placeOrder,
   withdraw,

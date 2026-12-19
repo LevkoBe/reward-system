@@ -1,13 +1,16 @@
 import { useState } from "react";
+import { Minus, Plus, Trash2 } from "lucide-react";
 import {
   Box,
   Button,
   Collection,
+  IconButton,
   Item,
-  Surface,
   Toast,
+  Unit,
 } from "@levkobe/c7one-dev";
 import {
+  useMemberAchievements,
   useSpendCommands,
   useSpendRecords,
   type PlaceOrderResult,
@@ -69,6 +72,41 @@ function useNoticeText(): (notice: PlaceNotice) => ToastText {
   };
 }
 
+function CartLineControls({ memberId, line }: { memberId: string; line: CartLine }) {
+  const { t } = useI18n();
+  const { addToCart, discardFromCart } = useSpendCommands();
+  const memberAchievements = useMemberAchievements(memberId);
+  const step = (delta: 1 | -1) => addToCart(memberId, line.reward, delta, (id) => memberAchievements.levelOf(id));
+  return (
+    <Box flow="row" className="inline-flex c7-align gap-1">
+      <IconButton icon={Minus} label={t("spend.removeOne")} onClick={() => step(-1)} />
+      <Unit as="span" className="min-w-6 text-center tabular-nums">
+        {line.count}
+      </Unit>
+      <IconButton icon={Plus} label={t("spend.addOne")} onClick={() => step(1)} />
+      <IconButton icon={Trash2} tone="error" label={t("spend.discard")} onClick={() => discardFromCart(memberId, line.reward.id)} />
+    </Box>
+  );
+}
+
+function CartTotal({ memberId }: { memberId: string }) {
+  const { t } = useI18n();
+  const records = useSpendRecords();
+  return (
+    <Item
+      trailing={
+        <Box flow="row" className="inline-flex c7-align gap-2">
+          <PurseBadges purse={records.cartTotal(memberId)} />
+          /
+          <PurseBadges purse={records.available(memberId)} />
+        </Box>
+      }
+    >
+      {t("spend.total")}
+    </Item>
+  );
+}
+
 export function CartTab({ memberId }: { memberId: string }) {
   const { t } = useI18n();
   const coins = useCoins();
@@ -83,47 +121,27 @@ export function CartTab({ memberId }: { memberId: string }) {
 
   return (
     <Box flow="column" width="fill" className="gap-4 p-6">
-      <Surface
-        elevated
-        title={t("spend.cart")}
-        footer={
-          lines.length > 0 && (
-            <Box
-              flow="row"
-              width="fill"
-              className="c7-align justify-between gap-4"
-            >
-              <Item
-                trailing={
-                  <Box flow="row" className="inline-flex c7-align gap-2">
-                    <PurseBadges purse={records.cartTotal(memberId)} />
-                    /
-                    <PurseBadges purse={records.available(memberId)} />
-                  </Box>
-                }
-              >
-                {t("spend.total")}
-              </Item>
-              <Button onClick={place}>{t("spend.placeOrder")}</Button>
-            </Box>
-          )
-        }
-      >
-        <Collection
-          items={lines}
-          keyExtractor={(line) => line.reward.id}
-          emptyMessage={t("spend.cartEmpty")}
-          renderItem={(line) => (
-            <CategoryTonedItem
-              categoryId={line.reward.categoryId}
-              description={t("spend.cost", { amount: coins.price(rewardPriceOf(line.reward)) })}
-              trailing={t("spend.units", { count: line.count })}
-            >
-              {line.reward.name}
-            </CategoryTonedItem>
-          )}
-        />
-      </Surface>
+      <Collection
+        framed
+        items={lines}
+        keyExtractor={(line) => line.reward.id}
+        emptyMessage={t("spend.cartEmpty")}
+        renderItem={(line) => (
+          <CategoryTonedItem
+            categoryId={line.reward.categoryId}
+            description={t("spend.cost", { amount: coins.price(rewardPriceOf(line.reward)) })}
+            trailing={<CartLineControls memberId={memberId} line={line} />}
+          >
+            {line.reward.name}
+          </CategoryTonedItem>
+        )}
+      />
+      {lines.length > 0 && (
+        <Box flow="row" width="fill" className="c7-align flex-wrap justify-between gap-4">
+          <CartTotal memberId={memberId} />
+          <Button onClick={place}>{t("spend.placeOrder")}</Button>
+        </Box>
+      )}
       <Toast
         open={notice !== undefined}
         onOpenChange={(open) => !open && setNotice(undefined)}

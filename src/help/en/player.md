@@ -22,7 +22,7 @@ Every deed in your lists is your own copy: nobody else sees it, and you can move
 | Tab | What it's for |
 | --- | --- |
 | **Catalog** | Rewards by category. Filter them by category or tag, and color them by category, tag or price coin. **+** puts one in the cart. A locked reward shows which achievement level it needs. A reward with a price cap shows it in money: pick any item up to that price. |
-| **Cart** | The total against what's available. **Place order** sends it. |
+| **Cart** | Each reward with **−** and **+** to change how many, and the bin to remove it. The total against what's available. **Place order** sends it. |
 | **Orders** | Placed orders waiting for approval, then approved ones waiting for delivery. You can **Withdraw** an order until it's approved. |
 | **Recent** | Delivered rewards. |
 

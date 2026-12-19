@@ -92,7 +92,7 @@ Under **Advanced**:
 | Field | Meaning |
 | --- | --- |
 | Cost and coin | The price |
-| Price cap | The most real money the item may cost, such as 1000 for "a toy up to 1000 UAH". Players see it on the reward and may pick anything up to it. You set it, and you confirm it when you approve a player's reward. |
+| Price cap | The most real money the item may cost, such as 1000 for "a toy up to 1000 ₴". Players see it on the reward and may pick anything up to it. You set it, and you confirm it when you approve a player's reward. |
 | Required achievement and level | Locked until the player reaches that achievement level |
 
 ### Judging bets

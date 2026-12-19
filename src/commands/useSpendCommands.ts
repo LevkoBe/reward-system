@@ -4,6 +4,7 @@ import type { StepSign } from "./earnCommands";
 import {
   addToCart,
   deliver,
+  discardFromCart,
   placeOrder,
   reviewOrder,
   withdraw,
@@ -33,6 +34,8 @@ export function useSpendCommands() {
       levelOfAchievement: LevelOfAchievement,
     ) =>
       addToCart(tables, records, memberId, reward, delta, levelOfAchievement),
+    discardFromCart: (memberId: string, rewardId: string) =>
+      discardFromCart(tables, records, memberId, rewardId),
     placeOrder: (memberId: string) =>
       placeOrder(tables, records, memberId),
     withdraw: (order: Order) => withdraw(tables, records, order),

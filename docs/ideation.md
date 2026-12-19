@@ -1,7 +1,10 @@
 # Plans
 
-- [x] Add "price cap" field to rewards. Standard default is 1 unique coin to 100 UAH for defined items and 1 unique coin to ~81 UAH for undefined (any purchase)
-  - [x] replace rewards with these: `C:\Users\1levk\Downloads\JeLuLe Group-mine-2026-12-19.json` (use numbers in parentheses for the cap)
+- [x] "Spend" tab
+  - [x] money cap amounts don't fit inside badges in the list representation, overlap with other circles, add bigger padding
+  - [x] "Cart"
+    - [x] list is a bit ugly, use a different list, e.g., same as in other tabs
+    - [x] add "dicard" or even "+"/"-" counter modifiers
 
 # When I have no other changes to make
 
