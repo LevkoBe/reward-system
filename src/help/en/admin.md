@@ -48,7 +48,7 @@ The admin's pages are **Inbox, Earn, Spend, Group, Leaderboard, Stats, Log, Prof
 
 The store and the reward catalog as the players see them, for editing only. Click a bank deed or a group reward to edit it, or use **New deed** and **New reward**. Deeds that players pay for themselves open read-only. A bank deed's **Author** (under **Advanced**) picks its store section: clear it to move the deed to **Common**.
 
-Every card has a **⋮** menu. On a category: **Edit category**, **New deed** or **New reward** in it, **Add subcategory**, and **Delete category** once it's empty. On a deed or reward: **Edit**, **Add step** (deeds), **Assign to player** (a store deed lands in that player's list, paid by the bank), and **Delete**. Deleting a reward someone ordered only archives it: it leaves the catalog, and its order stays in the Inbox. Empty categories and rewards locked by an achievement show and open for you as usual.
+Every card has a **⋮** menu. On a category: **Edit category**, **New deed** or **New reward** in it, **Add subcategory**, and **Delete category**. Deleting a category that isn't empty asks first, then deletes its subcategories and every deed and reward in them. On a deed or reward: **Edit**, **Add step** (deeds), **Assign to player** (a store deed lands in that player's list, paid by the bank), and **Delete**. Deleting a reward someone ordered only archives it: it leaves the catalog, and its order stays in the Inbox. Empty categories and rewards locked by an achievement show and open for you as usual.
 
 ### Inbox
 
@@ -69,7 +69,7 @@ Players' own rewards never reach you: their authors deliver them.
 | **Achievements and grants** | Automatic achievements are earned by rules. Grant the manual ones to a player, one level at a time. |
 | **Catalog** | Earn (the store) and Spend trees. Add and edit categories, deeds and rewards, and drag rows to reorder or move them. Archive what you no longer want offered. |
 | **Members** | Add members, set roles, invite by email (shared groups). **Restart** starts a player over as new: their deeds, orders, progress and coins go; their name, email, look and invite stay. |
-| **Settings** | Group name, currency name, money name (used by price caps), level scale, admin PIN, and the random-deed bonus. |
+| **Settings** | Group name, currency name, money name (used by price caps), level scale, admin PIN, the random-deed bonus, and the exchange fee in copper (0 makes exchanges free; a waiting exchange keeps the fee it was asked with). |
 
 ### Writing a good deed
 

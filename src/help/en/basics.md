@@ -12,7 +12,7 @@ Every movement of coins is a line in the **Log** (the ledger). Your balance is t
 
 There are five coins: **copper, bronze, silver, gold** and **unique**. Each one is worth 3 of the one below it, so 1 silver = 3 bronze = 9 copper. Prices and balances are shown as coins, not as one number.
 
-**Exchange** (on the balance strip) turns coins of one kind into another. The dialog shows what you'll get. Every exchange costs one coin of what you get. The new coins arrive once the admin's app settles the exchange. Until then the coins you give are reserved, and the dialog lists the exchange so you can cancel it.
+**Exchange** (on the balance strip) turns coins of one kind into another. The dialog shows what you'll get. Every exchange costs a fee in copper that the admin sets (1 copper unless changed), taken from the value you give; the dialog names it. The new coins arrive once the admin's app settles the exchange. Until then the coins you give are reserved, and the dialog lists the exchange so you can cancel it.
 
 ## Who's who
 

@@ -9,6 +9,7 @@ const settingsFields = [
   "moneyName",
   "adminPin",
   ["rollBonus", "rollBonusCoin"],
+  "exchangeFee",
 ] as const;
 
 export function SettingsTab() {

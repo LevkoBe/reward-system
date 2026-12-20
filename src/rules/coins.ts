@@ -45,10 +45,12 @@ export function priceOfShare(copper: number, percent: number): Price {
   return priceOfCopper((copper * percent) / 100);
 }
 
-export function exchangeYield(from: CoinKind, to: CoinKind, giveCount: number): number {
+export const defaultExchangeFee = 1;
+
+export function exchangeYield(from: CoinKind, to: CoinKind, giveCount: number, feeInCopper: number): number {
   if (from === to) return 0;
-  const fairCount = Math.floor((giveCount * copperValueOf(from)) / copperValueOf(to));
-  return Math.max(0, fairCount - 1);
+  const copperAfterFee = giveCount * copperValueOf(from) - feeInCopper;
+  return Math.max(0, Math.floor(copperAfterFee / copperValueOf(to)));
 }
 
 export function nearestCoinOf(bronzeAmount: number): CoinKind {

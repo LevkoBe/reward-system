@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { schema } from "../schema";
 
-function migrated(tableName: "deeds" | "rewards" | "achievements" | "claims" | "offers" | "ledger", storedRow: Record<string, unknown>, storedVersion: number) {
+function migrated(tableName: "deeds" | "rewards" | "achievements" | "claims" | "offers" | "ledger" | "exchanges", storedRow: Record<string, unknown>, storedVersion: number) {
   return schema[tableName].options.migrate!(storedRow, storedVersion);
 }
 
@@ -141,5 +141,12 @@ describe("migrating Belevon amounts to coins", () => {
     expect(migrated("rewards", { id: "r", cost: 8 }, 4)).toMatchObject({ cost: 8, coin: "bronze" });
     expect(migrated("offers", { id: "o", amount: 5, acceptedAt: "2026-01-01" }, 2)).toMatchObject({ amount: 5, coin: "bronze" });
     expect(migrated("ledger", { id: "l", amount: -4 }, 1)).toMatchObject({ amount: -4, coin: "bronze" });
+  });
+});
+
+describe("storing each exchange's fee", () => {
+  it("gives an old exchange a fee of one received coin, so it still yields what it showed", () => {
+    expect(migrated("exchanges", { id: "e", from: "silver", to: "bronze", giveCount: 2 }, 1)).toMatchObject({ fee: 3 });
+    expect(migrated("exchanges", { id: "e", from: "gold", to: "copper", giveCount: 1 }, 1)).toMatchObject({ fee: 1 });
   });
 });

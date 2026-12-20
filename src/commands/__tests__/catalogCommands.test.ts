@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { Member, Reward } from "../../data/data";
-import { inboxOf, Publications } from "../../derived/derived";
-import { addFromStore, addToCart, placeOrder, removeReward } from "../commands";
-import { memoryGroup, memoryTable, nextTime, rewardRow, storeDeedRow } from "./memoryGroup";
+import type { Category, Member, Reward } from "../../data/data";
+import { categoryTreeContent, inboxOf, Publications } from "../../derived/derived";
+import { addFromStore, addToCart, placeOrder, removeCategoryTree, removeReward } from "../commands";
+import { deedRow, memoryGroup, memoryTable, nextTime, rewardRow, storeDeedRow } from "./memoryGroup";
 
 const mentor = { id: "mentor", name: "Mentor", role: "admin" } as Member;
 const ann = "ann";
@@ -60,5 +60,29 @@ describe("removing a store deed", () => {
     table.remove(storeDeed.id);
 
     expect(deeds).toEqual([expect.objectContaining({ name: "Read", ownerId: ann })]);
+  });
+});
+
+describe("removing a category with everything under it", () => {
+  function categoryRow(id: string, parentId?: string): Category {
+    return { id, name: id, parentId, side: "spend", icon: "star", order: 0 } as Category;
+  }
+
+  it("removes its subcategories and their items, archives an ordered reward, and keeps what lies beside it", () => {
+    const categories = [categoryRow("toys"), categoryRow("lego", "toys"), categoryRow("books")];
+    const deeds = [deedRow({ id: "build", categoryId: "lego" })];
+    const rewards = [
+      rewardRow({ id: "phone", categoryId: "toys" }),
+      rewardRow({ id: "set", categoryId: "lego" }),
+      rewardRow({ id: "novel", categoryId: "books" }),
+    ];
+    const group = orderedGroup(rewards[0]);
+    const tables = { categories: memoryTable(categories), deeds: memoryTable(deeds), rewards: memoryTable(rewards) };
+
+    removeCategoryTree(tables, categoryTreeContent({ categories, deeds, rewards }, "toys"), group.orders);
+
+    expect(categories.map((category) => category.id)).toEqual(["books"]);
+    expect(deeds).toEqual([]);
+    expect(rewards.map((reward) => [reward.id, reward.archived])).toEqual([["phone", true], ["novel", false]]);
   });
 });

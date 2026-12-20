@@ -4,6 +4,7 @@ import {
   claimCauses,
   campaignKinds,
   coinKinds,
+  copperValueOf,
   deedCoins,
   deedOrigins,
   deedPayers,
@@ -23,6 +24,7 @@ import {
   stages,
   verdicts,
   type AchievementRule,
+  type CoinKind,
   type Price,
   type Side,
 } from "../rules/rules";
@@ -117,6 +119,10 @@ function withAmountsInBronze(coinField: string) {
   return (storedRow: StoredRow): StoredRow => ({ [coinField]: "bronze", ...storedRow });
 }
 
+function withFeeOfOneReceivedCoin(storedRow: StoredRow): StoredRow {
+  return { fee: copperValueOf(storedRow.to as CoinKind), ...storedRow };
+}
+
 function asStepClaim(storedRow: StoredRow): StoredRow {
   return { cause: "step", ...storedRow };
 }
@@ -174,6 +180,7 @@ export const schema = defineSchema({
       adminPin: field.text().optional(),
       rollBonus: field.number().optional(),
       rollBonusCoin: field.choice(coinKinds).optional(),
+      exchangeFee: field.number().optional(),
     },
     { version: 2, migrate: withoutFields("exchangeRate") },
   ),
@@ -374,9 +381,10 @@ export const schema = defineSchema({
       from: field.choice(coinKinds),
       to: field.choice(coinKinds),
       giveCount: field.number(),
+      fee: field.number(),
       at: field.datetime(),
     },
-    { ownedBy: "memberId" },
+    { ownedBy: "memberId", version: 2, migrate: withFeeOfOneReceivedCoin },
   ),
   campaigns: table(
     {

@@ -8,7 +8,7 @@ export { useSpendRecords } from "./useSpendRecords";
 export { useWalletCommands } from "./useWalletCommands";
 export { requestExchange } from "./walletCommands";
 export type { WalletTables } from "./walletCommands";
-export { claim, reviewSubmission, roll, setStepTicked, skip, submit, submitLastActiveDay, unskip } from "./earnCommands";
+export { claim, miss, reviewSubmission, roll, setStepTicked, skip, submit, submitLastActiveDay, unmiss, unskip } from "./earnCommands";
 export type { EarnTables, StepSign, Verdict } from "./earnCommands";
 export {
   addToCart,
@@ -39,8 +39,9 @@ export { useStoreDeeds } from "./useStoreDeeds";
 export { useStoreCommands } from "./useStoreCommands";
 export { useStoreAssignment } from "./useStoreAssignment";
 export { addFromStore } from "./storeCommands";
-export { removeReward } from "./catalogCommands";
+export { removeCategoryTree, removeReward } from "./catalogCommands";
 export { useCatalogItemRemoval } from "./useCatalogItemRemoval";
+export { useCategoryTreeRemoval } from "./useCategoryTreeRemoval";
 export { replaceMember } from "./memberCommands";
 export type { RowsByTable } from "./memberCommands";
 export { useMemberRestart } from "./useMemberRestart";

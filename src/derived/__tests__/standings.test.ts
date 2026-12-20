@@ -7,7 +7,8 @@ import { deedRow, memoryGroup, nextTime, rewardRow } from "../../commands/__test
 import {
   balance,
   catalogEntries,
-  nonEmptyCategoryIds,
+  categoryTreeContent,
+  isEmptyTree,
   leaderboard,
   lifetimeEarned,
   type CatalogBranch,
@@ -103,10 +104,19 @@ describe("catalog editing", () => {
 
   it("a category is empty only without child categories, Deeds or Rewards, archived ones included", () => {
     const catalog = { categories, deeds: [deedRow({ categoryId: "kitchen", archived: true })], rewards: [rewardRow({ categoryId: "garden" })] };
-    const isEmpty = (catalogNow: typeof catalog, index: number) => !nonEmptyCategoryIds(catalogNow).has(categories[index].id);
+    const isEmpty = (catalogNow: typeof catalog, index: number) => isEmptyTree(categoryTreeContent(catalogNow, categories[index].id));
     expect(isEmpty(catalog, 0)).toBe(false);
     expect(isEmpty(catalog, 1)).toBe(false);
     expect(isEmpty(catalog, 2)).toBe(false);
     expect(isEmpty({ ...catalog, rewards: [] }, 2)).toBe(true);
+  });
+
+  it("holds a category's subcategories and every item under them, and nothing beside them", () => {
+    const kitchenDeed = deedRow({ categoryId: "kitchen" });
+    const gardenReward = rewardRow({ categoryId: "garden" });
+    const content = categoryTreeContent({ categories, deeds: [kitchenDeed], rewards: [gardenReward] }, "home");
+    expect(content.categoryIds).toEqual(["home", "kitchen"]);
+    expect(content.deeds).toEqual([kitchenDeed]);
+    expect(content.rewards).toEqual([]);
   });
 });

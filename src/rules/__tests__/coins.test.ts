@@ -2,16 +2,23 @@ import { describe, expect, it } from "vitest";
 import { exchangeYield, nearestCoinOf, priceOfCopper } from "../rules";
 
 describe("exchanging coins", () => {
-  it("pays the fair count minus one coin", () => {
-    expect(exchangeYield("copper", "bronze", 9)).toBe(2);
-    expect(exchangeYield("bronze", "copper", 2)).toBe(5);
-    expect(exchangeYield("silver", "gold", 6)).toBe(1);
+  it("pays the whole fair count when there is no fee", () => {
+    expect(exchangeYield("copper", "bronze", 3, 0)).toBe(1);
+    expect(exchangeYield("bronze", "copper", 2, 0)).toBe(6);
+    expect(exchangeYield("silver", "gold", 6, 0)).toBe(2);
   });
 
-  it("pays nothing when the fair count is one coin or less, or the kinds are the same", () => {
-    expect(exchangeYield("copper", "bronze", 5)).toBe(0);
-    expect(exchangeYield("copper", "silver", 9)).toBe(0);
-    expect(exchangeYield("gold", "gold", 10)).toBe(0);
+  it("takes the fee in copper from the value given before converting", () => {
+    expect(exchangeYield("copper", "bronze", 4, 1)).toBe(1);
+    expect(exchangeYield("copper", "bronze", 3, 1)).toBe(0);
+    expect(exchangeYield("bronze", "copper", 2, 1)).toBe(5);
+    expect(exchangeYield("silver", "bronze", 2, 3)).toBe(5);
+    expect(exchangeYield("silver", "gold", 6, 3)).toBe(1);
+  });
+
+  it("pays nothing when the fee eats the value, or the kinds are the same", () => {
+    expect(exchangeYield("copper", "bronze", 2, 3)).toBe(0);
+    expect(exchangeYield("gold", "gold", 10, 0)).toBe(0);
   });
 });
 

@@ -9,18 +9,19 @@ export interface CoinExchange {
   from: CoinKind;
   to: CoinKind;
   giveCount: number;
+  fee: number;
 }
 
-export function canExchange(purse: Purse, { from, to, giveCount }: CoinExchange): boolean {
-  return exchangeYield(from, to, giveCount) > 0 && purse.count(from) >= giveCount;
+export function canExchange(purse: Purse, coinExchange: CoinExchange): boolean {
+  return receivedPriceOf(coinExchange).count > 0 && purse.count(coinExchange.from) >= coinExchange.giveCount;
 }
 
 function givenPriceOf({ from, giveCount }: CoinExchange): Price {
   return { count: giveCount, coin: from };
 }
 
-function receivedPriceOf({ from, to, giveCount }: CoinExchange): Price {
-  return { count: exchangeYield(from, to, giveCount), coin: to };
+export function receivedPriceOf({ from, to, giveCount, fee }: CoinExchange): Price {
+  return { count: exchangeYield(from, to, giveCount, fee), coin: to };
 }
 
 function purseAfter(purse: Purse, coinExchange: CoinExchange): Purse {

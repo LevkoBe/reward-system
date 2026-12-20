@@ -2,7 +2,7 @@ import { useCallback, useMemo } from "react";
 import { FilePlus, FolderPlus, Hourglass, ListPlus, Minus, Pencil, Plus, Trash2, UserPlus, type LucideIcon } from "lucide-react";
 import type { Entries, StepDelta } from "@levkobe/c7one-dev";
 import type { TreeAmount, TreeItem, TreeLeaf } from "@levkobe/c7one-dev/graph";
-import { useRows, useTable, type Deed, type Reward } from "../data/data";
+import { useRows, type Deed, type Reward } from "../data/data";
 import {
   catalogItemFilter,
   categoryIdOf,
@@ -18,7 +18,6 @@ import { useCurrentMember } from "../session/session";
 import { itemTableBySide } from "./catalogFields";
 import type { CategoryEditorSubject } from "./CategoryEditorDialog";
 import type { CatalogView } from "./catalogView";
-import { useNonEmptyCategoryIds } from "./useNonEmptyCategoryIds";
 
 export interface CatalogNodeActions {
   side: Side;
@@ -27,6 +26,7 @@ export interface CatalogNodeActions {
   addStepTo: (deed: Deed) => void;
   assign: (storeDeed: Deed) => void;
   removeItem: (item: Deed | Reward) => void;
+  deleteCategory: (categoryId: string) => void;
 }
 
 interface StepAction<Row> {
@@ -59,17 +59,15 @@ export function useCatalogTreeAmounts(countName: string, countLabel: string, cou
 function useCategoryEntries(nodeActions: CatalogNodeActions) {
   const { t } = useI18n();
   const member = useCurrentMember();
-  const categoryTable = useTable("categories");
-  const nonEmptyCategoryIds = useNonEmptyCategoryIds();
-  const { editCategory, createItemIn, side } = nodeActions;
+  const { editCategory, createItemIn, deleteCategory, side } = nodeActions;
   return (categoryId: string): Entries => {
     const entries: Entries[number][] = [
       { label: t("catalog.edit.categories"), icon: Pencil, onSelect: () => editCategory({ purpose: "edit", id: categoryId }) },
       { label: t(`create.${itemTableBySide[side]}`), icon: FilePlus, onSelect: () => createItemIn(categoryId) },
       { label: t("catalog.addSubcategory"), icon: FolderPlus, onSelect: () => editCategory({ purpose: "create", parentId: categoryId }) },
     ];
-    if (member && isMentor(member) && !nonEmptyCategoryIds.has(categoryId))
-      entries.push("-", { label: t("catalog.delete"), icon: Trash2, onSelect: () => categoryTable.remove(categoryId) });
+    if (member && isMentor(member))
+      entries.push("-", { label: t("catalog.delete"), icon: Trash2, onSelect: () => deleteCategory(categoryId) });
     return entries;
   };
 }

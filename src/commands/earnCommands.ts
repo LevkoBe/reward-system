@@ -5,6 +5,7 @@ import {
   deedsAtStake,
   standingPeriodStartOf,
   ledgerAmountOf,
+  revocableMissClaimsThisPeriod,
   rollBonusKey,
   rollBonusOf,
   rowById,
@@ -116,9 +117,20 @@ export function skip(tables: EarnTables, memberId: string, deed: Deed, at = now(
   tables.claims.insert({ memberId, deedId: deed.id, sign: -1, cause: "skip", at });
 }
 
+export function miss(tables: EarnTables, memberId: string, deed: Deed, at = now()): void {
+  tables.claims.insert({ memberId, deedId: deed.id, sign: -1, cause: "miss", at });
+}
+
+function removeClaims(tables: EarnTables, claims: readonly Claim[]): void {
+  for (const claim of claims) tables.claims.remove(claim.id);
+}
+
+export function unmiss(tables: EarnTables, records: EarnRecords, memberId: string, deed: Deed, today = new Date()): void {
+  removeClaims(tables, revocableMissClaimsThisPeriod(deed, { memberId, records, now: today }));
+}
+
 export function unskip(tables: EarnTables, records: EarnRecords, memberId: string, deed: Deed, today = new Date()): void {
-  const periodStart = standingPeriodStartOf(deed, today);
-  for (const skipClaim of records.skipClaimsOf(memberId, deed.id, periodStart)) tables.claims.remove(skipClaim.id);
+  removeClaims(tables, records.skipClaimsOf(memberId, deed.id, standingPeriodStartOf(deed, today)));
 }
 
 export function submit(
@@ -129,7 +141,7 @@ export function submit(
   at = now(),
 ): void {
   if (!records.hasWorkToSubmit(memberId, missedDeeds)) return;
-  for (const deed of missedDeeds) tables.claims.insert({ memberId, deedId: deed.id, sign: -1, cause: "miss", at });
+  for (const deed of missedDeeds) miss(tables, memberId, deed, at);
   tables.submissions.insert({ memberId, at });
 }
 

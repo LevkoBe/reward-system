@@ -9,7 +9,7 @@ import {
   type CatalogItemTable,
   type CatalogTable,
 } from "./catalogFields";
-import { useNonEmptyCategoryIds } from "./useNonEmptyCategoryIds";
+import { useCategoryDeletion } from "./useCategoryDeletion";
 
 interface RowProps {
   id: string;
@@ -41,23 +41,15 @@ function ArchiveButton({
 
 function DeleteCategoryButton({ id, onDone }: RowProps) {
   const { t } = useI18n();
-  const categoryTable = useTable("categories");
-  const canDelete = !useNonEmptyCategoryIds().has(id);
-  const deleteCategory = () => {
-    categoryTable.remove(id);
-    onDone();
-  };
+  const { deleteCategory, categoryDeletionDialog } = useCategoryDeletion(onDone);
   return (
-    <Button
-      variant="ghost"
-      tone="error"
-      disabled={!canDelete}
-      title={canDelete ? undefined : t("catalog.deleteHint")}
-      onClick={deleteCategory}
-    >
-      <Icon icon={Trash2} />
-      {t("catalog.delete")}
-    </Button>
+    <>
+      <Button variant="ghost" tone="error" onClick={() => deleteCategory(id)}>
+        <Icon icon={Trash2} />
+        {t("catalog.delete")}
+      </Button>
+      {categoryDeletionDialog}
+    </>
   );
 }
 

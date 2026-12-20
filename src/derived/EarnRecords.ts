@@ -1,6 +1,6 @@
 import { periodWindow, sumInPeriod } from "@levkobe/c7one-dev/progression";
 import type { Claim, Deed, LedgerEntry, Review, Roll, StepTick, Submission } from "../data/data";
-import { multipliedPrice, periodOptions, type EarnMode, type Price } from "../rules/rules";
+import { multipliedPrice, periodOptions, type ClaimCause, type EarnMode, type Price } from "../rules/rules";
 import { Batches } from "./Batches";
 import { isCountedWithoutReview } from "./deedOwnership";
 import { RequestLog } from "./RequestLog";
@@ -117,7 +117,11 @@ export class EarnRecords {
   }
 
   hasMissed(memberId: string, deedId: string, since?: Date): boolean {
-    return this.standingClaimsOf(memberId, deedId, since).some((claim) => claim.cause === "miss");
+    return this.claimsOfCause("miss", memberId, deedId, since).length > 0;
+  }
+
+  revocableMissClaimsOf(memberId: string, deedId: string, since?: Date): Claim[] {
+    return this.claimsOfCause("miss", memberId, deedId, since).filter((claim) => this.isRevocable(claim));
   }
 
   openClaims(memberId?: string): Claim[] {
@@ -175,7 +179,7 @@ export class EarnRecords {
   }
 
   skipClaimsOf(memberId: string, deedId: string, since?: Date): Claim[] {
-    return this.standingClaimsOf(memberId, deedId, since).filter((claim) => claim.cause === "skip");
+    return this.claimsOfCause("skip", memberId, deedId, since);
   }
 
   hasSkipped(memberId: string, deedId: string, since?: Date): boolean {
@@ -233,6 +237,10 @@ export class EarnRecords {
       .map((submission) => this.payoutOf(submission, priceOfDeed))
       .reduce((total, payout) => total.plus(payout), this.netOf(this.unsubmittedClaims(memberId), priceOfDeed))
       .plus(this.netOf(openSponsoredClaims, priceOfDeed));
+  }
+
+  private claimsOfCause(cause: ClaimCause, memberId: string, deedId: string, since?: Date): Claim[] {
+    return this.standingClaimsOf(memberId, deedId, since).filter((claim) => claim.cause === cause);
   }
 
   private standingClaimsOf(memberId: string, deedId: string, since?: Date): Claim[] {

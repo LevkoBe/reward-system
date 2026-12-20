@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { balance, bankPriceLookupOf, deedsAtStake } from "../../derived/derived";
-import { claim, roll, skip, submit, submitLastActiveDay, unskip } from "../commands";
+import { claim, miss, roll, skip, submit, submitLastActiveDay, unmiss, unskip } from "../commands";
 import { deedRow, memoryGroup, nextTime } from "./memoryGroup";
 
 const ann = "ann";
@@ -147,6 +147,26 @@ describe("submitting a day", () => {
     const skipGroup = dayGroup();
     skip(skipGroup.group.tables, ann, skipGroup.daily, morning.toISOString());
     expect(skipGroup.atStake(evening)).toEqual([]);
+  });
+
+  it("lowers Pending by a deed marked missed, and does not charge it again on submit", () => {
+    const { group, daily, atStake } = dayGroup();
+    miss(group.tables, ann, daily, morning.toISOString());
+    expect(group.records().pendingPurse(ann, bankPriceLookupOf([daily])).prices()).toEqual([{ count: -1, coin: "bronze" }]);
+    expect(atStake(evening)).toEqual([]);
+    submit(group.tables, group.records(), ann, atStake(evening), evening.toISOString());
+    expect(group.claims.map((row) => [row.cause, row.sign])).toEqual([["miss", -1]]);
+  });
+
+  it("takes a miss back before the day is submitted, but not after", () => {
+    const { group, daily } = dayGroup();
+    miss(group.tables, ann, daily, morning.toISOString());
+    unmiss(group.tables, group.records(), ann, daily, morning);
+    expect(group.claims).toEqual([]);
+    miss(group.tables, ann, daily, morning.toISOString());
+    submit(group.tables, group.records(), ann, [], evening.toISOString());
+    unmiss(group.tables, group.records(), ann, daily, evening);
+    expect(group.claims.map((row) => row.cause)).toEqual(["miss"]);
   });
 
   it("submits the last active day on a later day, with that day's misses, and only once", () => {

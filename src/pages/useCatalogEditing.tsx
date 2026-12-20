@@ -10,6 +10,7 @@ import { useCategoryEditor } from "./CategoryEditorDialog";
 import { CreateButton } from "./CreateButton";
 import { FormDialog } from "./FormDialog";
 import { ItemEditorDialog, type ItemEditorSubject } from "./ItemEditor";
+import { useCategoryDeletion } from "./useCategoryDeletion";
 import { usePlayerItems } from "./usePlayerItems";
 
 function StepDialog({ deed, onClose }: { deed: Deed | undefined; onClose: () => void }) {
@@ -51,6 +52,7 @@ export function useCatalogEditing(side: Side) {
   const [assignedDeed, setAssignedDeed] = useState<Deed>();
   const { editCategory, newCategoryButton, categoryEditorDialog } = useCategoryEditor(side);
   const removeItem = useCatalogItemRemoval(table);
+  const { deleteCategory, categoryDeletionDialog } = useCategoryDeletion();
   const nodeActions: CatalogNodeActions = {
     side,
     editCategory,
@@ -58,6 +60,7 @@ export function useCatalogEditing(side: Side) {
     addStepTo: setStepDeed,
     assign: setAssignedDeed,
     removeItem,
+    deleteCategory,
   };
   return {
     editItem: (item: Deed | Reward) => setEditorSubject({ purpose: "edit", item }),
@@ -74,6 +77,7 @@ export function useCatalogEditing(side: Side) {
         <StepDialog deed={stepDeed} onClose={() => setStepDeed(undefined)} />
         {assignedDeed && <AssignDialog storeDeed={assignedDeed} onClose={() => setAssignedDeed(undefined)} />}
         {categoryEditorDialog}
+        {categoryDeletionDialog}
       </>
     ),
   };

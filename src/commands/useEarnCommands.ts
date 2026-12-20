@@ -5,12 +5,14 @@ import { useFundedDeeds } from "./useFundedDeeds";
 import { useRollBonus } from "./useRollBonus";
 import {
   claim,
+  miss,
   reviewSubmission,
   roll,
   setStepTicked,
   skip,
   submit,
   submitLastActiveDay,
+  unmiss,
   unskip,
   type StepSign,
   type Verdict,
@@ -38,6 +40,8 @@ export function useEarnCommands() {
       setStepTicked(tables, records, memberId, deed, step, isTicked),
     skip: (memberId: string, deed: Deed) => skip(tables, memberId, deed),
     unskip: (memberId: string, deed: Deed) => unskip(tables, records, memberId, deed),
+    miss: (memberId: string, deed: Deed) => miss(tables, memberId, deed),
+    unmiss: (memberId: string, deed: Deed) => unmiss(tables, records, memberId, deed),
     roll: (memberId: string, candidateDeeds: readonly Deed[]) =>
       roll(tables, records, memberId, candidateDeeds),
     submit: (memberId: string, missedDeeds: readonly Deed[]) => submit(tables, records, memberId, missedDeeds),

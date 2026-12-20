@@ -165,7 +165,7 @@ describe("paying in coins of the reward's kind", () => {
       shortfall: Purse.of([{ count: 1, coin: "gold" }]),
     });
 
-    exchangeAndSettle(group, ann, { from: "silver", to: "gold", giveCount: 6 });
+    exchangeAndSettle(group, ann, { from: "silver", to: "gold", giveCount: 6, fee: 1 });
     expect(balance(ann, group.ledger).prices()).toEqual([{ count: 1, coin: "gold" }]);
     expect(placeOrder(group.tables, group.spendRecords(), ann)).toEqual({ placed: true });
 
@@ -182,11 +182,11 @@ describe("paying in coins of the reward's kind", () => {
     placeOrder(group.tables, group.spendRecords(), ann);
     const ledgerBefore = [...group.ledger];
 
-    exchangeAndSettle(group, ann, { from: "silver", to: "gold", giveCount: 1 });
-    exchangeAndSettle(group, ann, { from: "silver", to: "bronze", giveCount: 2 });
+    exchangeAndSettle(group, ann, { from: "silver", to: "gold", giveCount: 1, fee: 1 });
+    exchangeAndSettle(group, ann, { from: "silver", to: "bronze", giveCount: 2, fee: 1 });
     expect(group.ledger).toEqual(ledgerBefore);
 
-    exchangeAndSettle(group, ann, { from: "silver", to: "bronze", giveCount: 1 });
+    exchangeAndSettle(group, ann, { from: "silver", to: "bronze", giveCount: 1, fee: 1 });
     expect(balance(ann, group.ledger).prices()).toEqual([
       { count: 2, coin: "silver" },
       { count: 2, coin: "bronze" },
@@ -203,7 +203,7 @@ describe("exchanging through the admin's device", () => {
 
   it("reserves the given coins and moves nothing until the exchange is settled, then settles it once", () => {
     const group = groupWithSilver(3);
-    requestFor(group, ann, { from: "silver", to: "bronze", giveCount: 2 });
+    requestFor(group, ann, { from: "silver", to: "bronze", giveCount: 2, fee: 1 });
 
     expect(balance(ann, group.ledger).prices()).toEqual([{ count: 3, coin: "silver" }]);
     expect(group.spendRecords().available(ann).prices()).toEqual([{ count: 1, coin: "silver" }]);
@@ -217,9 +217,21 @@ describe("exchanging through the admin's device", () => {
     expect(group.spendRecords().exchangeRecords.pending(ann)).toEqual([]);
   });
 
+  it("settles with the fee the exchange was asked with, whatever the fee is now", () => {
+    const group = groupWithSilver(3);
+    requestFor(group, ann, { from: "silver", to: "bronze", giveCount: 1, fee: 0 });
+    requestFor(group, ann, { from: "silver", to: "bronze", giveCount: 1, fee: 3 });
+
+    settleExchanges(group);
+    expect(balance(ann, group.ledger).prices()).toEqual([
+      { count: 1, coin: "silver" },
+      { count: 5, coin: "bronze" },
+    ]);
+  });
+
   it("frees the reserved coins when a waiting exchange is cancelled", () => {
     const group = groupWithSilver(3);
-    requestFor(group, ann, { from: "silver", to: "bronze", giveCount: 3 });
+    requestFor(group, ann, { from: "silver", to: "bronze", giveCount: 3, fee: 1 });
     group.exchanges.splice(0, 1);
 
     settleExchanges(group);
@@ -228,8 +240,8 @@ describe("exchanging through the admin's device", () => {
 
   it("never settles an exchange written past the dialog that the balance can't cover", () => {
     const group = groupWithSilver(3);
-    group.tables.exchanges.insert({ memberId: ann, from: "silver", to: "bronze", giveCount: 2, at: nextTime() });
-    group.tables.exchanges.insert({ memberId: ann, from: "silver", to: "bronze", giveCount: 2, at: nextTime() });
+    group.tables.exchanges.insert({ memberId: ann, from: "silver", to: "bronze", giveCount: 2, fee: 1, at: nextTime() });
+    group.tables.exchanges.insert({ memberId: ann, from: "silver", to: "bronze", giveCount: 2, fee: 1, at: nextTime() });
 
     settleExchanges(group);
     expect(balance(ann, group.ledger).prices()).toEqual([

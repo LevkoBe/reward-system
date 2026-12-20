@@ -1,8 +1,12 @@
 # Plans
 
-- [ ] color by smth draws line to the right of the chevron, but should be to the left
-- [ ] allow admin to delete non-empty categories along with all their subcategories and items
-- [ ] make the default actions (+/- and tick/cross) to be strictly positive/negative, NOT neutral. Meaning, the "skip" action should only be available through menu.
+- [x] color by smth draws line to the right of the chevron, but should be to the left, and slightly thicker I think
+- [x] allow admin to delete non-empty categories along with all their subcategories and items
+- [x] make the default actions (+/- and tick/cross) to be strictly positive/negative, NOT neutral. Meaning, the "skip" action should only be available through menu.
+- [x] either remove convertation (exchange) subtraction (disadvantage) or allow admin to set it (currently `1 <coin>`, could be `0 <coin>`), or maybe best to just make any exchange cost 1 copper coin, or any amount set by admin
+- [ ] mobile issues
+  - [ ] dragging a card for longer than 1s crashes the page
+  - [ ] the kingdom page shows very small battlefield -> collapse (fold) the "Kingdoms" section and only show details on click
 
 # Ideation
 

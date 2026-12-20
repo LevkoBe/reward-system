@@ -6,13 +6,15 @@ import { useEarnCommands } from "./useEarnCommands";
 export function usePlanCommands(memberId: string) {
   const deedRows = useRows("deeds");
   const deeds = useTable("deeds");
-  const { claim, skip, unskip } = useEarnCommands();
+  const { claim, skip, unskip, miss, unmiss } = useEarnCommands();
 
   return {
     createDeedIn: (column: DeedColumn, name: string) => createDeedIn(deeds, memberId, name, column, nextOrder(deedRows)),
     moveCard: (card: DeedCard, to: DeedColumn, order: number) => placeDeed(deeds, card, to, order),
     tick: (deed: Deed) => claim(memberId, deed, 1),
-    cross: (deed: Deed) => skip(memberId, deed),
+    miss: (deed: Deed) => miss(memberId, deed),
+    unmiss: (deed: Deed) => unmiss(memberId, deed),
+    skip: (deed: Deed) => skip(memberId, deed),
     unskip: (deed: Deed) => unskip(memberId, deed),
     addStep: (deed: Deed, step: string) => addStep(deeds, deed, step),
   };

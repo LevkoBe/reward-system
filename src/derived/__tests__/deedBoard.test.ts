@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { claim, createDeedIn, placeDeed, skip, unskip } from "../../commands/commands";
+import { claim, createDeedIn, miss, placeDeed, skip, unmiss, unskip } from "../../commands/commands";
 import { deedRow, memoryGroup, memoryTable } from "../../commands/__tests__/memoryGroup";
 import type { Deed } from "../../data/data";
 import {
@@ -110,6 +110,52 @@ describe("skipping a Deed", () => {
     expect(standingNow()).toBe("open");
     skip(group.tables, "ann", deed, wednesday.toISOString());
     expect(standingNow()).toBe("skipped");
+  });
+});
+
+describe("missing a Deed", () => {
+  type Mark = "miss" | "skip";
+
+  function marked(group: Group, deed: Deed, mark: Mark) {
+    if (mark === "miss") miss(group.tables, "ann", deed, wednesday.toISOString());
+    else skip(group.tables, "ann", deed, wednesday.toISOString());
+  }
+
+  function unmarked(group: Group, deed: Deed, mark: Mark) {
+    if (mark === "miss") unmiss(group.tables, group.records(), "ann", deed, wednesday);
+    else unskip(group.tables, group.records(), "ann", deed, wednesday);
+  }
+
+  const standingByMark: Record<Mark, DeedStanding> = { miss: "missed", skip: "skipped" };
+
+  it.each([
+    ["miss", "skip"],
+    ["skip", "miss"],
+  ] as const)("switches a Deed from %s to %s through open", (first, second) => {
+    const group = memoryGroup();
+    const daily = deedRow({ repeat: "day" });
+    const standingNow = () => standingOf(daily, contextAt(wednesday, group));
+    marked(group, daily, first);
+    expect(standingNow()).toBe(standingByMark[first]);
+    unmarked(group, daily, first);
+    expect(standingNow()).toBe("open");
+    marked(group, daily, second);
+    expect(standingNow()).toBe(standingByMark[second]);
+  });
+
+  it("finishes a missed Deed once it is claimed after all", () => {
+    const group = memoryGroup();
+    const daily = deedRow({ repeat: "day" });
+    miss(group.tables, "ann", daily, wednesday.toISOString());
+    claim(group.tables, group.records(), "ann", daily, 1, wednesday.toISOString());
+    expect(standingOf(daily, contextAt(wednesday, group))).toBe("finished");
+  });
+
+  it("opens a repeatable Deed missed yesterday again today", () => {
+    const group = memoryGroup();
+    const daily = deedRow({ repeat: "day" });
+    miss(group.tables, "ann", daily, wednesday.toISOString());
+    expect(standingOf(daily, contextAt(thursday, group))).toBe("open");
   });
 });
 

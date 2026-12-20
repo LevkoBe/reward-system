@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Check, Clock, Dices, Minus, Pencil, Plus, Repeat, Undo2, X, type LucideIcon } from "lucide-react";
+import { Check, Clock, Dices, Minus, Pencil, Plus, Repeat, SkipForward, Undo2, X, type LucideIcon } from "lucide-react";
 import { Badge, Box, cn, IconButton, UndoableExit, Unit, type Entries } from "@levkobe/c7one-dev";
 import { Board } from "@levkobe/c7one-dev/dnd";
 import { useEarnCommands, usePlanCommands, usePublications } from "../commands/commands";
@@ -12,6 +12,7 @@ import {
   isSettled,
   isRepeatable,
   orderAtIndex,
+  revocableMissClaimsThisPeriod,
   sortedCards,
   standingPeriodStartOf,
   type DeedCard,
@@ -91,7 +92,6 @@ interface CardFace {
   today: Date;
   stats: CardStats;
   isRolled: boolean;
-  color: string | undefined;
 }
 
 function CardStatsRow({ stats }: { stats: CardStats }) {
@@ -141,7 +141,9 @@ function CardBody({ face }: { face: CardFace }) {
 interface CardCommands {
   claim: (card: DeedCard, sign: 1 | -1) => void;
   tick: (card: DeedCard) => void;
-  cross: (card: DeedCard) => void;
+  miss: (card: DeedCard) => void;
+  unmiss: (card: DeedCard) => void;
+  skip: (card: DeedCard) => void;
   unskip: (card: DeedCard) => void;
   setStepTicked: (card: DeedCard, step: string, isTicked: boolean) => void;
   addStep: (card: DeedCard, step: string) => void;
@@ -151,26 +153,34 @@ interface CardAction {
   value: string;
   label: string;
   icon: LucideIcon;
+  place: "card" | "menu";
   run: () => void;
 }
 
-function crossLabelKey(card: DeedCard) {
+function skipLabelKey(card: DeedCard) {
   return isRepeatable(card) ? "plan.skip" : "plan.skipDeed";
 }
 
-function useCardActions(commands: CardCommands): (card: DeedCard) => CardAction[] {
+function useCardActions(commands: CardCommands, canUnmiss: (card: DeedCard) => boolean): (card: DeedCard) => CardAction[] {
   const { t } = useI18n();
   return (card) => {
-    if (card.standing === "skipped") return [{ value: "unskip", label: t("plan.unskip"), icon: Undo2, run: () => commands.unskip(card) }];
+    if (card.standing === "skipped") {
+      return [{ value: "unskip", label: t("plan.unskip"), icon: Undo2, place: "card", run: () => commands.unskip(card) }];
+    }
+    if (card.standing === "missed") {
+      if (!canUnmiss(card)) return [];
+      return [{ value: "unmiss", label: t("plan.unmiss"), icon: Undo2, place: "card", run: () => commands.unmiss(card) }];
+    }
     if (isSettled(card)) {
       return [
-        { value: "claimOnce", label: t("plan.claimOnce"), icon: Plus, run: () => commands.claim(card, 1) },
-        { value: "unclaimOnce", label: t("plan.unclaimOnce"), icon: Minus, run: () => commands.claim(card, -1) },
+        { value: "claimOnce", label: t("plan.claimOnce"), icon: Plus, place: "card", run: () => commands.claim(card, 1) },
+        { value: "unclaimOnce", label: t("plan.unclaimOnce"), icon: Minus, place: "card", run: () => commands.claim(card, -1) },
       ];
     }
     return [
-      { value: "tick", label: t("plan.tick"), icon: Check, run: () => commands.tick(card) },
-      { value: "cross", label: t(crossLabelKey(card)), icon: X, run: () => commands.cross(card) },
+      { value: "tick", label: t("plan.tick"), icon: Check, place: "card", run: () => commands.tick(card) },
+      { value: "miss", label: t("plan.miss"), icon: X, place: "card", run: () => commands.miss(card) },
+      { value: "skip", label: t(skipLabelKey(card)), icon: SkipForward, place: "menu", run: () => commands.skip(card) },
     ];
   };
 }
@@ -210,17 +220,12 @@ function OpenCardView({ face, actions }: DeedCardViewProps) {
   );
 }
 
-function colorStripeOf(color: string | undefined) {
-  return color ? { boxShadow: `inset 3px 0 0 ${color}` } : undefined;
-}
-
 function DeedCardView({ face, actions }: DeedCardViewProps) {
   return (
     <Box
       flow="row"
       width="fill"
       data-deed-card={face.card.standing}
-      style={colorStripeOf(face.color)}
       className="items-center gap-1 py-1.5 pl-3 pr-1.5"
     >
       {isSettled(face.card) ? (
@@ -237,11 +242,13 @@ function DeedCardView({ face, actions }: DeedCardViewProps) {
 
 function useCardCommands(memberId: string): CardCommands {
   const { claim, setStepTicked } = useEarnCommands();
-  const { tick, cross, unskip, addStep } = usePlanCommands(memberId);
+  const { tick, miss, unmiss, skip, unskip, addStep } = usePlanCommands(memberId);
   return {
     claim: (card, sign) => claim(memberId, card, sign),
     tick,
-    cross,
+    miss,
+    unmiss,
+    skip,
     unskip,
     addStep,
     setStepTicked: (card, step, isTicked) => setStepTicked(memberId, card, step, isTicked),
@@ -271,7 +278,8 @@ export function DeedBoard({ memberId, cards, sort, colorBy, onOpen }: DeedBoardP
   const colorOf = useItemColor(colorBy);
   const rolledDeedId = records.liveRoll(memberId)?.deedId;
 
-  const actionsOf = useCardActions(commands);
+  const canUnmiss = (card: DeedCard) => revocableMissClaimsThisPeriod(card, standingContext).length > 0;
+  const actionsOf = useCardActions(commands, canUnmiss);
   const cardMenu = useCardMenu(actionsOf, onOpen);
 
   const stepsOf = (card: DeedCard) => {
@@ -291,15 +299,16 @@ export function DeedBoard({ memberId, cards, sort, colorBy, onOpen }: DeedBoardP
     const { completions, pending } = metricsOf(card);
     const stats = { pending, level: levelOfCompletions(completions), streak: currentStreakOf(card) };
     const isRolled = card.id === rolledDeedId;
-    return { card, payment: publications.deedPaymentOf(card), today: standingContext.now, stats, isRolled, color: colorOf(card) };
+    return { card, payment: publications.deedPaymentOf(card), today: standingContext.now, stats, isRolled };
   };
 
   return (
     <Board
       items={cards}
       columns={columns}
-      renderCard={(card) => <DeedCardView face={faceOf(card)} actions={actionsOf(card)} />}
+      renderCard={(card) => <DeedCardView face={faceOf(card)} actions={actionsOf(card).filter((action) => action.place === "card")} />}
       renderCardDetails={stepsOf}
+      cardTone={colorOf}
       cardMenu={cardMenu}
       detailsLabel={t("earn.showSteps")}
       onMove={(card, column, index) =>
