@@ -10,12 +10,12 @@ The balance strip at the top shows your **Balance**, what's **Available** to spe
 
 | Tab | What it's for |
 | --- | --- |
-| **Plan** | All your deeds: the **Backlog** of one-time deeds, deeds due today, tomorrow, this week, this month or this year, and repeating deeds by how often they repeat. In the evening, drag what you'll do into *Tomorrow*: the next day it moves into *Today* by itself, and an overdue deed stays there too. Fold a list by its arrow. **Done** claims a deed and **Missed** marks it as not done, taking its price off Pending; either way it stays in its list, dimmed at the bottom, so you can take it back until the day is submitted. **Skip**, in the card's menu, sets a deed aside without paying or costing. Right-click a card, or press and hold it, for quick actions: done, missed, skip, take one back, edit. |
+| **Plan** | All your deeds: the **Backlog** of one-time deeds, deeds due today, tomorrow, this week, this month or this year, and repeating deeds by how often they repeat. In the evening, drag what you'll do into *Tomorrow*: the next day it moves into *Today* by itself, and an overdue deed stays there too. Fold a list by its arrow. **Done** claims a deed and **Missed** marks it as not done, taking its price off Pending; either way it stays in its list, dimmed at the bottom, so you can take it back until the day is submitted. **Skip**, in the card's menu, sets a deed aside without paying or costing. Right-click a card, or on a phone hold it and let go, for quick actions: done, missed, skip, take one back, edit. |
 | **Hierarchy** | Your deeds as a tree by category. Click a deed to claim it, right-click for more. Each node shows what it has earned (✓), what is pending, its level and its streak (a flame icon). A deed shows the achievement closest to its next level; hover it, or press and hold, to see all of its achievements. **List** shows the same as an outline. |
 | **Store** | Deeds the bank pays for and deeds other players pay for themselves. **Common** holds the admin's deeds, and each player has a section with their approved deeds and the deeds they pay for. Click one, then **Add to my deeds** to copy it into your lists. |
 | **Sponsored** | **Mine:** your deeds others can take from the store at your cost; **Remove from store** makes one unpaid. **Others':** deeds other players pay for, with who pays; click one, then **Add to my deeds**. |
 
-Every deed in your lists is your own copy: nobody else sees it, and you can move, edit or delete it. A new player starts with empty lists and fills them from the store. Each list's title shows how many cards it holds, and **+** adds a deed straight into that list. Drag a card to move it between lists. A card's badges show its level and, for a repeating deed you keep doing, its current streak next to a flame. The payment icon says who pays; hover it to read more. **Random deed** picks one of your bank-paid deeds. Doing it pays the group's random-deed bonus on top. **New deed** makes your own deed (see *Making your own*).
+Every deed in your lists is your own copy: nobody else sees it, and you can move, edit or delete it. A new player starts with empty lists and fills them from the store. Each list's title shows how many cards it holds, and **+** adds a deed straight into that list. Drag a card to move it between lists; on a phone, hold it for half a second first, then move your finger. A card's badges show its level and, for a repeating deed you keep doing, its current streak next to a flame. The payment icon says who pays; hover it to read more. **Random deed** picks one of your bank-paid deeds. Doing it pays the group's random-deed bonus on top. **New deed** makes your own deed (see *Making your own*).
 
 ### Spend
 
@@ -99,7 +99,7 @@ A 32 × 32 map that you share with the other players. Pick a free square for you
 - A fight is a chance roll weighted by the two sides' strength.
 - Three soldiers of one coin fuse into one of the next coin.
 - If an enemy holds your home, you get no new soldiers until you win it back. If you also lose your whole army, pick a new home and start again.
-- **Kingdoms** beside the map ranks everyone by territory.
+- **Kingdoms** beside the map ranks everyone by territory. On a phone it is folded under the map: tap it to open.
 
 ### Profile
 

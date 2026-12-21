@@ -52,9 +52,9 @@ export function StoreTree({ memberId, view, emptyCategories, onOpen, nodeActions
       icon,
       items: catalogEntries(categories, "earn", deeds, leafOf, t("category.uncategorized"), emptyCategories),
     });
-    const { commonDeeds, deedsByAuthorId } = storeSectionsOf(storeDeeds);
+    const { commonDeeds, deedsByAuthorId } = storeSectionsOf(storeDeeds, new Set(nameById.keys()));
     const authorSections = [...deedsByAuthorId]
-      .map(([authorId, deeds]) => sectionOf(nameById.get(authorId) ?? "", UserRound, deeds))
+      .map(([authorId, deeds]) => ({ value: authorId, ...sectionOf(nameById.get(authorId)!, UserRound, deeds) }))
       .sort((left, right) => left.label.localeCompare(right.label, locale));
     const commonSection = sectionOf(t("store.common"), Landmark, commonDeeds);
     const commonSections = commonSection.items.length > 0 ? [commonSection] : [];

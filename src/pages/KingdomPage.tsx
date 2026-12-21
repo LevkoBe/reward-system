@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Box } from "@levkobe/c7one-dev";
+import { Box, useIsMobile } from "@levkobe/c7one-dev";
 import { CellGrid } from "@levkobe/c7one-dev/drawing";
 import { useKingdomCommands, useKingdomMap, useLastSeenKingdomMap } from "../commands/commands";
 import { useHasLoadedOnce } from "../data/data";
@@ -16,6 +16,7 @@ const noDraftTargets: readonly number[] = [];
 
 function MemberKingdomPage({ memberId }: { memberId: string }) {
   const { t } = useI18n();
+  const isMobile = useIsMobile();
   const map = useKingdomMap();
   const lastSeenMap = useLastSeenKingdomMap();
   const commands = useKingdomCommands(memberId, map);
@@ -44,7 +45,7 @@ function MemberKingdomPage({ memberId }: { memberId: string }) {
         onHold={commands.hold}
         onClearDraft={() => setDraftTargets([])}
       />
-      <Box flow="row" width="fill" height="fill" className="max-md:flex-col">
+      <Box flow={isMobile ? "column" : "row"} width="fill" height="fill">
         <CellGrid
           columns={mapColumns}
           items={view.items}

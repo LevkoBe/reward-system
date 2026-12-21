@@ -15,6 +15,8 @@ const ownerFieldByTable = (Object.keys(schema) as TableName[]).flatMap((tableNam
   return ownedBy && !appendOnly ? [[tableName, ownedBy] as const] : [];
 });
 
+const memberFields = [...ownerFieldByTable, ["deeds", "authorId"] as const];
+
 export const memberOwnedTableNames = ownerFieldByTable.map(([tableName]) => tableName);
 
 function copyProfile(tables: MemberRestartTables, rowsByTable: RowsByTable, fromMemberId: string, toMemberId: string): void {
@@ -22,15 +24,15 @@ function copyProfile(tables: MemberRestartTables, rowsByTable: RowsByTable, from
   tables.profiles.insert({ memberId: toMemberId, displayName, avatar, symbol, color });
 }
 
-function removeOwnedRows(tables: MemberRestartTables, rowsByTable: RowsByTable, memberId: string): void {
-  for (const [tableName, ownerField] of ownerFieldByTable) {
+function removeRowsOfMember(tables: MemberRestartTables, rowsByTable: RowsByTable, memberId: string): void {
+  for (const [tableName, memberField] of memberFields) {
     const rows: readonly Record<string, unknown>[] = rowsByTable[tableName];
-    for (const row of rows.filter((candidate) => candidate[ownerField] === memberId)) tables.removeRow(tableName, String(row.id));
+    for (const row of rows.filter((candidate) => candidate[memberField] === memberId)) tables.removeRow(tableName, String(row.id));
   }
 }
 
 export function replaceMember(tables: MemberRestartTables, rowsByTable: RowsByTable, member: Member, replacement: Member): void {
   copyProfile(tables, rowsByTable, member.id, replacement.id);
-  removeOwnedRows(tables, rowsByTable, member.id);
+  removeRowsOfMember(tables, rowsByTable, member.id);
   tables.members.remove(member.id);
 }

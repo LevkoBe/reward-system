@@ -1,12 +1,30 @@
 # Plans
 
-- [x] color by smth draws line to the right of the chevron, but should be to the left, and slightly thicker I think
-- [x] allow admin to delete non-empty categories along with all their subcategories and items
-- [x] make the default actions (+/- and tick/cross) to be strictly positive/negative, NOT neutral. Meaning, the "skip" action should only be available through menu.
-- [x] either remove convertation (exchange) subtraction (disadvantage) or allow admin to set it (currently `1 <coin>`, could be `0 <coin>`), or maybe best to just make any exchange cost 1 copper coin, or any amount set by admin
-- [ ] mobile issues
-  - [ ] dragging a card for longer than 1s crashes the page
-  - [ ] the kingdom page shows very small battlefield -> collapse (fold) the "Kingdoms" section and only show details on click
+- [x] mobile issues
+  - [x] dragging a card for longer than 1s crashes the page
+  - [x] the kingdom page shows very small battlefield -> collapse (fold) the "Kingdoms" section and only show details on click
+  - [x] make card DnD only apply after a period (e.g., 1s), so that (immediate) scrolling wouldn't accidentally reposition cards
+- [ ] admin
+  - [ ] needs more control
+    - [ ] when players submit, admin should not only be able to approve/decline all, but each deed specifically, maybe leaving notes as well
+    - [ ] admin should be able to review edit players' individual catalogues (deeds, and rewards too)
+  - [x] some issue happens that after deleting a player, their list persists but it's kinda a reference that gets duplicated and clicking it to open in one place opens the category in other "deleted" and "restarted" players too. Also, RMC doesn't open menu for the categories, although opens for others...
+- [x] "Spend" "Cart" has a bit ugly cards. The colors and shapes look weird. Try some lists from other places.
+- [x] chevron looks too tiny everywhere
+- [ ] Add easier controls to select/copy/paste
+  - [ ] (multiple) items
+  - [ ] subitems/steps
+  - [ ] (chip) fields
+- [ ] make more detailed log, because currently nobody can check what did you do and what did you get those points for
+- [ ] redesign the "Publish" flow:
+  - [ ] remove price and owner fields from the ordinary edit form until the deed is being published
+  - [ ] add "Publish" button, clicking on which opens the dialog with the two fields ("coin" and "who pays")
+  - [ ] this is only for the unpublished deeds. Later button "publish" disappears and the fields appear in the edit form, and the task is auto-published whenever changed
+  - [ ] this is to give players more control and clarity over what others see
+- [ ] add checkbox to hide completed. If unchecked (default), dim them
+- [ ] add functionality of custom periods in the form of cron job definitions
+  - [ ] wrap it in a user-friendly manner, or simply allow string, who needs they know how to use it
+  - [ ] add "Custom" section in the "Repeatable" column on "Earn" tab
 
 # Ideation
 

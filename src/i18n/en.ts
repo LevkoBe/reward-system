@@ -132,7 +132,7 @@ export const en = {
   "members.edit": "Edit",
   "members.restart": "Restart",
   "members.restartTitle": "Restart {name}?",
-  "members.restartDescription": "{name} starts over as a new player: their deeds, orders, progress and coins are removed. Name, email and look stay.",
+  "members.restartDescription": "{name} starts over as a new player: their deeds, including those in the store, orders, progress and coins are removed. Name, email and look stay.",
 
   "groupMenu.rename": "Rename group",
   "groupMenu.save": "Save",

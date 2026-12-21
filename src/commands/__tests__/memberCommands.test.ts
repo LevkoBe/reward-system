@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { schema, type Deed, type Member, type Profile, type TableName } from "../../data/data";
 import { claim, replaceMember, type RowsByTable } from "../commands";
-import { deedRow, memoryGroup, memoryTable, nextTime } from "./memoryGroup";
+import { deedRow, memoryGroup, memoryTable, nextTime, storeDeedRow } from "./memoryGroup";
 
 const ann = { id: "ann", name: "Ann", email: "ann@example.com", role: "player" } as Member;
 const bob = { id: "bob", name: "Bob", role: "player" } as Member;
@@ -46,5 +46,19 @@ describe("restarting a player", () => {
     expect(deeds.map((deed) => deed.ownerId)).toEqual(["bob"]);
     expect(group.claims.map((row) => row.memberId)).toEqual(["bob"]);
     expect(group.spendRecords().available(restarted.id).isEmpty()).toBe(true);
+  });
+
+  it("removes the deeds they published to the store, and keeps the mentor's and everyone else's", () => {
+    const { members, deeds, rowsByTable, tables } = groupWithTwoPlayers();
+    deeds.push(
+      storeDeedRow({ name: "By Ann", authorId: "ann" }),
+      storeDeedRow({ name: "By Bob", authorId: "bob" }),
+      storeDeedRow({ name: "By the mentor" }),
+    );
+
+    const restarted = memoryTable(members).insert({ name: ann.name, email: ann.email, role: ann.role });
+    replaceMember(tables, rowsByTable, ann, restarted);
+
+    expect(deeds.filter((deed) => deed.stage === "public").map((deed) => deed.name)).toEqual(["By Bob", "By the mentor"]);
   });
 });

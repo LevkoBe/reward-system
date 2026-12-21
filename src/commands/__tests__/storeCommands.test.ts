@@ -84,7 +84,7 @@ describe("hasAgreedTermsChanged", () => {
 
 describe("store sections", () => {
   const sectionNamesOf = (deeds: Deed[]) => {
-    const { commonDeeds, deedsByAuthorId } = storeSectionsOf(deeds);
+    const { commonDeeds, deedsByAuthorId } = storeSectionsOf(deeds, new Set(["ann", "bob"]));
     return { common: commonDeeds.map((deed) => deed.name), byAuthor: Object.fromEntries([...deedsByAuthorId].map(([authorId, authored]) => [authorId, authored.map((deed) => deed.name)])) };
   };
 
@@ -96,6 +96,11 @@ describe("store sections", () => {
       deedRow({ name: "Garden", ownerId: "bob", stage: "sponsored", origin: "written", payer: "nobody" }),
     ];
     expect(sectionNamesOf(deeds)).toEqual({ common: ["Dishes"], byAuthor: { ann: ["Laundry", "Car wash"], bob: ["Garden"] } });
+  });
+
+  it("lists the entries of authors who are no longer members under Common", () => {
+    const deeds = [storeDeedRow({ name: "Laundry", authorId: "gone" }), storeDeedRow({ name: "Dishes", authorId: "bob" })];
+    expect(sectionNamesOf(deeds)).toEqual({ common: ["Laundry"], byAuthor: { bob: ["Dishes"] } });
   });
 
   it("moves an entry to Common when the mentor clears its author, and back when the author is set again", () => {

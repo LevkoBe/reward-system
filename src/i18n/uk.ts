@@ -153,7 +153,7 @@ export const uk: Translation<typeof en, "uk"> = {
   "members.edit": "Змінити",
   "members.restart": "Почати заново",
   "members.restartTitle": "Почати {name} заново?",
-  "members.restartDescription": "{name} починає заново як новий гравець: справи, замовлення, прогрес і монети видаляються. Ім’я, пошта й вигляд лишаються.",
+  "members.restartDescription": "{name} починає заново як новий гравець: справи, зокрема ті, що в крамниці, замовлення, прогрес і монети видаляються. Ім’я, пошта й вигляд лишаються.",
 
   "groupMenu.rename": "Перейменувати групу",
   "groupMenu.save": "Зберегти",

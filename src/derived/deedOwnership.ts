@@ -50,7 +50,7 @@ export function hasAgreedTermsChanged(before: Deed, after: Deed): boolean {
   return agreedDeedFields.some((fieldName) => JSON.stringify(before[fieldName]) !== JSON.stringify(after[fieldName]));
 }
 
-function storeSectionAuthorOf(storeDeed: Pick<Deed, "ownerId" | "stage" | "authorId">): string | undefined {
+function authorIdOf(storeDeed: Pick<Deed, "ownerId" | "stage" | "authorId">): string | undefined {
   return isPublic(storeDeed) ? storeDeed.authorId : storeDeed.ownerId;
 }
 
@@ -59,9 +59,13 @@ interface StoreSections {
   deedsByAuthorId: Map<string, Deed[]>;
 }
 
-export function storeSectionsOf(storeDeeds: readonly Deed[]): StoreSections {
+export function storeSectionsOf(storeDeeds: readonly Deed[], memberIds: ReadonlySet<string>): StoreSections {
+  const sectionAuthorIdOf = (deed: Deed) => {
+    const authorId = authorIdOf(deed);
+    return authorId !== undefined && memberIds.has(authorId) ? authorId : undefined;
+  };
   return {
-    commonDeeds: storeDeeds.filter((deed) => storeSectionAuthorOf(deed) === undefined),
-    deedsByAuthorId: groupedBy(storeDeeds, storeSectionAuthorOf),
+    commonDeeds: storeDeeds.filter((deed) => sectionAuthorIdOf(deed) === undefined),
+    deedsByAuthorId: groupedBy(storeDeeds, sectionAuthorIdOf),
   };
 }
