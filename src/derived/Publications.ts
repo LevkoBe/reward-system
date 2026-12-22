@@ -1,12 +1,13 @@
 import type { Deed, Member, Publication } from "../data/data";
 import { isAdoptableByBankByTable, type OwnedItemTable, type Stage } from "../rules/rules";
 import { deedCoinOf } from "./itemPrices";
-import { groupedBy, latestByAt } from "./rowMath";
+import { byAt, groupedBy, latestByAt } from "./rowMath";
 
 export interface OwnedItem {
   id: string;
   ownerId?: string;
   stage: Stage;
+  archived?: boolean;
   replacesId?: string;
   revision: number;
 }
@@ -81,11 +82,16 @@ export function targetIdOf(item: OwnedItem): string {
 export class Publications {
   private readonly latestApprovalById: Map<string, Publication>;
   private readonly latestDecisionByRevisionKey: Map<string, Publication>;
+  private readonly sourceIdByPublicId: Map<string, string>;
 
   constructor(publications: readonly Publication[]) {
     const approvals = publications.filter((publication) => publication.verdict === "approved");
     this.latestApprovalById = new Map(
       [...groupedBy(approvals, (approval) => approval.itemId)].map(([itemId, itemApprovals]) => [itemId, latestByAt(itemApprovals)!]),
+    );
+    const latestApprovals = [...this.latestApprovalById.values()].sort(byAt);
+    this.sourceIdByPublicId = new Map(
+      latestApprovals.flatMap((approval) => (approval.publicId === undefined ? [] : [[approval.publicId, approval.itemId] as const])),
     );
     const decisionsByRevisionKey = groupedBy(publications, (publication) => revisionKeyOf(publication.itemId, publication.revision));
     this.latestDecisionByRevisionKey = new Map(
@@ -106,7 +112,7 @@ export class Publications {
 
   isAwaitingDecision(item: OwnedItem, table: OwnedItemTable): boolean {
     const isOffered = item.stage === "published" || (isSponsored(item) && isAdoptableByBankByTable[table]);
-    return isOffered && this.latestDecision(item) === undefined;
+    return isOffered && !item.archived && this.latestDecision(item) === undefined;
   }
 
   currentApprovalOf(item: OwnedItem): Publication | undefined {
@@ -144,6 +150,10 @@ export class Publications {
     return this.latestApprovalById.get(item.id)?.publicId;
   }
 
+  sourceIdOf(publicItem: OwnedItem): string | undefined {
+    return this.sourceIdByPublicId.get(publicItem.id);
+  }
+
   inViewOf<Item extends OwnedItem>(items: readonly Item[], memberId: string): Item[] {
     const unadopted = items.filter((item) => !isPublic(item) && !this.wasEverApproved(item));
     const mine = unadopted.filter((item) => item.ownerId === memberId);
@@ -154,7 +164,7 @@ export class Publications {
   }
 
   private isInStoreSponsoredByOtherThan(deed: Deed, memberId: string): boolean {
-    return isSponsoredByOtherThan(deed, memberId) && this.currentApprovalOf(deed) === undefined;
+    return isSponsoredByOtherThan(deed, memberId) && !deed.archived && this.currentApprovalOf(deed) === undefined;
   }
 
   private latestDecision(item: OwnedItem): Publication | undefined {

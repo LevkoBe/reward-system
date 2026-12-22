@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { balance, bankPriceLookupOf, deedsAtStake } from "../../derived/derived";
+import { balance, bankPriceLookupOf, deedsAtStake, rowById } from "../../derived/derived";
 import { claim, miss, roll, skip, submit, submitLastActiveDay, unmiss, unskip } from "../commands";
 import { deedRow, memoryGroup, nextTime } from "./memoryGroup";
 
@@ -106,6 +106,54 @@ describe("a submitted batch", () => {
     claim(group.tables, group.records(), ann, deed, 1, nextTime());
     group.reviewBatch(ann, [deed], "approved");
     expect(balance(ann, group.ledger).prices()).toEqual([{ count: 1, coin: "silver" }]);
+  });
+});
+
+describe("a submission reviewed deed by deed", () => {
+  function twoDeedDay() {
+    const group = memoryGroup();
+    const read = deedRow({ id: "read", name: "Read", coin: "silver" });
+    const run = deedRow({ id: "run", name: "Run", coin: "gold" });
+    claim(group.tables, group.records(), ann, read, 1, nextTime());
+    claim(group.tables, group.records(), ann, run, 1, nextTime());
+    const runLine = { claims: group.claims.filter((row) => row.deedId === run.id), note: "Not today" };
+    return { group, read, run, runLine };
+  }
+
+  it("pays only the lines the mentor kept, and keeps the decline's note on its line", () => {
+    const { group, read, run, runLine } = twoDeedDay();
+    group.reviewBatch(ann, [read, run], "approved", { declinedLines: [runLine] });
+    expect(balance(ann, group.ledger).prices()).toEqual([{ count: 1, coin: "silver" }]);
+    const lines = group.records().linesOf(group.submissions[0], rowById([read, run]), bankPriceLookupOf([read, run]));
+    expect(lines.map((line) => [line.deed?.name, line.isDeclined, line.note])).toEqual([
+      ["Read", false, undefined],
+      ["Run", true, "Not today"],
+    ]);
+  });
+
+  it("does not count a declined deed as done, but counts the paid one", () => {
+    const { group, read, run, runLine } = twoDeedDay();
+    group.reviewBatch(ann, [read, run], "approved", { declinedLines: [runLine] });
+    expect(group.records().deedMetrics(run, ann).completions).toBe(0);
+    expect(group.records().deedMetrics(read, ann).completions).toBe(1);
+    expect(group.records().payoutOf(group.submissions[0], bankPriceLookupOf([read, run])).prices()).toEqual([{ count: 1, coin: "silver" }]);
+  });
+
+  it("pays no roll bonus for a declined rolled deed", () => {
+    const group = memoryGroup();
+    const deed = deedRow({ coin: "silver" });
+    roll(group.tables, group.records(), ann, [deed], () => 0, nextTime());
+    claim(group.tables, group.records(), ann, deed, 1, nextTime());
+    const declinedLines = [{ claims: [group.claims[0]] }];
+    group.reviewBatch(ann, [deed], "approved", { rollBonus: { count: 2, coin: "copper" }, declinedLines });
+    expect(group.ledger).toHaveLength(0);
+  });
+
+  it("still rejects every line when the whole submission is rejected", () => {
+    const { group, read, run } = twoDeedDay();
+    group.reviewBatch(ann, [read, run], "rejected");
+    expect(group.ledger).toHaveLength(0);
+    expect(group.claims.map((row) => group.records().claimState(row))).toEqual(["rejected", "rejected"]);
   });
 });
 

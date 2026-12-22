@@ -9,6 +9,7 @@ import {
   rollBonusKey,
   rollBonusOf,
   rowById,
+  type DeclinedLine,
   type EarnRecords,
 } from "../derived/derived";
 import { noCoins, type ClaimCause, type Price } from "../rules/rules";
@@ -30,6 +31,7 @@ export interface ReviewDetails {
   note?: string;
   at?: string;
   rollBonus?: Price;
+  declinedLines?: readonly DeclinedLine[];
 }
 
 function stepCauseOf(records: EarnRecords, memberId: string, deed: Deed, delta: StepSign): ClaimCause {
@@ -186,13 +188,22 @@ export function reviewSubmission(
   submission: Submission,
   deeds: readonly Deed[],
   verdict: Verdict,
-  { note, at = now(), rollBonus = noCoins }: ReviewDetails = {},
+  { note, at = now(), rollBonus = noCoins, declinedLines = [] }: ReviewDetails = {},
 ): void {
   if (verdict === "approved") {
-    for (const price of records.payoutOf(submission, bankPriceLookupOf(deeds)).prices()) {
+    declineLines(tables, declinedLines, at);
+    const declinedIds = new Set(declinedLines.flatMap((line) => line.claims.map((claim) => claim.id)));
+    const payableClaims = records.payableClaimsOf(submission).filter((claim) => !declinedIds.has(claim.id));
+    for (const price of records.payoutOfClaims(payableClaims, bankPriceLookupOf(deeds)).prices()) {
       tables.ledger.insert({ memberId: submission.memberId, type: "earn", ...ledgerAmountOf(price), requestId: submission.id, at });
     }
-    payRollBonuses(tables, records.paidClaimsOf(submission), rowById(deeds), rollBonus, at);
+    payRollBonuses(tables, payableClaims, rowById(deeds), rollBonus, at);
   }
   tables.reviews.insert({ requestId: submission.id, verdict, note, at });
+}
+
+function declineLines(tables: EarnTables, declinedLines: readonly DeclinedLine[], at: string): void {
+  for (const { claims, note } of declinedLines) {
+    for (const declinedClaim of claims) tables.reviews.insert({ requestId: declinedClaim.id, verdict: "rejected", note, at });
+  }
 }

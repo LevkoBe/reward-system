@@ -8,6 +8,7 @@ import {
 interface FormDialogProps<Subject, Items extends FormEntries> {
   subject: Subject | undefined;
   title: string;
+  description?: string;
   items: Items;
   submit: string;
   onSubmit: (subject: Subject, values: ValueByField<Items>) => void;
@@ -17,6 +18,7 @@ interface FormDialogProps<Subject, Items extends FormEntries> {
 export function FormDialog<Subject, const Items extends FormEntries>({
   subject,
   title,
+  description,
   items,
   submit,
   onSubmit,
@@ -27,6 +29,7 @@ export function FormDialog<Subject, const Items extends FormEntries>({
       open={subject !== undefined}
       onOpenChange={(open) => !open && onClose()}
       title={title}
+      description={description}
     >
       <Form
         items={items}

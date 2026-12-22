@@ -29,7 +29,7 @@ describe("a submitted day in the mentor's inbox", () => {
 
     expect(entry.kind).toBe("submission");
     const lines = entry.kind === "submission" ? entry.lines : [];
-    expect(lines.map((line) => [line.deed.name, line.isMissed, line.claims.map((row) => row.sign)])).toEqual([
+    expect(lines.map((line) => [line.deed?.name, line.isMissed, line.claims.map((row) => row.sign)])).toEqual([
       ["Brush teeth", false, [1, 1]],
       ["Tidy room", false, [1]],
       ["Tidy room", true, [-1]],

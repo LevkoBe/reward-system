@@ -1,31 +1,18 @@
 import { useId, useMemo, useState } from "react";
 import { Box, Checkbox, Input, Unit } from "@levkobe/c7one-dev";
-import { useRows } from "../data/data";
-import { byAt } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
-import { lineMatcherOf, logLineOf, type LogLineLabels } from "./logLines";
-import { useCoins } from "./useCoins";
-import { useMemberNameById } from "./useMemberNameById";
-
-function useLogLineLabels(): LogLineLabels {
-  const { t } = useI18n();
-  const coins = useCoins();
-  const nameById = useMemberNameById();
-  return {
-    nameOf: (memberId) => nameById.get(memberId) ?? memberId,
-    typeOf: (type) => t(`choice.type.${type}`),
-    amountOf: (entry) => coins.price({ count: entry.amount, coin: entry.coin }),
-  };
-}
+import { lineMatcherOf, logLineOf } from "./logLines";
+import { useLogLabels } from "./useLogLabels";
+import { useLogRows } from "./useLogRows";
 
 export function AdvancedLog() {
   const { t } = useI18n();
   const regexId = useId();
-  const ledger = useRows("ledger");
-  const labels = useLogLineLabels();
+  const rows = useLogRows();
+  const labels = useLogLabels();
   const [query, setQuery] = useState("");
   const [isRegex, setIsRegex] = useState(false);
-  const lines = useMemo(() => [...ledger].sort(byAt).reverse().map((entry) => logLineOf(entry, labels)), [ledger, labels]);
+  const lines = useMemo(() => rows.map((row) => logLineOf(row, labels)), [rows, labels]);
   const matcher = lineMatcherOf(query, isRegex);
   const shownLines = query === "" ? lines : lines.filter(matcher.matches);
   return (

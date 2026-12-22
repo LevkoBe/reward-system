@@ -1,21 +1,14 @@
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { Terminal } from "lucide-react";
-import { Box, Button, Icon, Select, Surface } from "@levkobe/c7one-dev";
-import { RecordTable, useRows, type LedgerEntry } from "../data/data";
-import { memberName } from "../derived/derived";
+import { Box, Button, cn, Icon, Item, Modal, Select, Surface, Table, type ColumnDef } from "@levkobe/c7one-dev";
+import { useRows } from "../data/data";
+import { memberName, type LogRow } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
-import { entryTypes } from "../rules/rules";
+import { logTypes } from "../rules/rules";
 import { AdvancedLog } from "./AdvancedLog";
 import { anyValue } from "./anyValue";
-
-const ledgerColumns = [
-  "at",
-  "memberId",
-  "type",
-  "amount",
-  "counterpartId",
-  "note",
-] as const;
+import { useLogLabels, useLogLineText } from "./useLogLabels";
+import { useLogRows } from "./useLogRows";
 
 function AdvancedToggle({ isAdvanced, onAdvancedChange }: { isAdvanced: boolean; onAdvancedChange: (isAdvanced: boolean) => void }) {
   const { t } = useI18n();
@@ -27,17 +20,47 @@ function AdvancedToggle({ isAdvanced, onAdvancedChange }: { isAdvanced: boolean;
   );
 }
 
+function LogLineList({ row }: { row: LogRow }) {
+  const lineTextOf = useLogLineText();
+  return (
+    <Box flow="column" width="fill" data-log-lines="" className="gap-1 text-sm">
+      {row.lines.map((line) => (
+        <Item
+          key={line.key}
+          data-log-line={line.isDeclined ? "declined" : "paid"}
+          className={cn(line.isDeclined && "text-fg-muted")}
+          description={line.note}
+        >
+          {lineTextOf(line)}
+        </Item>
+      ))}
+    </Box>
+  );
+}
+
+function useLogColumns(): ColumnDef<LogRow>[] {
+  const { t, locale } = useI18n();
+  const labels = useLogLabels();
+  return [
+    { key: "at", header: t("field.ledger.at"), sortable: true, render: (_, row) => new Date(row.at).toLocaleString(locale) },
+    { key: "memberId", header: t("field.ledger.memberId"), render: (_, row) => labels.nameOf(row.memberId) },
+    { key: "type", header: t("field.ledger.type"), render: (_, row) => labels.typeOf(row.type) },
+    { key: "prices", header: t("field.ledger.amount"), render: (_, row) => labels.amountOf(row) },
+    { key: "note", header: t("log.reason"), render: (_, row) => labels.reasonOf(row) },
+  ];
+}
+
 function SimpleLog() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const members = useRows("members");
   const profiles = useRows("profiles");
+  const rows = useLogRows();
+  const columns = useLogColumns();
   const [memberId, setMemberId] = useState(anyValue);
   const [type, setType] = useState(anyValue);
-  const isShown = useCallback(
-    (entry: LedgerEntry) =>
-      (memberId === anyValue || entry.memberId === memberId) &&
-      (type === anyValue || entry.type === type),
-    [memberId, type],
+  const [openRow, setOpenRow] = useState<LogRow>();
+  const shownRows = rows.filter(
+    (row) => (memberId === anyValue || row.memberId === memberId) && (type === anyValue || row.type === type),
   );
   const memberItems = [
     { value: anyValue, label: t("log.everyone") },
@@ -48,7 +71,7 @@ function SimpleLog() {
   ];
   const typeItems = [
     { value: anyValue, label: t("log.allTypes") },
-    ...entryTypes.map((value) => ({ value, label: t(`choice.type.${value}`) })),
+    ...logTypes.map((value) => ({ value, label: t(`choice.type.${value}`) })),
   ];
 
   return (
@@ -69,13 +92,23 @@ function SimpleLog() {
           width="40-"
         />
       </Box>
-      <RecordTable
-        table="ledger"
-        columns={ledgerColumns}
-        filter={isShown}
-        sort={{ by: "at", direction: "desc" }}
+      <Table
+        data={shownRows}
+        columns={columns}
+        rowClassName={(row) => (row.lines.length > 0 ? "cursor-pointer" : undefined)}
+        onRowClick={(row) => {
+          if (row.lines.length > 0) setOpenRow(row);
+        }}
         emptyMessage={t("log.empty")}
       />
+      <Modal
+        open={openRow !== undefined}
+        onOpenChange={(open) => !open && setOpenRow(undefined)}
+        title={t("log.detailsTitle")}
+        description={openRow && new Date(openRow.at).toLocaleString(locale)}
+      >
+        {openRow && <LogLineList row={openRow} />}
+      </Modal>
     </>
   );
 }

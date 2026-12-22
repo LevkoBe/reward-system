@@ -33,6 +33,7 @@ export type {
   Offer,
   Acceptance,
   Publication,
+  ItemEdit,
   Campaign,
   SponsorReview,
   Exchange,

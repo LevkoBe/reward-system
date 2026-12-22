@@ -61,6 +61,7 @@ export type { OwnedItem, ItemStatus, DeedPayment, DeedPaymentKind } from "./Publ
 export {
   bankStoreOwnership,
   writtenDeedOwnership,
+  isDraftDeed,
   deedOwnershipFor,
   worksheetOf,
   isBankFunded,
@@ -69,6 +70,7 @@ export {
   storePaymentOf,
   hasAgreedTermsChanged,
   storeSectionsOf,
+  storeContentOf,
 } from "./deedOwnership";
 export { dueOnFor, isDueOn, isOverdue } from "./duePeriods";
 export { kindOf, isRepeatable } from "./deedKind";
@@ -93,7 +95,8 @@ export type {
   DeedStreak,
 } from "./MemberStats";
 export { inboxOf } from "./inbox";
-export type { InboxEntry, InboxSources, SubmissionLine } from "./inbox";
+export type { InboxEntry, InboxSources } from "./inbox";
+export type { DeclinedLine, SubmissionLine } from "./submissionLines";
 export {
   replayKingdom,
   replayKingdomAsOf,
@@ -104,4 +107,6 @@ export {
 export type { KingdomInputs, KingdomMap, Soldier, Territory } from "./kingdom/kingdom";
 export { owedSponsorPayments } from "./sponsorship";
 export { earnRecordsOf, spendRecordsOf } from "./recordsOf";
+export { logRowsOf } from "./logRows";
+export type { LogRow, LogSources } from "./logRows";
 export { rowById } from "./rowMath";

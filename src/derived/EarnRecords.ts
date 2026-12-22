@@ -6,6 +6,7 @@ import { isCountedWithoutReview } from "./deedOwnership";
 import { RequestLog } from "./RequestLog";
 import { Purse } from "./Purse";
 import { groupedBy, latestByAt, memberDeedKey, rowsAfter, rowsSince, sum } from "./rowMath";
+import { submissionLinesOf, type SubmissionLine } from "./submissionLines";
 
 export type RequestState = "pending" | "questioned" | "rejected" | "approved";
 
@@ -70,7 +71,17 @@ export class EarnRecords {
   claimState(claim: Claim): RequestState {
     if (!this.batches.includes(claim)) return this.requestState(claim.id);
     const submission = this.batches.submissionOf(claim);
-    return submission ? this.requestState(submission.id) : "pending";
+    if (!submission) return "pending";
+    return this.declineOf(claim) ? "rejected" : this.requestState(submission.id);
+  }
+
+  linesOf(submission: Submission, deedById: ReadonlyMap<string, Deed>, priceOfDeed: DeedPriceLookup): SubmissionLine[] {
+    const declineOf = (claim: Claim) => this.declineOf(claim);
+    return submissionLinesOf(this.paidClaimsOf(submission), { deedById, priceOfDeed, declineOf });
+  }
+
+  payableClaimsOf(submission: Submission): Claim[] {
+    return this.paidClaimsOf(submission).filter((claim) => !this.declineOf(claim));
   }
 
   isOpen(claim: Claim): boolean {
@@ -89,6 +100,15 @@ export class EarnRecords {
     );
   }
 
+  payoutOfClaims(claims: readonly Claim[], priceOfDeed: DeedPriceLookup): Purse {
+    return this.netOf(claims, priceOfDeed).fairPayout();
+  }
+
+  private declineOf(batchedClaim: Claim): Review | undefined {
+    const review = this.latestReview(batchedClaim.id);
+    return review?.verdict === "rejected" ? review : undefined;
+  }
+
   private netOf(claims: readonly Claim[], priceOfDeed: DeedPriceLookup): Purse {
     return Purse.of(
       claims.filter(isPaid).flatMap((claim) => {
@@ -99,7 +119,7 @@ export class EarnRecords {
   }
 
   payoutOf(submission: Submission, priceOfDeed: DeedPriceLookup): Purse {
-    return this.netOf(this.paidClaimsOf(submission), priceOfDeed).fairPayout();
+    return this.payoutOfClaims(this.payableClaimsOf(submission), priceOfDeed);
   }
 
   unsubmittedClaims(memberId: string): Claim[] {

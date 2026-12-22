@@ -1,23 +1,25 @@
 import { describe, expect, it } from "vitest";
-import type { LedgerEntry } from "../../data/data";
+import type { LogRow } from "../../derived/derived";
+import type { LogType } from "../../rules/rules";
 import { lineMatcherOf, logLineOf } from "../logLines";
 
 const labels = {
   nameOf: (memberId: string) => ({ ann: "Ann", bob: "Bob" })[memberId] ?? "",
-  typeOf: (type: LedgerEntry["type"]) => type.toUpperCase(),
-  amountOf: (entry: LedgerEntry) => `${entry.amount} ${entry.coin}`,
+  typeOf: (type: LogType) => type.toUpperCase(),
+  amountOf: (row: LogRow) => row.prices.map((price) => `${price.count} ${price.coin}`).join(" · "),
+  reasonOf: (row: LogRow) => row.note ?? "",
 };
 
-function entryOf(overrides: Partial<LedgerEntry>): LedgerEntry {
-  return { id: "e", memberId: "ann", type: "earn", amount: 3, coin: "bronze", at: new Date(2026, 11, 8, 9, 5).toISOString(), ...overrides } as LedgerEntry;
+function rowOf(overrides: Partial<LogRow>): LogRow {
+  return { id: "e", memberId: "ann", type: "earn", prices: [{ count: 3, coin: "bronze" }], lines: [], at: new Date(2026, 11, 8, 9, 5).toISOString(), ...overrides };
 }
 
 describe("log lines", () => {
-  it("print time, member, type, signed amount, counterpart and note on one line", () => {
-    expect(logLineOf(entryOf({ type: "transfer", amount: -2, counterpartId: "bob", note: "Gift" }), labels)).toBe(
-      "2026-12-08 09:05  Ann  TRANSFER  -2 bronze  → Bob  Gift",
+  it("print time, member, type, amount and reason on one line, leaving out empty parts", () => {
+    expect(logLineOf(rowOf({ type: "transfer", prices: [{ count: -2, coin: "bronze" }], note: "Gift" }), labels)).toBe(
+      "2026-12-08 09:05  Ann  TRANSFER  -2 bronze  Gift",
     );
-    expect(logLineOf(entryOf({}), labels)).toBe("2026-12-08 09:05  Ann  EARN  +3 bronze");
+    expect(logLineOf(rowOf({ type: "edit", prices: [] }), labels)).toBe("2026-12-08 09:05  Ann  EDIT");
   });
 });
 

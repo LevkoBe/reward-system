@@ -6,6 +6,7 @@ import {
   FolderTree,
   PackageCheck,
   Settings,
+  Undo2,
   Users,
   X,
   type LucideIcon,
@@ -16,9 +17,12 @@ import {
   Body,
   Box,
   Button,
+  cn,
   Collection,
   DropdownMenu,
   Icon,
+  IconButton,
+  Input,
   Item,
   Modal,
   Surface,
@@ -27,13 +31,26 @@ import {
 import {
   approvalTermsOf,
   useEarnCommands,
+  useEarnRecords,
+  useFundedDeeds,
   usePublicationCommands,
   useRollBonus,
   useSpendCommands,
   useSponsorCommands,
 } from "../commands/commands";
 import type { Claim, Deed } from "../data/data";
-import { claimPriceOf, isMentor, Purse, rewardPriceOf, rollBonusOf, sum, type InboxEntry, type SubmissionLine } from "../derived/derived";
+import {
+  claimPriceOf,
+  bankPriceLookupOf,
+  isMentor,
+  Purse,
+  rewardPriceOf,
+  rollBonusOf,
+  sum,
+  type DeclinedLine,
+  type InboxEntry,
+  type SubmissionLine,
+} from "../derived/derived";
 import type { Price } from "../rules/rules";
 import { useI18n } from "../i18n/i18n";
 import { AchievementsTab } from "./AchievementsTab";
@@ -47,6 +64,7 @@ import { ApprovalTermsInput } from "./ApprovalTermsInput";
 import { useCoins } from "./useCoins";
 import { useMemberNameById } from "./useMemberNameById";
 import { useSharedInbox, type InboxRowContext } from "./useInbox";
+import { useSubmissionLineLabel } from "./useSubmissionLineLabel";
 
 type EntryOfKind<Kind extends InboxEntry["kind"]> = Extract<InboxEntry, { kind: Kind }>;
 
@@ -179,35 +197,77 @@ function PublicationRow({ entry }: RowProps<"publication">) {
   );
 }
 
-function lineLabelOf({ deed, isMissed }: SubmissionLine, missedLabel: string): string {
-  return isMissed ? `${deed.name} · ${missedLabel}` : deed.name;
+type NoteByDeclinedLine = ReadonlyMap<string, string>;
+
+interface LineDeclineProps {
+  line: SubmissionLine;
+  declinedNote: string | undefined;
+  onDeclinedNoteChange: (lineKey: string, declinedNote: string | undefined) => void;
 }
 
-function SubmissionLines({ lines }: { lines: readonly SubmissionLine[] }) {
+function LineDeclineToggle({ line, declinedNote, onDeclinedNoteChange }: LineDeclineProps) {
+  const { t } = useI18n();
+  const isDeclined = declinedNote !== undefined;
+  return (
+    <IconButton
+      variant="ghost"
+      tone={isDeclined ? "accent" : "error"}
+      label={t(isDeclined ? "inbox.payLine" : "inbox.declineLine")}
+      icon={isDeclined ? Undo2 : X}
+      onClick={() => onDeclinedNoteChange(line.key, isDeclined ? undefined : "")}
+    />
+  );
+}
+
+function DeclineNoteInput({ line, declinedNote, onDeclinedNoteChange }: LineDeclineProps) {
+  const { t } = useI18n();
+  return (
+    <Input
+      aria-label={t("inbox.declineNote")}
+      placeholder={t("inbox.declineNote")}
+      value={declinedNote}
+      onChange={(event) => onDeclinedNoteChange(line.key, event.target.value)}
+    />
+  );
+}
+
+interface SubmissionLinesProps {
+  lines: readonly SubmissionLine[];
+  noteByDeclinedLine: NoteByDeclinedLine;
+  onDeclinedNoteChange: (lineKey: string, declinedNote: string | undefined) => void;
+}
+
+function SubmissionLines({ lines, noteByDeclinedLine, onDeclinedNoteChange }: SubmissionLinesProps) {
   const { t } = useI18n();
   const coins = useCoins();
   const rollBonus = useRollBonus();
+  const labelOf = useSubmissionLineLabel();
   return (
     <Box flow="column" width="fill" className="gap-1 text-sm">
       {lines.map((line) => {
-        const netCount = sum(line.claims.map((claim) => claim.sign));
+        const declinedNote = noteByDeclinedLine.get(line.key);
+        const isDeclined = declinedNote !== undefined;
         const bonus = { ...rollBonus, count: sum(line.claims.map((claim) => rollBonusOf(claim, rollBonus).count)) };
+        const declineProps = { line, declinedNote, onDeclinedNoteChange };
         return (
           <Item
-            key={line.claims[0].id}
-            className={netCount < 0 ? "text-fg-muted" : undefined}
+            key={line.key}
+            data-submission-line={isDeclined ? "declined" : "paid"}
+            className={cn((line.netCount < 0 || isDeclined) && "text-fg-muted")}
+            description={isDeclined ? <DeclineNoteInput {...declineProps} /> : undefined}
             trailing={
               <Box flow="row" className="inline-flex items-center gap-2">
-                {bonus.count > 0 && (
+                {bonus.count > 0 && !isDeclined && (
                   <Badge variant="accent" title={t("earn.rolled")}>
                     {t("inbox.rollBonus", { amount: coins.price(bonus) })}
                   </Badge>
                 )}
-                <CoinBadge price={claimPriceOf({ sign: netCount }, line.deed)} />
+                <CoinBadge price={line.price} />
+                <LineDeclineToggle {...declineProps} />
               </Box>
             }
           >
-            {lineLabelOf(line, t("inbox.missed"))}
+            {labelOf(line)}
           </Item>
         );
       })}
@@ -215,10 +275,29 @@ function SubmissionLines({ lines }: { lines: readonly SubmissionLine[] }) {
   );
 }
 
+function declinedLinesOf(lines: readonly SubmissionLine[], noteByDeclinedLine: NoteByDeclinedLine): DeclinedLine[] {
+  return lines.flatMap((line) => {
+    const note = noteByDeclinedLine.get(line.key);
+    return note === undefined ? [] : [{ claims: line.claims, note: note.trim() || undefined }];
+  });
+}
+
+function withDeclinedNote(noteByDeclinedLine: NoteByDeclinedLine, lineKey: string, declinedNote: string | undefined): NoteByDeclinedLine {
+  const changed = new Map(noteByDeclinedLine);
+  if (declinedNote === undefined) changed.delete(lineKey);
+  else changed.set(lineKey, declinedNote);
+  return changed;
+}
+
 function SubmissionRow({ entry }: RowProps<"submission">) {
   const { t } = useI18n();
   const { reviewSubmission } = useEarnCommands();
-  const { submission, lines, payout } = entry;
+  const { submission, lines } = entry;
+  const [noteByDeclinedLine, setNoteByDeclinedLine] = useState<NoteByDeclinedLine>(new Map());
+  const earnRecords = useEarnRecords();
+  const deeds = useFundedDeeds();
+  const paidClaims = lines.filter((line) => !noteByDeclinedLine.has(line.key)).flatMap((line) => line.claims);
+  const payout = earnRecords.payoutOfClaims(paidClaims, bankPriceLookupOf(deeds));
   return (
     <Surface
       elevated
@@ -229,7 +308,7 @@ function SubmissionRow({ entry }: RowProps<"submission">) {
           <Unit as="span" className="text-sm font-medium">
             <PurseBadges purse={payout} />
           </Unit>
-          <Button tone="success" onClick={() => reviewSubmission(submission, "approved")}>
+          <Button tone="success" onClick={() => reviewSubmission(submission, "approved", declinedLinesOf(lines, noteByDeclinedLine))}>
             <Icon icon={Check} />
             {t("inbox.pay")}
           </Button>
@@ -237,7 +316,13 @@ function SubmissionRow({ entry }: RowProps<"submission">) {
         </Box>
       }
     >
-      <SubmissionLines lines={lines} />
+      <SubmissionLines
+        lines={lines}
+        noteByDeclinedLine={noteByDeclinedLine}
+        onDeclinedNoteChange={(lineKey, declinedNote) =>
+          setNoteByDeclinedLine((current) => withDeclinedNote(current, lineKey, declinedNote))
+        }
+      />
     </Surface>
   );
 }

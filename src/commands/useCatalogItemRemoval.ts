@@ -1,5 +1,5 @@
 import { useReadEveryTable, useTable, type Deed, type Reward } from "../data/data";
-import { removeReward } from "./catalogCommands";
+import { removeDeed, removeReward } from "./catalogCommands";
 
 export function useCatalogItemRemoval(table: "deeds" | "rewards") {
   const readEveryTable = useReadEveryTable();
@@ -7,6 +7,6 @@ export function useCatalogItemRemoval(table: "deeds" | "rewards") {
   const rewards = useTable("rewards");
   return (item: Deed | Reward) => {
     if (table === "rewards") removeReward(rewards, item as Reward, readEveryTable().orders);
-    else deeds.remove(item.id);
+    else removeDeed(deeds, item as Deed, readEveryTable().claims);
   };
 }

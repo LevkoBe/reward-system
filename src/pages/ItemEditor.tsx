@@ -1,4 +1,4 @@
-import { useRef, type RefObject } from "react";
+import { useRef, useState, type RefObject } from "react";
 import { Send, Trash2, Undo2 } from "lucide-react";
 import { Body, Box, Button, Icon, Modal } from "@levkobe/c7one-dev";
 import {
@@ -6,6 +6,7 @@ import {
   now,
   settleDeedPayment,
   useCatalogItemRemoval,
+  useMentorEdit,
   usePublicationCommands,
   usePublications,
 } from "../commands/commands";
@@ -21,6 +22,7 @@ import {
 } from "../data/data";
 import {
   deedOwnershipFor,
+  isDraftDeed,
   isMentor,
   isPublic,
   isManagedBy,
@@ -41,6 +43,7 @@ import {
   type CatalogItemTable,
 } from "./catalogFields";
 import { PaymentChip } from "./PaymentChip";
+import { PublishDeedDialog } from "./PublishDeedDialog";
 import { StatusTag } from "./StatusTag";
 
 type Item = Deed | Reward;
@@ -53,7 +56,10 @@ function isWithdrawable(status: ItemStatus): boolean {
   return status === "awaiting" || status === "sponsored";
 }
 
-const hasPublishStepByTable: Record<CatalogItemTable, boolean> = { deeds: false, rewards: true };
+const hasPublishStepByTable: Record<CatalogItemTable, (editedItem: Item | undefined) => boolean> = {
+  deeds: (editedDeed) => editedDeed === undefined || isDraftDeed(editedDeed as Deed),
+  rewards: () => true,
+};
 
 const reaskedPaymentKinds: readonly DeedPaymentKind[] = ["bank", "sponsor", "awaiting", "declined"];
 
@@ -120,7 +126,7 @@ function EditorActionBar({ table, subject, member, intent, onDone }: ActionBarPr
   const { unpublish } = usePublicationCommands(table);
   const removeItem = useCatalogItemRemoval(table);
   const editedItem = subject.purpose === "edit" ? subject.item : undefined;
-  const hasPublishStep = hasPublishStepByTable[table];
+  const hasPublishStep = hasPublishStepByTable[table](editedItem);
   const status = editedItem ? publications.statusOf(editedItem) : "draft";
   const isManaged = editedItem !== undefined && isManagedBy(editedItem, member);
   const canPublish = hasPublishStep && !isMentor(member) && status !== "awaiting";
@@ -164,15 +170,31 @@ function useDeedAfterSave() {
   };
 }
 
-function useSaveThenPublish(table: CatalogItemTable, subject: ItemEditorSubject | undefined, intent: RefObject<SaveIntent>, onDone: () => void) {
+interface SaveThenPublishOptions {
+  table: CatalogItemTable;
+  subject: ItemEditorSubject | undefined;
+  member: Member | undefined;
+  intent: RefObject<SaveIntent>;
+  onPublishDeed: (savedDeed: Deed) => void;
+  onDone: () => void;
+}
+
+function useSaveThenPublish({ table, subject, member, intent, onPublishDeed, onDone }: SaveThenPublishOptions) {
   const { publish, unpublish } = usePublicationCommands(table);
+  const afterMentorEdit = useMentorEdit();
+  const isMentorEdit = member !== undefined && isMentor(member) && subject?.purpose === "edit";
   const deedAfterSave = useDeedAfterSave();
   const deedRows = useRows("deeds");
   const rowBefore = subject?.purpose === "edit" ? deedRows.find((deed) => deed.id === subject.item.id) : undefined;
   return (row: Item) => {
-    if (table === "deeds") deedAfterSave(row as Deed, rowBefore);
-    else if (!isPublic(row)) unpublish(row);
-    if (intent.current === "publish" && !isPublic(row)) publish({ ...row, stage: "private" });
+    if (isMentorEdit) afterMentorEdit(table, row);
+    else if (table === "deeds") {
+      deedAfterSave(row as Deed, rowBefore);
+      if (intent.current === "publish") onPublishDeed(row as Deed);
+    } else {
+      if (!isPublic(row)) unpublish(row);
+      if (intent.current === "publish" && !isPublic(row)) publish({ ...row, stage: "private" });
+    }
     onDone();
   };
 }
@@ -195,14 +217,14 @@ function NewDeedForm({ member, defaults, onSaved }: { member: Member; defaults?:
   return <NewRecordForm table="deeds" fields={fields} defaults={newDeed} onSaved={onSaved} {...formParts} />;
 }
 
-function DeedEditForm({ deed, onSaved }: { deed: Deed; onSaved: (row: Item) => void }) {
-  const fields = useDeedFields(deedFormKindOf(deed));
+function DeedEditForm({ deed, member, onSaved }: { deed: Deed; member: Member; onSaved: (row: Item) => void }) {
+  const fields = useDeedFields(deedFormKindOf(deed, member));
   return <RecordEditForm table="deeds" id={deed.id} fields={fields} onSaved={onSaved} {...formParts} />;
 }
 
 function DeedForm({ subject, member, onSaved }: ItemFormProps) {
   if (subject.purpose === "create") return <NewDeedForm member={member} defaults={subject.defaults} onSaved={onSaved} />;
-  return <DeedEditForm deed={subject.item as Deed} onSaved={onSaved} />;
+  return <DeedEditForm deed={subject.item as Deed} member={member} onSaved={onSaved} />;
 }
 
 function RewardForm({ subject, member, onSaved }: ItemFormProps) {
@@ -221,8 +243,10 @@ const formByTable = { deeds: DeedForm, rewards: RewardForm };
 
 function EditedDeedPayment({ deed }: { deed: Deed }) {
   const { t } = useI18n();
+  const member = useCurrentMember();
   const payment = useDeedPayment(deed);
-  const isReasked = !isPublic(deed) && reaskedPaymentKinds.includes(payment.kind);
+  const isOwnDeed = deed.ownerId === member?.id;
+  const isReasked = isOwnDeed && !isPublic(deed) && reaskedPaymentKinds.includes(payment.kind);
   return (
     <Box flow="column" width="fill" className="items-start gap-1">
       <PaymentChip payment={payment} />
@@ -249,24 +273,28 @@ export function ItemEditorDialog({ table, subject, onClose }: ItemEditorDialogPr
   const { t } = useI18n();
   const member = useCurrentMember();
   const intent = useRef<SaveIntent>("save");
-  const finishSave = useSaveThenPublish(table, subject, intent, onClose);
+  const [publishedDeed, setPublishedDeed] = useState<Deed>();
+  const finishSave = useSaveThenPublish({ table, subject, member, intent, onPublishDeed: setPublishedDeed, onDone: onClose });
   const ItemForm = formByTable[table];
   const title = subject?.purpose === "edit" ? t(`item.edit.${table}`) : t(`create.${table}`);
   const isReady = subject !== undefined && member !== undefined;
   return (
-    <Modal
-      open={subject !== undefined}
-      onOpenChange={(open) => !open && onClose()}
-      title={title}
-      maxHeight="90vh"
-      footer={isReady ? <EditorActionBar table={table} subject={subject} member={member} intent={intent} onDone={onClose} /> : undefined}
-    >
-      {isReady && (
-        <Box flow="column" width="fill" className="gap-3">
-          {subject.purpose === "edit" && <EditedItemStatus table={table} item={subject.item} />}
-          <ItemForm subject={subject} member={member} onSaved={finishSave} />
-        </Box>
-      )}
-    </Modal>
+    <>
+      <Modal
+        open={subject !== undefined}
+        onOpenChange={(open) => !open && onClose()}
+        title={title}
+        maxHeight="90vh"
+        footer={isReady ? <EditorActionBar table={table} subject={subject} member={member} intent={intent} onDone={onClose} /> : undefined}
+      >
+        {isReady && (
+          <Box flow="column" width="fill" className="gap-3">
+            {subject.purpose === "edit" && <EditedItemStatus table={table} item={subject.item} />}
+            <ItemForm subject={subject} member={member} onSaved={finishSave} />
+          </Box>
+        )}
+      </Modal>
+      <PublishDeedDialog deed={publishedDeed} onClose={() => setPublishedDeed(undefined)} />
+    </>
   );
 }

@@ -3,7 +3,7 @@ import { ArrowUpDown, CalendarRange, HandCoins, ListTodo, Network, Store } from 
 import { Body, Box, Select, SlideTabs } from "@levkobe/c7one-dev";
 import { DragArea } from "@levkobe/c7one-dev/dnd";
 import type { Deed } from "../data/data";
-import { isMentor, isPublic } from "../derived/derived";
+import { isMentor } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import { deedSorts, earnModes, type DeedSort, type EarnMode } from "../rules/rules";
 import { useCurrentMember } from "../session/session";
@@ -171,16 +171,13 @@ function MemberEarnPage({ memberId }: { memberId: string }) {
 
 function MentorEarnPage({ memberId }: { memberId: string }) {
   const [view, setView] = useState(defaultCatalogView);
-  const [sponsoredDeed, setSponsoredDeed] = useState<Deed>();
   const { editItem, nodeActions, createButtons, editorDialogs } = useCatalogEditing("earn");
-  const openStoreDeed = (deed: Deed) => (isPublic(deed) ? editItem(deed) : setSponsoredDeed(deed));
   return (
     <Box flow="column" width="fill" height="fill">
       <FilterBar actions={createButtons}>
         <CatalogViewFilters side="earn" memberId={memberId} view={view} onViewChange={setView} />
       </FilterBar>
-      <StoreTree memberId={memberId} view={view} emptyCategories="show" onOpen={openStoreDeed} nodeActions={nodeActions} />
-      <StoreDeedDialog storeDeed={sponsoredDeed} onClose={() => setSponsoredDeed(undefined)} />
+      <StoreTree memberId={memberId} view={view} emptyCategories="show" onOpen={editItem} nodeActions={nodeActions} />
       {editorDialogs}
     </Box>
   );

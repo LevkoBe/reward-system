@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { History, Package, ShoppingBag, ShoppingCart } from "lucide-react";
 import { Box, SlideTabs } from "@levkobe/c7one-dev";
-import type { Reward } from "../data/data";
-import { isEditableBy, isMentor } from "../derived/derived";
+import type { Member, Reward } from "../data/data";
+import { isEditableBy, isMentor, isSponsored } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import { useCurrentMember } from "../session/session";
 import { BalanceStrip } from "./BalanceStrip";
@@ -15,16 +15,18 @@ import { RecentTab } from "./RecentTab";
 import { RewardTree } from "./RewardTree";
 import { useCatalogEditing } from "./useCatalogEditing";
 
-function useRewardEditing(memberId: string) {
+function useRewardEditing(member: Member) {
   const editing = useCatalogEditing("spend");
-  const openReward = (reward: Reward) => isEditableBy(reward, memberId) && editing.editItem(reward);
+  const isEditable = (reward: Reward) => isEditableBy(reward, member.id) || (isMentor(member) && isSponsored(reward));
+  const openReward = (reward: Reward) => isEditable(reward) && editing.editItem(reward);
   return { ...editing, openReward };
 }
 
-function MemberSpendPage({ memberId }: { memberId: string }) {
+function MemberSpendPage({ member }: { member: Member }) {
+  const memberId = member.id;
   const { t } = useI18n();
   const [view, setView] = useState(defaultCatalogView);
-  const { openReward, nodeActions, createButtons, editorDialogs } = useRewardEditing(memberId);
+  const { openReward, nodeActions, createButtons, editorDialogs } = useRewardEditing(member);
   return (
     <Box flow="column" width="fill" height="fill">
       <BalanceStrip memberId={memberId} />
@@ -68,9 +70,10 @@ function MemberSpendPage({ memberId }: { memberId: string }) {
   );
 }
 
-function MentorSpendPage({ memberId }: { memberId: string }) {
+function MentorSpendPage({ member }: { member: Member }) {
+  const memberId = member.id;
   const [view, setView] = useState(defaultCatalogView);
-  const { openReward, nodeActions, createButtons, editorDialogs } = useRewardEditing(memberId);
+  const { openReward, nodeActions, createButtons, editorDialogs } = useRewardEditing(member);
   return (
     <Box flow="column" width="fill" height="fill">
       <FilterBar actions={createButtons}>
@@ -85,5 +88,5 @@ function MentorSpendPage({ memberId }: { memberId: string }) {
 export function SpendPage() {
   const member = useCurrentMember();
   if (!member) return null;
-  return isMentor(member) ? <MentorSpendPage memberId={member.id} /> : <MemberSpendPage memberId={member.id} />;
+  return isMentor(member) ? <MentorSpendPage member={member} /> : <MemberSpendPage member={member} />;
 }

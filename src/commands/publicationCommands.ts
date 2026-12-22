@@ -7,6 +7,7 @@ import {
   isOffered,
   isPublic,
   privateOwnership,
+  storeContentOf,
   publicOwnership,
   type OwnedItem,
 } from "../derived/derived";
@@ -139,9 +140,11 @@ export function settleDeedPayment(deeds: ItemWriter, savedDeed: Deed, deedBefore
   if (payment) deeds.update(savedDeed.id, payment);
 }
 
-export function changeRequestedPayer(deeds: ItemWriter, deed: Deed, requestedPayer: RequestedPayer): void {
-  const changedDeed = { ...deed, requestedPayer };
-  deeds.update(deed.id, { requestedPayer, ...paymentAfterSaveByOrigin[deed.origin](changedDeed, true) });
+export type DeedTerms = Pick<Deed, "coin" | "requestedPayer">;
+
+export function changeDeedTerms(deeds: ItemWriter, deed: Deed, changes: Partial<DeedTerms>): void {
+  const changedDeed = { ...deed, ...changes };
+  deeds.update(deed.id, { ...changes, ...paymentAfterSaveByOrigin[deed.origin](changedDeed, true) });
 }
 
 export function unpublish(items: ItemWriter, item: ItemRow): void {
@@ -207,6 +210,13 @@ export function approvePublication<Table extends OwnedItemTable>(
     price: tableTerms.recordedPriceOf(terms),
     at,
   });
+}
+
+export function syncStoreEntryToSource(tables: PublicationTables, storeEntry: Deed, sourceDeed: Deed, at = now()): void {
+  const sourceContent = storeContentOf(storeEntry);
+  tables.items.update(sourceDeed.id, sourceContent);
+  const syncedSource = { ...sourceDeed, ...sourceContent };
+  approvePublication(tables, "deeds", syncedSource, deedPriceOf(storeEntry), at, storeEntry.id);
 }
 
 export function declinePublication(

@@ -32,11 +32,11 @@ Placed orders and waiting exchanges are **reserved**: Available = Balance − re
 
 Anyone can make deeds, rewards and achievements: **New deed** on Earn, **New reward** on Spend, **New achievement** on Profile.
 
-A deed you write has a **Who pays** choice, and saving it is all it takes:
+A deed you write starts as a private **draft**: only you see it, nobody pays for it, and its completions count at once, without a review. A draft's form has no coin or payer. To offer it, press **Save & publish** in its editor, or **Publish…** in its card's menu, then pick its coin and **Who pays**. From then on its form shows both, and every change takes effect when you save. Choosing **Nobody** turns it back into a draft.
 
 | Who pays | What happens |
 | --- | --- |
-| **Bank** | The admin is asked at once. Once they approve a price, the bank pays you for each completion, including the ones already waiting, and the deed enters your section of the store. |
+| **Bank** | The admin is asked as soon as you publish. Once they approve a price, the bank pays you for each completion, including the ones already waiting, and the deed enters your section of the store. |
 | **Me** | It enters your section of the store at once. You pay its price to whoever takes it from the store and does it. |
 | **Nobody** | It stays yours and unpaid. Its completions count at once, without a review. |
 
@@ -58,8 +58,8 @@ A deed has these fields:
 | Field | Meaning |
 | --- | --- |
 | Repeat | **Never** for a one-time deed, or daily, weekly, monthly, yearly |
-| Coin | What one completion pays |
-| Who pays | **Bank**, **Me** or **Nobody**, on deeds you wrote |
+| Coin | What one completion pays, on published deeds |
+| Who pays | **Bank**, **Me** or **Nobody**, on published deeds you wrote |
 | Due by | Makes a one-time deed a planned one, shown under its due period |
 
 Under **Advanced**:
@@ -132,4 +132,4 @@ The coins move once the admin's app settles the offer.
 
 - **Leaderboard:** players ranked by **lifetime earned**, for all time, this month or this week. Spending and transfers don't lower it.
 - **Stats:** earnings per day, earnings by category, deeds completed per day, and current and best streaks.
-- **Log:** every ledger line, filterable by member and type (earn, spend, bonus, transfer, adjustment, exchange, game). **Advanced** shows it as plain text lines, filtered by any text or, with **Regex**, by a regular expression.
+- **Log:** every coin that moved, filterable by member and type (earn, spend, bonus, transfer, adjustment, exchange, game, edit). A payout for a day says what it was for: each deed with its count, missed deeds, and deeds the admin didn't pay for. Click the row to see them with the admin's notes. **Edit** rows show the admin's changes to your deeds and rewards. A deed you delete after it was paid is only archived, so the log can still name it. **Advanced** shows it as plain text lines, filtered by any text or, with **Regex**, by a regular expression.

@@ -6,8 +6,7 @@ import {
   rewardPriceOf,
   SpendRecords,
 } from "../../derived/derived";
-import type { Price } from "../../rules/rules";
-import { reviewSubmission, submit, type EarnTables, type KingdomTables, type OfferTables, type SpendTables, type Verdict, type WalletTables } from "../commands";
+import { reviewSubmission, submit, type EarnTables, type ReviewDetails, type KingdomTables, type OfferTables, type SpendTables, type Verdict, type WalletTables } from "../commands";
 
 let nextId = 0;
 let clock = Date.parse("2026-01-01T00:00:00Z");
@@ -103,11 +102,10 @@ export function memoryGroup(rewards: readonly Reward[] = []) {
     return reward ? rewardPriceOf(reward) : { count: 0, coin: "bronze" as const };
   };
   const records = () => new EarnRecords(claims, ledger, reviews, rolls, new Map(), stepTicks, submissions);
-  const reviewBatch = (memberId: string, deeds: readonly Deed[], verdict: Verdict, details: { at?: string; rollBonus?: Price } = {}) => {
+  const reviewBatch = (memberId: string, deeds: readonly Deed[], verdict: Verdict, details: Omit<ReviewDetails, "note"> = {}) => {
     const at = details.at ?? nextTime();
-    const rollBonus = details.rollBonus;
     submit(tables, records(), memberId, [], at);
-    reviewSubmission(tables, records(), submissions[submissions.length - 1], deeds, verdict, { at, rollBonus });
+    reviewSubmission(tables, records(), submissions[submissions.length - 1], deeds, verdict, { ...details, at });
   };
   return {
     tables,

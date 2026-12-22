@@ -79,7 +79,7 @@ describe("removing a category with everything under it", () => {
     const group = orderedGroup(rewards[0]);
     const tables = { categories: memoryTable(categories), deeds: memoryTable(deeds), rewards: memoryTable(rewards) };
 
-    removeCategoryTree(tables, categoryTreeContent({ categories, deeds, rewards }, "toys"), group.orders);
+    removeCategoryTree(tables, categoryTreeContent({ categories, deeds, rewards }, "toys"), group);
 
     expect(categories.map((category) => category.id)).toEqual(["books"]);
     expect(deeds).toEqual([]);

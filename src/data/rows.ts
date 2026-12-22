@@ -24,6 +24,7 @@ export type Idea = RowIn<"ideas">;
 export type Offer = RowIn<"offers">;
 export type Acceptance = RowIn<"acceptances">;
 export type Publication = RowIn<"publications">;
+export type ItemEdit = RowIn<"itemEdits">;
 export type Campaign = RowIn<"campaigns">;
 export type SponsorReview = RowIn<"sponsorReviews">;
 export type Exchange = RowIn<"exchanges">;

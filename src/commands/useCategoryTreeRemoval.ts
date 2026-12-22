@@ -8,5 +8,5 @@ export function useCategoryTreeRemoval() {
   const deeds = useTable("deeds");
   const rewards = useTable("rewards");
   return (content: CategoryTreeContent) =>
-    removeCategoryTree({ categories, deeds, rewards }, content, readEveryTable().orders);
+    removeCategoryTree({ categories, deeds, rewards }, content, readEveryTable());
 }

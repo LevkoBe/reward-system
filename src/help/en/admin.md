@@ -36,7 +36,7 @@ The header's group menu switches between groups on this device, creates a new on
 It also has **Export…** and **Import…** for deeds, rewards and achievements:
 
 - **Export** saves a file with **everything I can see** (your deeds, the store and the rewards), **only mine**, or **the whole group, as a backup** (every table). A file never says who pays for a deed.
-- **Import** reads an export and adds **everything in the file** or **only what its author made**. A player's imports arrive as their own deeds that ask the bank to pay, and as draft rewards. The admin's imports go straight into the store and the catalog. Deeds that don't fit the current format are skipped. An achievement whose name the group already has updates that achievement instead of adding a second one.
+- **Import** reads an export and adds **everything in the file** or **only what its author made**. A player's imports arrive as their own draft deeds and draft rewards. The admin's imports go straight into the store and the catalog. Deeds that don't fit the current format are skipped. An achievement whose name the group already has updates that achievement instead of adding a second one.
 - The admin can also pick **Replace the store with the file**: the store's deeds, the group rewards and the group achievements missing from the file are removed first, then the file is imported. A reward someone ordered is archived instead, so its order stays in the Inbox. Players' own deeds and rewards stay.
 - Categories are matched by name. The admin's import creates missing ones; a player's import puts items in the nearest existing category.
 
@@ -46,7 +46,7 @@ The admin's pages are **Inbox, Earn, Spend, Group, Leaderboard, Stats, Log, Prof
 
 ### Earn and Spend
 
-The store and the reward catalog as the players see them, for editing only. Click a bank deed or a group reward to edit it, or use **New deed** and **New reward**. Deeds that players pay for themselves open read-only. A bank deed's **Author** (under **Advanced**) picks its store section: clear it to move the deed to **Common**.
+The store and the reward catalog as the players see them, for editing only. Click a bank deed or a group reward to edit it, or use **New deed** and **New reward**. A deed in a player's store section is that player's deed: your edit also changes it in their Plan, and the bank pays the coin you set. A deed or reward a player pays for themselves opens for editing too, and your change reaches everyone. Each such edit shows in the Log. A bank deed's **Author** (under **Advanced**) picks its store section: clear it to move the deed to **Common**.
 
 Every card has a **⋮** menu. On a category: **Edit category**, **New deed** or **New reward** in it, **Add subcategory**, and **Delete category**. Deleting a category that isn't empty asks first, then deletes its subcategories and every deed and reward in them. On a deed or reward: **Edit**, **Add step** (deeds), **Assign to player** (a store deed lands in that player's list, paid by the bank), and **Delete**. Deleting a reward someone ordered only archives it: it leaves the catalog, and its order stays in the Inbox. Empty categories and rewards locked by an achievement show and open for you as usual.
 
@@ -56,7 +56,7 @@ The app opens on the Inbox, and its tab shows how many entries wait.
 
 | Entry | What you do |
 | --- | --- |
-| **Day's work** | One player's submitted day: one line per deed the bank pays for, with the net it earned, a line per missed deed, and the payout. **Pay** (the bank pays the payout) or **Reject**. A random-deed bonus shows as a badge. A day worth zero or less pays nothing. |
+| **Day's work** | One player's submitted day: one line per deed the bank pays for, with the net it earned, a line per missed deed, and the payout. Every line starts paid. **×** on a line leaves it unpaid, with an optional note saying why, and the payout updates; **↶** pays it after all. **Pay** (the bank pays the payout) or **Reject** the whole day. An unpaid line doesn't count as done, and the player sees it and your note in the Log. A random-deed bonus shows as a badge. A day worth zero or less pays nothing. |
 | **Order** | An order for a group reward. **Approve**, then **Deliver** once it's given, or **Reject**. |
 | **A request to the bank or the group** | Its first line says what the player asks: that the bank pay for a deed they wrote, that it pay for their changed copy of a store deed, or that the group take a reward or achievement. Under the buttons, the row says what **Approve** and **Decline** each do. Set the price before approving (for an achievement, its bonus rate); the deed's time estimate and examples are shown to help. Approving a deed makes the bank pay that player for it, including claims already waiting, and a deed the player wrote also enters their store section. When a player changes the name, examples or coin of a deed the bank pays for, it comes back here by itself. |
 

@@ -1,13 +1,25 @@
-import type { Order, Reward } from "../data/data";
+import type { Claim, Deed, Order, Reward } from "../data/data";
 import type { CategoryTreeContent } from "../derived/derived";
 import type { WriterOf } from "./writers";
 
 type RewardRemover = Pick<WriterOf<"rewards">, "update" | "remove">;
+type DeedRemover = Pick<WriterOf<"deeds">, "update" | "remove">;
 
 export interface CategoryTreeTables {
   categories: Pick<WriterOf<"categories">, "remove">;
-  deeds: Pick<WriterOf<"deeds">, "remove">;
+  deeds: DeedRemover;
   rewards: RewardRemover;
+}
+
+export interface RemovalHistory {
+  orders: readonly Order[];
+  claims: readonly Claim[];
+}
+
+export function removeDeed(deeds: DeedRemover, deed: Deed, claims: readonly Claim[]): void {
+  const isClaimed = claims.some((claim) => claim.deedId === deed.id);
+  if (isClaimed) deeds.update(deed.id, { archived: true });
+  else deeds.remove(deed.id);
 }
 
 export function removeReward(rewards: RewardRemover, reward: Reward, orders: readonly Order[]): void {
@@ -16,8 +28,8 @@ export function removeReward(rewards: RewardRemover, reward: Reward, orders: rea
   else rewards.remove(reward.id);
 }
 
-export function removeCategoryTree(tables: CategoryTreeTables, content: CategoryTreeContent, orders: readonly Order[]): void {
-  for (const deed of content.deeds) tables.deeds.remove(deed.id);
+export function removeCategoryTree(tables: CategoryTreeTables, content: CategoryTreeContent, { orders, claims }: RemovalHistory): void {
+  for (const deed of content.deeds) removeDeed(tables.deeds, deed, claims);
   for (const reward of content.rewards) removeReward(tables.rewards, reward, orders);
   for (const categoryId of content.categoryIds) tables.categories.remove(categoryId);
 }

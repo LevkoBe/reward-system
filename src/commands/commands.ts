@@ -9,7 +9,7 @@ export { useWalletCommands } from "./useWalletCommands";
 export { requestExchange } from "./walletCommands";
 export type { WalletTables } from "./walletCommands";
 export { claim, miss, reviewSubmission, roll, setStepTicked, skip, submit, submitLastActiveDay, unmiss, unskip } from "./earnCommands";
-export type { EarnTables, StepSign, Verdict } from "./earnCommands";
+export type { EarnTables, ReviewDetails, StepSign, Verdict } from "./earnCommands";
 export {
   addToCart,
   discardFromCart,
@@ -39,7 +39,7 @@ export { useStoreDeeds } from "./useStoreDeeds";
 export { useStoreCommands } from "./useStoreCommands";
 export { useStoreAssignment } from "./useStoreAssignment";
 export { addFromStore } from "./storeCommands";
-export { removeCategoryTree, removeReward } from "./catalogCommands";
+export { removeCategoryTree, removeDeed, removeReward } from "./catalogCommands";
 export { useCatalogItemRemoval } from "./useCatalogItemRemoval";
 export { useCategoryTreeRemoval } from "./useCategoryTreeRemoval";
 export { replaceMember } from "./memberCommands";
@@ -50,14 +50,16 @@ export {
   unpublish,
   draftOf,
   settleDeedPayment,
-  changeRequestedPayer,
+  changeDeedTerms,
   approvePublication,
+  syncStoreEntryToSource,
   declinePublication,
   approvalTermsOf,
   contentOf,
 } from "./publicationCommands";
-export type { PublicationTables, ItemRow, ApprovalTermsByTable, RewardTerms } from "./publicationCommands";
+export type { PublicationTables, ItemRow, ApprovalTermsByTable, RewardTerms, DeedTerms } from "./publicationCommands";
 export { usePublicationCommands } from "./usePublicationCommands";
+export { useMentorEdit } from "./useMentorEdit";
 export { useIdeaConversion } from "./useIdeaConversion";
 export { answerOffer, repay, nameWinner } from "./offerCommands";
 export type { OfferTables } from "./offerCommands";

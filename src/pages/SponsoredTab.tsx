@@ -1,7 +1,7 @@
 import { useMemo, type ReactNode } from "react";
 import { Undo2 } from "lucide-react";
 import { Box, Button, Collection, Heading, Icon } from "@levkobe/c7one-dev";
-import { changeRequestedPayer, usePublications, useWorksheet } from "../commands/commands";
+import { changeDeedTerms, usePublications, useWorksheet } from "../commands/commands";
 import { useRows, useTable, type Deed } from "../data/data";
 import { deedPriceOf, isSponsored, sponsorIdOf } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
@@ -40,7 +40,7 @@ function MySponsoredDeeds({ memberId, onOpen }: { memberId: string; onOpen: (dee
               variant="ghost"
               onClick={(event) => {
                 event.stopPropagation();
-                changeRequestedPayer(deeds, deed, "nobody");
+                changeDeedTerms(deeds, deed, { requestedPayer: "nobody" });
               }}
             >
               <Icon icon={Undo2} />

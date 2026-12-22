@@ -280,6 +280,16 @@ export const schema = defineSchema({
     },
     { appendOnly: true },
   ),
+  itemEdits: table(
+    {
+      itemTable: field.choice(ownedItemTables),
+      itemId: field.text(),
+      ownerId: field.ref("members"),
+      name: field.text(),
+      at: field.datetime(),
+    },
+    { appendOnly: true },
+  ),
   claims: table(
     {
       memberId: field.ref("members"),

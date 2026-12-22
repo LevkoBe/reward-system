@@ -86,6 +86,8 @@ export const entryTypes = [
   "exchange",
   "game",
 ] as const;
+export const logTypes = [...entryTypes, "edit"] as const;
+export type LogType = (typeof logTypes)[number];
 export const verdicts = ["questioned", "rejected", "approved"] as const;
 
 export type AchievementRule =

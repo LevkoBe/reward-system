@@ -1,10 +1,12 @@
 import { dayKeyOf } from "@levkobe/c7one-dev";
-import type { LedgerEntry } from "../data/data";
+import type { LogRow } from "../derived/derived";
+import type { LogType } from "../rules/rules";
 
 export interface LogLineLabels {
   nameOf: (memberId: string) => string;
-  typeOf: (type: LedgerEntry["type"]) => string;
-  amountOf: (entry: LedgerEntry) => string;
+  typeOf: (type: LogType) => string;
+  amountOf: (row: LogRow) => string;
+  reasonOf: (row: LogRow) => string;
 }
 
 function twoDigits(number: number): string {
@@ -16,16 +18,13 @@ function timestampOf(at: string): string {
   return `${dayKeyOf(date)} ${twoDigits(date.getHours())}:${twoDigits(date.getMinutes())}`;
 }
 
-export function logLineOf(entry: LedgerEntry, labels: LogLineLabels): string {
-  const sign = entry.amount > 0 ? "+" : "";
-  const counterpart = entry.counterpartId ? `→ ${labels.nameOf(entry.counterpartId)}` : "";
+export function logLineOf(row: LogRow, labels: LogLineLabels): string {
   return [
-    timestampOf(entry.at),
-    labels.nameOf(entry.memberId),
-    labels.typeOf(entry.type),
-    `${sign}${labels.amountOf(entry)}`,
-    counterpart,
-    entry.note ?? "",
+    timestampOf(row.at),
+    labels.nameOf(row.memberId),
+    labels.typeOf(row.type),
+    labels.amountOf(row),
+    labels.reasonOf(row),
   ]
     .filter((part) => part !== "")
     .join("  ");

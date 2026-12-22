@@ -75,12 +75,12 @@ describe("catalog file", () => {
     expect(group.rows.rewards[0]).toMatchObject({ name: "Cake", gateAchievementId: "hero2", gateLevel: 2, stage: "public" });
   });
 
-  it("imports into a player's group as their own deeds asking the bank to pay, never creating categories", () => {
+  it("imports into a player's group as their own draft deeds, never creating categories", () => {
     const group = emptyGroup([categoryRow("c", "Chores", "earn"), categoryRow("s", "Sweets", "spend")]);
     importCatalog(group.tables, roundTrip(mentor, false), group.rows, bob, { scope: "all", mode: "add" });
     expect(group.rows.categories).toHaveLength(2);
     const dishes = group.rows.deeds.find((deed) => deed.name === "Dishes")!;
-    expect(dishes).toMatchObject({ categoryId: "c", ownerId: "bob", stage: "published", origin: "written", payer: "nobody", requestedPayer: "bank" });
+    expect(dishes).toMatchObject({ categoryId: "c", ownerId: "bob", stage: "private", origin: "written", payer: "nobody", requestedPayer: "nobody" });
     expect(group.rows.rewards[0]).toMatchObject({ categoryId: "s", gateAchievementId: undefined, gateLevel: undefined, ownerId: "bob" });
   });
 
@@ -107,7 +107,7 @@ describe("catalog file", () => {
   it("carries a deed's time estimate into the importing group", () => {
     const group = emptyGroup();
     importCatalog(group.tables, roundTrip(mentor, false), group.rows, bob, { scope: "all", mode: "add" });
-    expect(group.rows.deeds.find((deed) => deed.name === "Dishes")).toMatchObject({ estimate: 20, requestedPayer: "bank" });
+    expect(group.rows.deeds.find((deed) => deed.name === "Dishes")).toMatchObject({ estimate: 20 });
     expect(group.rows.deeds.find((deed) => deed.name === "Dishes")?.authorId).toBeUndefined();
   });
 

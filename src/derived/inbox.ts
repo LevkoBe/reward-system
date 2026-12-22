@@ -3,9 +3,9 @@ import type { OwnedItemTable } from "../rules/rules";
 import type { EarnRecords } from "./EarnRecords";
 import { bankPriceLookupOf } from "./itemPrices";
 import { isMentor, isPublic, type OwnedItem, type Publications } from "./Publications";
-import type { Purse } from "./Purse";
-import { groupedBy, rowById } from "./rowMath";
+import { rowById } from "./rowMath";
 import type { SpendRecords } from "./SpendRecords";
+import type { SubmissionLine } from "./submissionLines";
 
 type ItemOf = { deeds: Deed; rewards: Reward; achievements: Achievement };
 type OwnedRow = ItemOf[OwnedItemTable];
@@ -16,28 +16,11 @@ type PublicationEntry = {
 
 export type InboxEntry = { id: string } & (
   | PublicationEntry
-  | { kind: "submission"; submission: Submission; lines: SubmissionLine[]; payout: Purse }
+  | { kind: "submission"; submission: Submission; lines: SubmissionLine[] }
   | { kind: "order"; order: Order; reward: Reward; isApproved: boolean }
   | { kind: "sponsoredClaim"; claim: Claim; deed: Deed }
   | { kind: "sponsoredOrder"; order: Order; reward: Reward }
 );
-
-export interface SubmissionLine {
-  deed: Deed;
-  claims: Claim[];
-  isMissed: boolean;
-}
-
-function lineKeyOf(claim: Claim): string {
-  return `${claim.deedId}/${claim.cause === "miss" ? "missed" : "done"}`;
-}
-
-function submissionLinesOf(claims: readonly Claim[], deedById: ReadonlyMap<string, Deed>): SubmissionLine[] {
-  return [...groupedBy(claims, lineKeyOf).values()].flatMap((lineClaims) => {
-    const deed = deedById.get(lineClaims[0].deedId);
-    return deed ? [{ deed, claims: lineClaims, isMissed: lineClaims[0].cause === "miss" }] : [];
-  });
-}
 
 export interface InboxSources {
   itemsByTable: { [Table in OwnedItemTable]: readonly ItemOf[Table][] };
@@ -82,8 +65,7 @@ function submissionEntries({ itemsByTable, earnRecords }: InboxSources): InboxEn
     id: submission.id,
     kind: "submission",
     submission,
-    lines: submissionLinesOf(earnRecords.paidClaimsOf(submission), deedById),
-    payout: earnRecords.payoutOf(submission, priceOfDeed),
+    lines: earnRecords.linesOf(submission, deedById, priceOfDeed),
   }));
 }
 

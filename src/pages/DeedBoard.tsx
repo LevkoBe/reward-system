@@ -1,5 +1,5 @@
-import { useMemo } from "react";
-import { Check, Clock, Dices, Minus, Pencil, Plus, Repeat, SkipForward, Undo2, X, type LucideIcon } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Check, Clock, Dices, Minus, Pencil, Plus, Repeat, Send, SkipForward, Undo2, X, type LucideIcon } from "lucide-react";
 import { Badge, Box, cn, IconButton, UndoableExit, Unit, type Entries } from "@levkobe/c7one-dev";
 import { Board } from "@levkobe/c7one-dev/dnd";
 import { useEarnCommands, usePlanCommands, usePublications } from "../commands/commands";
@@ -8,6 +8,7 @@ import {
   catalogItemFilter,
   deedCards,
   deedPriceOf,
+  isDraftDeed,
   isOverdue,
   isSettled,
   isRepeatable,
@@ -29,6 +30,7 @@ import { EstimateMark } from "./EstimateMark";
 import { ItemTextListMarks } from "./ItemTextLists";
 import { LabelledIcon } from "./LabelledIcon";
 import { PaymentChip } from "./PaymentChip";
+import { PublishDeedDialog } from "./PublishDeedDialog";
 import { signedCount } from "./signedCount";
 import { StreakBadge } from "./StreakMarks";
 import { useCurrentStreakOf, useMemberEarnings } from "./useMemberEarnings";
@@ -195,12 +197,18 @@ function SettledActions({ actions }: { actions: readonly CardAction[] }) {
   );
 }
 
-function useCardMenu(actionsOf: (card: DeedCard) => CardAction[], onOpen: (deed: Deed) => void): (card: DeedCard) => Entries {
+interface CardMenuHandlers {
+  onOpen: (deed: Deed) => void;
+  onPublish: (deed: Deed) => void;
+}
+
+function useCardMenu(actionsOf: (card: DeedCard) => CardAction[], { onOpen, onPublish }: CardMenuHandlers): (card: DeedCard) => Entries {
   const { t } = useI18n();
   return (card) => [
     ...actionsOf(card).map((action) => ({ label: action.label, icon: action.icon, onSelect: action.run })),
     "-",
     { label: t("item.edit.deeds"), icon: Pencil, onSelect: () => onOpen(card) },
+    ...(isDraftDeed(card) ? [{ label: t("publish.menu"), icon: Send, onSelect: () => onPublish(card) }] : []),
   ];
 }
 
@@ -280,7 +288,8 @@ export function DeedBoard({ memberId, cards, sort, colorBy, onOpen }: DeedBoardP
 
   const canUnmiss = (card: DeedCard) => revocableMissClaimsThisPeriod(card, standingContext).length > 0;
   const actionsOf = useCardActions(commands, canUnmiss);
-  const cardMenu = useCardMenu(actionsOf, onOpen);
+  const [publishedDeed, setPublishedDeed] = useState<Deed>();
+  const cardMenu = useCardMenu(actionsOf, { onOpen, onPublish: setPublishedDeed });
 
   const stepsOf = (card: DeedCard) => {
     const isOwnDeed = card.ownerId === memberId;
@@ -303,19 +312,22 @@ export function DeedBoard({ memberId, cards, sort, colorBy, onOpen }: DeedBoardP
   };
 
   return (
-    <Board
-      items={cards}
-      columns={columns}
-      renderCard={(card) => <DeedCardView face={faceOf(card)} actions={actionsOf(card).filter((action) => action.place === "card")} />}
-      renderCardDetails={stepsOf}
-      cardTone={colorOf}
-      cardMenu={cardMenu}
-      detailsLabel={t("earn.showSteps")}
-      onMove={(card, column, index) =>
-        moveCard(card, column as DeedColumn, orderAfterMove(cards, sort, card, column as DeedColumn, index))
-      }
-      onOpen={onOpen}
-      onCreate={(column, name) => createDeedIn(column as DeedColumn, name)}
-    />
+    <>
+      <Board
+        items={cards}
+        columns={columns}
+        renderCard={(card) => <DeedCardView face={faceOf(card)} actions={actionsOf(card).filter((action) => action.place === "card")} />}
+        renderCardDetails={stepsOf}
+        cardTone={colorOf}
+        cardMenu={cardMenu}
+        detailsLabel={t("earn.showSteps")}
+        onMove={(card, column, index) =>
+          moveCard(card, column as DeedColumn, orderAfterMove(cards, sort, card, column as DeedColumn, index))
+        }
+        onOpen={onOpen}
+        onCreate={(column, name) => createDeedIn(column as DeedColumn, name)}
+      />
+      <PublishDeedDialog deed={publishedDeed} onClose={() => setPublishedDeed(undefined)} />
+    </>
   );
 }

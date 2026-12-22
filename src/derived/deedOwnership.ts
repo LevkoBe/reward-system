@@ -1,21 +1,28 @@
 import type { Deed, Member } from "../data/data";
-import { newDeedDefaults, stageByRequestedPayer, type DeedPayer } from "../rules/rules";
+import type { DeedPayer } from "../rules/rules";
 import { isMentor, isPublic, privateOwnership, publicOwnership, unreviewedPaymentKindOf, type DeedPayment } from "./Publications";
 import { groupedBy } from "./rowMath";
 
 export const bankStoreOwnership = { ...publicOwnership, origin: "written", payer: "bank" } as const;
 
 export function writtenDeedOwnership(ownerId: string) {
-  const stage = stageByRequestedPayer[newDeedDefaults.requestedPayer];
-  return { ...privateOwnership(ownerId), stage, origin: "written", payer: "nobody" } as const;
+  return { ...privateOwnership(ownerId), origin: "written", payer: "nobody", requestedPayer: "nobody" } as const;
+}
+
+export function isDraftDeed(deed: Pick<Deed, "origin" | "stage">): boolean {
+  return deed.origin === "written" && deed.stage === "private";
 }
 
 export function deedOwnershipFor(member: Member) {
   return isMentor(member) ? bankStoreOwnership : writtenDeedOwnership(member.id);
 }
 
+export function storeContentOf({ name, examples, steps, tags, categoryId, coin, repeat, estimate }: Deed) {
+  return { name, examples, steps, tags, categoryId, coin, repeat, estimate };
+}
+
 export function worksheetOf(deeds: readonly Deed[], memberId: string): Deed[] {
-  return deeds.filter((deed) => deed.ownerId === memberId);
+  return deeds.filter((deed) => deed.ownerId === memberId && !deed.archived);
 }
 
 export function deedSponsorIdOf(deed: Pick<Deed, "payer" | "sponsorId">): string | undefined {
