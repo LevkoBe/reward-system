@@ -87,14 +87,14 @@ Under **Advanced**:
 
 ### Custom schedules
 
-A **Custom** deed comes back on the days its cron pattern names, and each time it stays open until the next such day: with Monday, Wednesday and Friday, Monday's turn lasts until Tuesday night. The editor reads the pattern back in words under the field. A pattern has five parts, *minute hour day-of-month month weekday*; only the days count here, so start it with `0 0`.
+A **Custom** deed comes back on the days its cron pattern names, and each time it stays open until the next such day: with Monday, Wednesday and Friday, Monday's turn lasts until Tuesday night. The editor reads the pattern back in words under the field. A pattern has three parts, *day-of-month month weekday*; `*` means any.
 
 | Pattern | Days |
 | --- | --- |
-| `0 0 * * 1,3,5` | Monday, Wednesday and Friday |
-| `0 0 * * 6,0` | Weekends |
-| `0 0 1,15 * *` | The 1st and the 15th of each month |
-| `0 0 * * 1-5` | Every weekday |
+| `* * 1,3,5` | Monday, Wednesday and Friday |
+| `* * 6,0` | Weekends |
+| `1,15 * *` | The 1st and the 15th of each month |
+| `* * 1-5` | Every weekday |
 
 A new reward or achievement is a private **draft** until you press **Save & publish**:
 

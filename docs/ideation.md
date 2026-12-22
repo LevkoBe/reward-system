@@ -1,9 +1,10 @@
 # Plans
 
-- [x] add functionality of custom periods in the form of cron job definitions
-  - [x] wrap it in a user-friendly manner, or simply allow string, who needs they know how to use it
-  - [x] add "Custom" section in the "Repeatable" column on "Earn" tab
-- [x] expand the list of icons if not expensive
+- [ ] admin issues
+  - [ ] admin deeds edits
+  - [ ] not all published actions of other players visible
+  - [ ] when admin adds a category, it immediately appears for everyone instead of common only (copy-pasting from where would remain convenient)
+- [ ] coin colors might change when changing theme. Not particularly pleasant.
 
 # Ideation
 

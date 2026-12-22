@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useLibI18n } from "@levkobe/c7one-dev";
-import { cronText, isCronPattern } from "@levkobe/c7one-dev/data";
+import { cronExample, cronText, cronTextProblem, fullCronPattern } from "@levkobe/c7one-dev/data";
+import { scheduleParts } from "../data/data";
 import { useI18n } from "../i18n/i18n";
 import { FormDialog } from "./FormDialog";
 
@@ -10,8 +11,8 @@ interface ScheduleDialogProps {
 }
 
 export function ScheduleDialog({ placeWithSchedule, onClose }: ScheduleDialogProps) {
-  const { t, locale } = useI18n();
-  const { t: libraryT } = useLibI18n();
+  const { t } = useI18n();
+  const libI18n = useLibI18n();
   const [pattern, setPattern] = useState("");
   return (
     <FormDialog
@@ -23,18 +24,19 @@ export function ScheduleDialog({ placeWithSchedule, onClose }: ScheduleDialogPro
           name: "schedule",
           type: "text",
           label: t("field.deeds.schedule"),
-          description: cronText(pattern, locale) ?? undefined,
-          validate: (schedule: string) => !isCronPattern(schedule.trim()) && libraryT("data.invalidCron"),
+          description: cronText(pattern, libI18n, scheduleParts) ?? undefined,
+          validate: (text: string) => cronTextProblem(text, scheduleParts, libI18n),
           props: {
             required: true,
+            placeholder: cronExample(scheduleParts),
             spellCheck: false,
             autoFocus: true,
-            onChange: (event) => setPattern(event.target.value.trim()),
+            onChange: (event) => setPattern(fullCronPattern(event.target.value, scheduleParts) ?? ""),
           },
         },
       ]}
       submit={t("schedule.submit")}
-      onSubmit={(place, { schedule }) => place(schedule.trim())}
+      onSubmit={(place) => place(pattern)}
       onClose={() => {
         setPattern("");
         onClose();

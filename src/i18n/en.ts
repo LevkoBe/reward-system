@@ -580,7 +580,7 @@ export const en = {
   "item.status.declined": "Declined",
   "item.publish": "Save & publish",
   "schedule.title": "Custom schedule",
-  "schedule.hint": "A cron pattern names the days the deed comes back, and each time it is open until the next such day. For example, 0 0 * * 1,3,5 is Monday, Wednesday and Friday.",
+  "schedule.hint": "A cron pattern names the days the deed comes back, and each time it is open until the next such day. Its three parts are the day of the month, the month and the weekday: * * 1,3,5 is Monday, Wednesday and Friday.",
   "schedule.submit": "Set schedule",
   "publish.title": "Publish “{name}”",
   "publish.hint": "Choose the coin and who pays. Others see the deed in your store section once the bank approves it or you pay for it yourself.",

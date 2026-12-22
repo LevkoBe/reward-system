@@ -1,4 +1,4 @@
-import { defineSchema, field, table, type Row } from "@levkobe/c7one-dev/data";
+import { cronDayParts, defineSchema, field, table, type Row } from "@levkobe/c7one-dev/data";
 import { dueOnFor } from "../derived/duePeriods";
 import {
   claimCauses,
@@ -176,6 +176,8 @@ function isOnSide(side: Side) {
   return (category: Row) => category.side === side;
 }
 
+export const scheduleParts = cronDayParts;
+
 export const schema = defineSchema({
   settings: table(
     {
@@ -238,7 +240,7 @@ export const schema = defineSchema({
       categoryId: field.ref("categories").where(isOnSide("earn")).optional(),
       coin: field.choice(deedCoins),
       repeat: field.choice(repeats),
-      schedule: field.cron().optional(),
+      schedule: field.cron(scheduleParts).optional(),
       dueOn: field.date().optional(),
       estimate: field.duration().optional(),
       requestedPayer: field.choice(requestedPayers),

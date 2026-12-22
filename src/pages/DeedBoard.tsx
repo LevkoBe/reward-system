@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
 import { Check, Clock, Dices, Minus, Pencil, Plus, Repeat, Send, SkipForward, Undo2, X, type LucideIcon } from "lucide-react";
-import { Badge, Box, cn, IconButton, UndoableExit, Unit, type Entries } from "@levkobe/c7one-dev";
+import { Badge, Box, cn, IconButton, UndoableExit, Unit, useLibI18n, type Entries } from "@levkobe/c7one-dev";
 import { cronText } from "@levkobe/c7one-dev/data";
 import { Board } from "@levkobe/c7one-dev/dnd";
 import { useEarnCommands, usePasteDeeds, usePlanCommands, usePublications } from "../commands/commands";
-import { useRows, type Deed } from "../data/data";
+import { scheduleParts, useRows, type Deed } from "../data/data";
 import {
   catalogItemFilter,
   deedCards,
@@ -79,9 +79,10 @@ function useDeedColumns(): Entries {
 }
 
 function KindMarkers({ deed, today }: { deed: Deed; today: Date }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
+  const libI18n = useLibI18n();
   if (deed.repeat !== "never") {
-    const scheduleText = deed.repeat === "custom" ? cronText(deed.schedule, locale) : null;
+    const scheduleText = deed.repeat === "custom" ? cronText(deed.schedule, libI18n, scheduleParts) : null;
     const label = scheduleText ?? t(`choice.repeat.${deed.repeat}`);
     return <LabelledIcon icon={Repeat} label={label} className="text-fg-muted" />;
   }

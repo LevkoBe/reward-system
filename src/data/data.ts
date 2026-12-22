@@ -1,4 +1,4 @@
-export { schema, withoutFields } from "./schema";
+export { scheduleParts, schema, withoutFields } from "./schema";
 export {
   useRows,
   useRow,

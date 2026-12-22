@@ -78,7 +78,7 @@ Players' own rewards never reach you: their authors deliver them.
 | Field | Meaning |
 | --- | --- |
 | Repeat | **Never** for a one-time deed, or daily, weekly, monthly, yearly, or **Custom** |
-| Schedule (cron) | For a **Custom** deed: the days it comes back, as a cron pattern, such as `0 0 * * 1,3,5` for Monday, Wednesday and Friday |
+| Schedule (cron) | For a **Custom** deed: the days it comes back, as a cron pattern, such as `* * 1,3,5` for Monday, Wednesday and Friday |
 | Due by | Makes a one-time deed a planned one, shown under its due period |
 | Coin | What one completion pays |
 
