@@ -3,7 +3,7 @@ import { useTable, type Deed, type Submission } from "../data/data";
 import type { DeclinedLine } from "../derived/derived";
 import { useEarnRecords } from "./useEarnRecords";
 import { useFundedDeeds } from "./useFundedDeeds";
-import { useRollBonus } from "./useRollBonus";
+import { useBonusPriceByKind } from "./useBonusPriceByKind";
 import {
   claim,
   miss,
@@ -28,7 +28,7 @@ export function useEarnCommands() {
   const rolls = useTable("rolls");
   const stepTicks = useTable("stepTicks");
   const submissions = useTable("submissions");
-  const rollBonus = useRollBonus();
+  const bonusPriceByKind = useBonusPriceByKind();
   const tables = useMemo(
     () => ({ claims, ledger, reviews, rolls, stepTicks, submissions }),
     [claims, ledger, reviews, rolls, stepTicks, submissions],
@@ -49,6 +49,6 @@ export function useEarnCommands() {
     submitLastActiveDay: (memberId: string, worksheet: readonly Deed[]) =>
       submitLastActiveDay(tables, records, memberId, worksheet),
     reviewSubmission: (submission: Submission, verdict: Verdict, declinedLines: readonly DeclinedLine[] = []) =>
-      reviewSubmission(tables, records, submission, deeds, verdict, { rollBonus, declinedLines }),
+      reviewSubmission(tables, records, submission, deeds, verdict, { bonusPriceByKind, declinedLines }),
   };
 }

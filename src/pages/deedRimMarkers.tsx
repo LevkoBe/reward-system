@@ -5,10 +5,7 @@ import { useI18n } from "../i18n/i18n";
 import { achievementIcon, closestToUnlocking, type AchievementBadge } from "./achievementBadge";
 import { AchievementDetails } from "./AchievementTile";
 import { IconRimBadge } from "./IconRimBadge";
-import { textListRimMarkers } from "./ItemTextLists";
-import { PaymentRimMarker } from "./PaymentChip";
-import { PriceRimMarker } from "./PriceRimMarker";
-import type { PaidLeaf } from "./pricedLeaf";
+import { paidLeafRimMarkers, type PaidLeaf } from "./pricedLeaf";
 import { streakRimMarkers } from "./StreakMarks";
 
 export type DeedLeaf = PaidLeaf & {
@@ -71,10 +68,8 @@ export function deedRimMarkers(leaf: TreeLeaf<DeedLeaf>) {
   return [
     ...(leaf.level > 0 ? [<LevelBadge key="level" level={leaf.level} />] : []),
     ...streakRimMarkers(leaf.streak),
-    <PriceRimMarker key="price" price={leaf.price} />,
-    <PaymentRimMarker key="payment" payment={leaf.payment} />,
     ...(leaf.isRolled ? [<RolledMarker key="rolled" />] : []),
-    ...textListRimMarkers(leaf),
+    ...paidLeafRimMarkers(leaf),
     ...achievementMarkers(leaf.badges),
   ];
 }

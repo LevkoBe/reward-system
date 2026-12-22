@@ -34,7 +34,7 @@ import {
   useEarnRecords,
   useFundedDeeds,
   usePublicationCommands,
-  useRollBonus,
+  useBonusPriceByKind,
   useSpendCommands,
   useSponsorCommands,
 } from "../commands/commands";
@@ -45,13 +45,15 @@ import {
   isMentor,
   Purse,
   rewardPriceOf,
-  rollBonusOf,
-  sum,
+  claimBonusKinds,
+  earnsClaimBonus,
+  type BonusPriceByKind,
+  type ClaimBonusKind,
   type DeclinedLine,
   type InboxEntry,
   type SubmissionLine,
 } from "../derived/derived";
-import type { Price } from "../rules/rules";
+import { multipliedPrice, type Price } from "../rules/rules";
 import { useI18n } from "../i18n/i18n";
 import { AchievementsTab } from "./AchievementsTab";
 import { CatalogTab } from "./CatalogTab";
@@ -237,17 +239,35 @@ interface SubmissionLinesProps {
   onDeclinedNoteChange: (lineKey: string, declinedNote: string | undefined) => void;
 }
 
-function SubmissionLines({ lines, noteByDeclinedLine, onDeclinedNoteChange }: SubmissionLinesProps) {
+const bonusTitleKeyByKind = { roll: "earn.rolled", star: "deed.starred" } as const satisfies Record<ClaimBonusKind, string>;
+
+function lineBonusOf(kind: ClaimBonusKind, line: SubmissionLine, bonusPriceByKind: BonusPriceByKind): Price {
+  const bonusClaims = line.claims.filter((claim) => earnsClaimBonus(kind, claim, line.deed));
+  return multipliedPrice(bonusPriceByKind[kind], bonusClaims.length);
+}
+
+function LineBonusBadges({ line, bonusPriceByKind }: { line: SubmissionLine; bonusPriceByKind: BonusPriceByKind }) {
   const { t } = useI18n();
   const coins = useCoins();
-  const rollBonus = useRollBonus();
+  return claimBonusKinds.map((kind) => {
+    const bonus = lineBonusOf(kind, line, bonusPriceByKind);
+    if (bonus.count <= 0) return null;
+    return (
+      <Badge key={kind} variant="accent" title={t(bonusTitleKeyByKind[kind])}>
+        {t("inbox.bonus", { amount: coins.price(bonus) })}
+      </Badge>
+    );
+  });
+}
+
+function SubmissionLines({ lines, noteByDeclinedLine, onDeclinedNoteChange }: SubmissionLinesProps) {
+  const bonusPriceByKind = useBonusPriceByKind();
   const labelOf = useSubmissionLineLabel();
   return (
     <Box flow="column" width="fill" className="gap-1 text-sm">
       {lines.map((line) => {
         const declinedNote = noteByDeclinedLine.get(line.key);
         const isDeclined = declinedNote !== undefined;
-        const bonus = { ...rollBonus, count: sum(line.claims.map((claim) => rollBonusOf(claim, rollBonus).count)) };
         const declineProps = { line, declinedNote, onDeclinedNoteChange };
         return (
           <Item
@@ -257,11 +277,7 @@ function SubmissionLines({ lines, noteByDeclinedLine, onDeclinedNoteChange }: Su
             description={isDeclined ? <DeclineNoteInput {...declineProps} /> : undefined}
             trailing={
               <Box flow="row" className="inline-flex items-center gap-2">
-                {bonus.count > 0 && !isDeclined && (
-                  <Badge variant="accent" title={t("earn.rolled")}>
-                    {t("inbox.rollBonus", { amount: coins.price(bonus) })}
-                  </Badge>
-                )}
+                {!isDeclined && <LineBonusBadges line={line} bonusPriceByKind={bonusPriceByKind} />}
                 <CoinBadge price={line.price} />
                 <LineDeclineToggle {...declineProps} />
               </Box>

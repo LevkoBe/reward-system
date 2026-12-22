@@ -9,6 +9,7 @@ const settingsFields = [
   "moneyName",
   "adminPin",
   ["rollBonus", "rollBonusCoin"],
+  ["starBonus", "starBonusCoin"],
   "exchangeFee",
 ] as const;
 

@@ -26,14 +26,6 @@ export function isPaid(claim: Claim): boolean {
 
 export type DeedPriceLookup = (deedId: string) => Price | undefined;
 
-export function rollBonusKey(claimId: string): string {
-  return `roll:${claimId}`;
-}
-
-export function rollBonusOf(claim: Claim, rollBonus: Price): Price {
-  return claim.cause === "roll" && claim.sign > 0 ? rollBonus : { ...rollBonus, count: 0 };
-}
-
 export class EarnRecords {
   private readonly requests: RequestLog;
   private readonly claimsByMemberDeedKey: Map<string, Claim[]>;

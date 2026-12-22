@@ -2,11 +2,12 @@ import { useMemo } from "react";
 import { Box, Button, EmptyMessage, Icon, Modal, type IconSource } from "@levkobe/c7one-dev";
 import { TreeView } from "@levkobe/c7one-dev/graph";
 import { Landmark, Plus, UserRound } from "lucide-react";
-import { useStoreDeeds } from "../commands/commands";
+import { useSourceDeedOf, useStoreDeeds } from "../commands/commands";
 import { useRows, type Deed } from "../data/data";
-import { catalogEntries, deedPriceOf, rowById, storePaymentOf, storeSectionsOf, type EmptyCategories } from "../derived/derived";
+import { catalogEntries, deedPriceOf, isMentor, rowById, storePaymentOf, storeSectionsOf, type EmptyCategories } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import { useNodeTone } from "../look/look";
+import { useCurrentMember } from "../session/session";
 import { useCatalogLeafFilter, useCatalogTreeActions, type CatalogNodeActions } from "./catalogTreeActions";
 import type { CatalogView } from "./catalogView";
 import { CoinBadge } from "./CoinBadge";
@@ -36,6 +37,9 @@ export function StoreTree({ memberId, view, emptyCategories, onOpen, nodeActions
   const storeDeeds = useStoreDeeds(memberId);
   const nameById = useMemberNameById();
   const deedById = useMemo(() => rowById(storeDeeds), [storeDeeds]);
+  const member = useCurrentMember();
+  const isMentorView = member !== undefined && isMentor(member);
+  const sourceDeedOf = useSourceDeedOf();
 
   const items = useMemo(() => {
     const leafOf = (deed: Deed): PaidLeaf => ({
@@ -43,6 +47,7 @@ export function StoreTree({ memberId, view, emptyCategories, onOpen, nodeActions
       label: deed.name,
       price: deedPriceOf(deed),
       payment: storePaymentOf(deed),
+      isStarred: isMentorView && sourceDeedOf(deed)?.starred === true,
       examples: deed.examples,
       steps: deed.steps,
       title: estimateTextOf(deed, locale),
@@ -59,7 +64,7 @@ export function StoreTree({ memberId, view, emptyCategories, onOpen, nodeActions
     const commonSection = sectionOf(t("store.common"), Landmark, commonDeeds);
     const commonSections = commonSection.items.length > 0 ? [commonSection] : [];
     return [...commonSections, ...authorSections];
-  }, [categories, storeDeeds, nameById, locale, t, emptyCategories]);
+  }, [categories, storeDeeds, nameById, locale, t, emptyCategories, isMentorView, sourceDeedOf]);
 
   const isShown = useCatalogLeafFilter(deedById, view, "earn");
   const nodeTone = useNodeTone(deedById, view.colorBy);

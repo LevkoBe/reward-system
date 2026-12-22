@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { balance, bankPriceLookupOf, deedsAtStake, rowById } from "../../derived/derived";
 import { claim, miss, roll, skip, submit, submitLastActiveDay, unmiss, unskip } from "../commands";
+import { noCoins } from "../../rules/rules";
 import { deedRow, memoryGroup, nextTime } from "./memoryGroup";
 
 const ann = "ann";
@@ -145,7 +146,7 @@ describe("a submission reviewed deed by deed", () => {
     roll(group.tables, group.records(), ann, [deed], () => 0, nextTime());
     claim(group.tables, group.records(), ann, deed, 1, nextTime());
     const declinedLines = [{ claims: [group.claims[0]] }];
-    group.reviewBatch(ann, [deed], "approved", { rollBonus: { count: 2, coin: "copper" }, declinedLines });
+    group.reviewBatch(ann, [deed], "approved", { bonusPriceByKind: { roll: { count: 2, coin: "copper" }, star: noCoins }, declinedLines });
     expect(group.ledger).toHaveLength(0);
   });
 
@@ -292,7 +293,7 @@ describe("roll — a random deed earns a bonus when it is done before the next r
   const rollBonus = { count: 2, coin: "copper" } as const;
 
   function approve(group: ReturnType<typeof memoryGroup>, deed: ReturnType<typeof deedRow>) {
-    group.reviewBatch(ann, [deed], "approved", { rollBonus });
+    group.reviewBatch(ann, [deed], "approved", { bonusPriceByKind: { roll: rollBonus, star: noCoins } });
   }
 
   it("marks a step on the rolled deed as a roll, and approving it pays the bonus on top", () => {
@@ -390,5 +391,62 @@ describe("a deed nobody pays for", () => {
     expect(group.records().claimState(group.claims[0])).toBe("approved");
     expect(group.records().deedMetrics(unpaid, ann).completions).toBe(1);
     expect(balance(ann, group.ledger).isEmpty()).toBe(true);
+  });
+});
+
+describe("star — a deed the mentor starred earns a bonus on every approved step", () => {
+  const starBonus = { count: 3, coin: "copper" } as const;
+  const bonusPriceByKind = { roll: { count: 2, coin: "bronze" }, star: starBonus } as const;
+
+  function claimAndApprove(group: ReturnType<typeof memoryGroup>, deed: ReturnType<typeof deedRow>) {
+    claim(group.tables, group.records(), ann, deed, 1, nextTime());
+    group.reviewBatch(ann, [deed], "approved", { bonusPriceByKind });
+  }
+
+  it("pays the price and the star bonus, keyed by the claim", () => {
+    const group = memoryGroup();
+    const deed = deedRow({ coin: "silver", starred: true });
+    claimAndApprove(group, deed);
+    expect(balance(ann, group.ledger).prices()).toEqual([
+      { count: 1, coin: "silver" },
+      { count: 3, coin: "copper" },
+    ]);
+    expect(group.ledger.find((entry) => entry.type === "bonus")?.requestId).toBe(`star:${group.claims[0].id}`);
+  });
+
+  it("stops paying the bonus once the star is removed", () => {
+    const group = memoryGroup();
+    const deed = deedRow({ coin: "silver", starred: true });
+    claimAndApprove(group, deed);
+    claimAndApprove(group, { ...deed, starred: false });
+    expect(group.ledger.filter((entry) => entry.type === "bonus")).toHaveLength(1);
+  });
+
+  it("starts paying the bonus once the star is added", () => {
+    const group = memoryGroup();
+    const deed = deedRow({ coin: "silver" });
+    claimAndApprove(group, deed);
+    claimAndApprove(group, { ...deed, starred: true });
+    expect(group.ledger.filter((entry) => entry.type === "bonus")).toHaveLength(1);
+  });
+
+  it("pays no bonus for a declined starred line", () => {
+    const group = memoryGroup();
+    const deed = deedRow({ coin: "silver", starred: true });
+    claim(group.tables, group.records(), ann, deed, 1, nextTime());
+    group.reviewBatch(ann, [deed], "approved", { bonusPriceByKind, declinedLines: [{ claims: [group.claims[0]] }] });
+    expect(group.ledger).toHaveLength(0);
+  });
+
+  it("stacks with the roll bonus on a rolled starred deed", () => {
+    const group = memoryGroup();
+    const deed = deedRow({ coin: "silver", starred: true });
+    roll(group.tables, group.records(), ann, [deed], () => 0, nextTime());
+    claimAndApprove(group, deed);
+    expect(balance(ann, group.ledger).prices()).toEqual([
+      { count: 1, coin: "silver" },
+      { count: 2, coin: "bronze" },
+      { count: 3, coin: "copper" },
+    ]);
   });
 });

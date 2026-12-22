@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from "react";
-import { FilePlus, FolderPlus, Hourglass, ListPlus, Minus, Pencil, Plus, Trash2, UserPlus, type LucideIcon } from "lucide-react";
+import { FilePlus, FolderPlus, Hourglass, ListPlus, Minus, Pencil, Plus, Star, StarOff, Trash2, UserPlus, type LucideIcon } from "lucide-react";
 import type { Entries, StepDelta } from "@levkobe/c7one-dev";
 import type { TreeAmount, TreeItem, TreeLeaf } from "@levkobe/c7one-dev/graph";
 import { useRows, type Deed, type Reward } from "../data/data";
@@ -13,6 +13,7 @@ import {
   type CatalogLeaf,
 } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
+import { useSourceDeedOf } from "../commands/commands";
 import type { Side } from "../rules/rules";
 import { useCurrentMember } from "../session/session";
 import { itemTableBySide } from "./catalogFields";
@@ -27,6 +28,7 @@ export interface CatalogNodeActions {
   assign: (storeDeed: Deed) => void;
   removeItem: (item: Deed | Reward) => void;
   deleteCategory: (categoryId: string) => void;
+  toggleStar: (sourceDeed: Deed) => void;
 }
 
 interface StepAction<Row> {
@@ -111,18 +113,38 @@ function editEntriesOf<Row>(row: Row, edit: EditAction<Row> | undefined, open: (
   return [{ label: edit.label, icon: Pencil, onSelect: () => open(row) }];
 }
 
+function useStarEntries(toggleStar: (sourceDeed: Deed) => void) {
+  const { t } = useI18n();
+  const sourceDeedOf = useSourceDeedOf();
+  return (storeEntry: Deed): Entries => {
+    const sourceDeed = sourceDeedOf(storeEntry);
+    if (!sourceDeed) return [];
+    const isStarred = sourceDeed.starred === true;
+    return [
+      {
+        label: t(isStarred ? "store.unstar" : "store.star"),
+        icon: isStarred ? StarOff : Star,
+        onSelect: () => toggleStar(sourceDeed),
+      },
+    ];
+  };
+}
+
 function useManagementEntries(nodeActions: CatalogNodeActions) {
   const { t } = useI18n();
   const member = useCurrentMember();
   const isDeedTable = itemTableBySide[nodeActions.side] === "deeds";
+  const starEntries = useStarEntries(nodeActions.toggleStar);
   return (row: Deed | Reward): Entries => {
     if (!member || !isManagedBy(row, member)) return [];
     const entries: Entries[number][] = [];
     if (isDeedTable) {
       const deed = row as Deed;
       entries.push({ label: t("plan.addStep"), icon: ListPlus, onSelect: () => nodeActions.addStepTo(deed) });
-      if (isMentor(member) && isPublic(deed))
+      if (isMentor(member) && isPublic(deed)) {
         entries.push({ label: t("store.assign"), icon: UserPlus, onSelect: () => nodeActions.assign(deed) });
+        entries.push(...starEntries(deed));
+      }
     }
     entries.push("-", { label: t("item.delete"), icon: Trash2, onSelect: () => nodeActions.removeItem(row) });
     return entries;

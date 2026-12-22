@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Dices } from "lucide-react";
 import { DynamicIcon, type IconName } from "lucide-react/dynamic";
 import { Body, Box, Button, Icon, Item, Modal } from "@levkobe/c7one-dev";
-import { useEarnCommands, useRollBonus } from "../commands/commands";
+import { useEarnCommands, useBonusPriceByKind } from "../commands/commands";
 import { useRows, type Deed } from "../data/data";
 import { deedPriceOf, isBankFunded, type DeedCard } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
@@ -18,7 +18,7 @@ function isRollable(card: DeedCard): boolean {
 function RolledDeed({ deed }: { deed: Deed }) {
   const { t } = useI18n();
   const coins = useCoins();
-  const rollBonus = useRollBonus();
+  const rollBonus = useBonusPriceByKind().roll;
   const colors = useCategoryColors();
   const category = useRows("categories").find((row) => row.id === deed.categoryId);
   const categoryIcon = category && (

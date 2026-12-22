@@ -124,5 +124,5 @@ export function loadSeed(locale: SeedLocale, tables: SeedTables, packIds: readon
 
 export function seedSettingsOf(locale: SeedLocale) {
   const { levelScale, currencyName, moneyName } = seedEconomy;
-  return { levelScale, currencyName: currencyName[locale], moneyName: moneyName[locale] };
+  return { levelScale, currencyName: currencyName[locale], moneyName: moneyName[locale], starBonus: 1, starBonusCoin: "bronze" } as const;
 }

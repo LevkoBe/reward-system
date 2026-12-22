@@ -11,6 +11,7 @@ import {
   publish,
   settleDeedPayment,
   syncStoreEntryToSource,
+  toggleDeedStar,
 } from "../commands";
 import { deedRow, memoryGroup, memoryTable, nextTime, rewardRow, storeDeedRow } from "./memoryGroup";
 
@@ -208,6 +209,35 @@ describe("the mentor editing a player's deed in the store", () => {
     expect(group.worksheet(ann).map((deed) => [deed.name, deed.coin, deed.payer, deed.steps])).toEqual([["Wash both cars", "unique", "bank", ["Soap"]]]);
     expect(group.paymentOf(group.worksheet(ann)[0])).toBe("bank");
     expect(group.store(bob).map((deed) => [deed.id, deed.name, deed.coin])).toEqual([[storeEntry.id, "Wash both cars", "unique"]]);
+  });
+});
+
+describe("the mentor starring a player's deed", () => {
+  function starredFromStore() {
+    const group = catalogGroup([]);
+    const mine = group.create({ name: "Wash the car", coin: "silver", requestedPayer: "bank" });
+    approvePublication(group.publicationTables, "deeds", mine, gold, nextTime());
+    const storeEntry = group.store(bob)[0];
+    const sourceOf = () => group.deeds.find((deed) => deed.id === new Publications(group.publications).sourceIdOf(storeEntry))!;
+    return { group, storeEntry, sourceOf };
+  }
+
+  it("stars the player's own deed and unstars it again", () => {
+    const { group, storeEntry, sourceOf } = starredFromStore();
+    toggleDeedStar(group.deedTable, sourceOf());
+    expect(group.worksheet(ann)[0].starred).toBe(true);
+    expect(group.deeds.find((deed) => deed.id === storeEntry.id)?.starred).toBeUndefined();
+    toggleDeedStar(group.deedTable, sourceOf());
+    expect(group.worksheet(ann)[0].starred).toBe(false);
+  });
+
+  it("never carries the star into the store entry when the deed is approved again", () => {
+    const { group, storeEntry, sourceOf } = starredFromStore();
+    toggleDeedStar(group.deedTable, sourceOf());
+    const changed = group.save(sourceOf(), { coin: "gold" });
+    approvePublication(group.publicationTables, "deeds", changed, gold, nextTime(), storeEntry.id);
+    expect(group.deeds.find((deed) => deed.id === storeEntry.id)?.starred).toBeUndefined();
+    expect(group.worksheet(ann)[0].starred).toBe(true);
   });
 });
 

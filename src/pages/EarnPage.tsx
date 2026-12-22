@@ -1,9 +1,9 @@
-import { useState, type ComponentProps } from "react";
+import { useMemo, useState, type ComponentProps } from "react";
 import { ArrowUpDown, CalendarRange, HandCoins, ListTodo, Network, Store } from "lucide-react";
 import { Body, Box, Select, SlideTabs } from "@levkobe/c7one-dev";
 import { DragArea } from "@levkobe/c7one-dev/dnd";
 import type { Deed } from "../data/data";
-import { isMentor } from "../derived/derived";
+import { isMentor, isSettled } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import { deedSorts, earnModes, type DeedSort, type EarnMode } from "../rules/rules";
 import { useCurrentMember } from "../session/session";
@@ -12,6 +12,7 @@ import { defaultCatalogView, type CatalogView } from "./catalogView";
 import { CatalogViewFilters } from "./CatalogViewFilters";
 import { DeedTree } from "./DeedTree";
 import { FilterBar } from "./FilterBar";
+import { LabelledCheckbox } from "./LabelledCheckbox";
 import { RandomDeedButton } from "./RandomDeedButton";
 import { useStoreCommands } from "../commands/commands";
 import { SponsoredTab } from "./SponsoredTab";
@@ -19,14 +20,20 @@ import { StoreDeedDialog, StoreTree } from "./StoreTree";
 import { useCatalogEditing } from "./useCatalogEditing";
 import { DeedBoard, useDeedCards } from "./DeedBoard";
 
+const planTab = "plan";
 const hierarchyTab = "hierarchy";
 
-function DeedBoardTab(boardProps: ComponentProps<typeof DeedBoard>) {
+type DeedBoardTabProps = ComponentProps<typeof DeedBoard> & { isSettledHidden: boolean };
+
+function DeedBoardTab({ isSettledHidden, ...boardProps }: DeedBoardTabProps) {
   const { t } = useI18n();
+  const { cards } = boardProps;
+  const shownCards = useMemo(() => (isSettledHidden ? cards.filter((card) => !isSettled(card)) : cards), [cards, isSettledHidden]);
+  const emptyMessageKey = cards.length === 0 ? "earn.worksheetEmpty" : "earn.allSettled";
   return (
     <Box flow="column" width="fill" height="fill" className="gap-2 p-4">
-      {boardProps.cards.length === 0 && <Body className="text-fg-muted">{t("earn.worksheetEmpty")}</Body>}
-      <DeedBoard {...boardProps} />
+      {shownCards.length === 0 && <Body className="text-fg-muted">{t(emptyMessageKey)}</Body>}
+      <DeedBoard {...boardProps} cards={shownCards} />
     </Box>
   );
 }
@@ -35,13 +42,14 @@ interface EarnFilterValues {
   mode: EarnMode;
   sort: DeedSort;
   view: CatalogView;
+  isSettledHidden: boolean;
 }
 
-const defaultEarnFilterValues: EarnFilterValues = { mode: "all", sort: "manual", view: defaultCatalogView };
+const defaultEarnFilterValues: EarnFilterValues = { mode: "all", sort: "manual", view: defaultCatalogView, isSettledHidden: false };
 
 interface EarnFiltersProps {
   memberId: string;
-  isHierarchyShown: boolean;
+  tab: string;
   values: EarnFilterValues;
   onValuesChange: (values: EarnFilterValues) => void;
 }
@@ -76,7 +84,9 @@ function SortSelect({ sort, onSortChange }: { sort: DeedSort; onSortChange: (sor
   );
 }
 
-function EarnFilters({ memberId, isHierarchyShown, values, onValuesChange }: EarnFiltersProps) {
+function EarnFilters({ memberId, tab, values, onValuesChange }: EarnFiltersProps) {
+  const { t } = useI18n();
+  const isHierarchyShown = tab === hierarchyTab;
   const changeValue = <Key extends keyof EarnFilterValues>(key: Key) => (value: EarnFilterValues[Key]) => onValuesChange({ ...values, [key]: value });
   return (
     <>
@@ -92,6 +102,9 @@ function EarnFilters({ memberId, isHierarchyShown, values, onValuesChange }: Ear
         onViewChange={changeValue("view")}
         isKindShown={isHierarchyShown}
       />
+      {tab === planTab && (
+        <LabelledCheckbox label={t("earn.hideSettled")} checked={values.isSettledHidden} onCheckedChange={changeValue("isSettledHidden")} />
+      )}
     </>
   );
 }
@@ -99,8 +112,8 @@ function EarnFilters({ memberId, isHierarchyShown, values, onValuesChange }: Ear
 function MemberEarnPage({ memberId }: { memberId: string }) {
   const { t } = useI18n();
   const [filterValues, setFilterValues] = useState(defaultEarnFilterValues);
-  const { mode, sort, view } = filterValues;
-  const [tab, setTab] = useState("plan");
+  const { mode, sort, view, isSettledHidden } = filterValues;
+  const [tab, setTab] = useState(planTab);
   const [openStoreDeed, setOpenStoreDeed] = useState<Deed>();
   const { editItem: openDeed, nodeActions, createButtons, editorDialogs } = useCatalogEditing("earn");
   const { addFromStore } = useStoreCommands(memberId);
@@ -117,7 +130,7 @@ function MemberEarnPage({ memberId }: { memberId: string }) {
           </>
         }
       >
-        <EarnFilters memberId={memberId} isHierarchyShown={tab === hierarchyTab} values={filterValues} onValuesChange={setFilterValues} />
+        <EarnFilters memberId={memberId} tab={tab} values={filterValues} onValuesChange={setFilterValues} />
       </FilterBar>
       <DragArea>
         <SlideTabs
@@ -127,10 +140,19 @@ function MemberEarnPage({ memberId }: { memberId: string }) {
           onValueChange={setTab}
           items={[
             {
-              value: "plan",
+              value: planTab,
               icon: ListTodo,
               label: t("earn.plan"),
-              content: <DeedBoardTab memberId={memberId} cards={deedCards} sort={sort} colorBy={view.colorBy} onOpen={openDeed} />,
+              content: (
+                <DeedBoardTab
+                  memberId={memberId}
+                  cards={deedCards}
+                  sort={sort}
+                  colorBy={view.colorBy}
+                  isSettledHidden={isSettledHidden}
+                  onOpen={openDeed}
+                />
+              ),
             },
             {
               value: hierarchyTab,

@@ -53,6 +53,7 @@ export function DeedTree({
         label: deed.name,
         examples: deed.examples,
         steps: deed.steps,
+        isStarred: deed.starred === true,
         streak: currentStreakOf(deed),
         title: tn("earn.completions", completions),
         price: deedPriceOf(deed),

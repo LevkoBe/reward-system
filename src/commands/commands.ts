@@ -2,7 +2,7 @@ export { useEarnCommands } from "./useEarnCommands";
 export { useEarnRecords } from "./useEarnRecords";
 export { useAutoSubmit } from "./useAutoSubmit";
 export { useDaySubmission } from "./useDaySubmission";
-export { useRollBonus } from "./useRollBonus";
+export { useBonusPriceByKind } from "./useBonusPriceByKind";
 export { useSpendCommands } from "./useSpendCommands";
 export { useSpendRecords } from "./useSpendRecords";
 export { useWalletCommands } from "./useWalletCommands";
@@ -51,6 +51,7 @@ export {
   draftOf,
   settleDeedPayment,
   changeDeedTerms,
+  toggleDeedStar,
   approvePublication,
   syncStoreEntryToSource,
   declinePublication,
@@ -60,6 +61,7 @@ export {
 export type { PublicationTables, ItemRow, ApprovalTermsByTable, RewardTerms, DeedTerms } from "./publicationCommands";
 export { usePublicationCommands } from "./usePublicationCommands";
 export { useMentorEdit } from "./useMentorEdit";
+export { useSourceDeedOf } from "./useSourceDeedOf";
 export { useIdeaConversion } from "./useIdeaConversion";
 export { answerOffer, repay, nameWinner } from "./offerCommands";
 export type { OfferTables } from "./offerCommands";

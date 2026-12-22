@@ -1,13 +1,13 @@
-import { useId, useMemo, useState } from "react";
-import { Box, Checkbox, Input, Unit } from "@levkobe/c7one-dev";
+import { useMemo, useState } from "react";
+import { Box, Input, Unit } from "@levkobe/c7one-dev";
 import { useI18n } from "../i18n/i18n";
+import { LabelledCheckbox } from "./LabelledCheckbox";
 import { lineMatcherOf, logLineOf } from "./logLines";
 import { useLogLabels } from "./useLogLabels";
 import { useLogRows } from "./useLogRows";
 
 export function AdvancedLog() {
   const { t } = useI18n();
-  const regexId = useId();
   const rows = useLogRows();
   const labels = useLogLabels();
   const [query, setQuery] = useState("");
@@ -26,7 +26,7 @@ export function AdvancedLog() {
           onChange={(event) => setQuery(event.target.value)}
           className="font-mono"
         />
-        <Checkbox id={regexId} label={t("log.regex")} checked={isRegex} onCheckedChange={(checked) => setIsRegex(checked === true)} />
+        <LabelledCheckbox label={t("log.regex")} checked={isRegex} onCheckedChange={setIsRegex} />
       </Box>
       <Unit as="pre" data-advanced-log="" className="overflow-x-auto c7-round bg-bg-elevated p-3 font-mono text-xs leading-relaxed">
         {shownLines.length > 0 ? shownLines.join("\n") : t(lines.length > 0 ? "log.noMatchingLines" : "log.empty")}

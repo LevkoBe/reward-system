@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { FilePlus } from "lucide-react";
-import { addStep, useCatalogItemRemoval, useStoreAssignment } from "../commands/commands";
+import { addStep, toggleDeedStar, useCatalogItemRemoval, useStoreAssignment } from "../commands/commands";
 import { useTable, type Deed, type Reward } from "../data/data";
 import { useI18n } from "../i18n/i18n";
 import type { Side } from "../rules/rules";
@@ -53,6 +53,7 @@ export function useCatalogEditing(side: Side) {
   const { editCategory, newCategoryButton, categoryEditorDialog } = useCategoryEditor(side);
   const removeItem = useCatalogItemRemoval(table);
   const { deleteCategory, categoryDeletionDialog } = useCategoryDeletion();
+  const deeds = useTable("deeds");
   const nodeActions: CatalogNodeActions = {
     side,
     editCategory,
@@ -61,6 +62,7 @@ export function useCatalogEditing(side: Side) {
     assign: setAssignedDeed,
     removeItem,
     deleteCategory,
+    toggleStar: (sourceDeed) => toggleDeedStar(deeds, sourceDeed),
   };
   return {
     editItem: (item: Deed | Reward) => setEditorSubject({ purpose: "edit", item }),

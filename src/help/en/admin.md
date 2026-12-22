@@ -48,7 +48,7 @@ The admin's pages are **Inbox, Earn, Spend, Group, Leaderboard, Stats, Log, Prof
 
 The store and the reward catalog as the players see them, for editing only. Click a bank deed or a group reward to edit it, or use **New deed** and **New reward**. A deed in a player's store section is that player's deed: your edit also changes it in their Plan, and the bank pays the coin you set. A deed or reward a player pays for themselves opens for editing too, and your change reaches everyone. Each such edit shows in the Log. A bank deed's **Author** (under **Advanced**) picks its store section: clear it to move the deed to **Common**.
 
-Every card has a **⋮** menu. On a category: **Edit category**, **New deed** or **New reward** in it, **Add subcategory**, and **Delete category**. Deleting a category that isn't empty asks first, then deletes its subcategories and every deed and reward in them. On a deed or reward: **Edit**, **Add step** (deeds), **Assign to player** (a store deed lands in that player's list, paid by the bank), and **Delete**. Deleting a reward someone ordered only archives it: it leaves the catalog, and its order stays in the Inbox. Empty categories and rewards locked by an achievement show and open for you as usual.
+Every card has a **⋮** menu. On a category: **Edit category**, **New deed** or **New reward** in it, **Add subcategory**, and **Delete category**. Deleting a category that isn't empty asks first, then deletes its subcategories and every deed and reward in them. On a deed or reward: **Edit**, **Add step** (deeds), **Assign to player** (a store deed lands in that player's list, paid by the bank), **Star for a bonus** (on a deed in a player's section: every paid step of that player's deed also pays the star bonus, until you choose **Remove the star**; a gift marks it for you and for the player), and **Delete**. Deleting a reward someone ordered only archives it: it leaves the catalog, and its order stays in the Inbox. Empty categories and rewards locked by an achievement show and open for you as usual.
 
 ### Inbox
 
@@ -56,7 +56,7 @@ The app opens on the Inbox, and its tab shows how many entries wait.
 
 | Entry | What you do |
 | --- | --- |
-| **Day's work** | One player's submitted day: one line per deed the bank pays for, with the net it earned, a line per missed deed, and the payout. Every line starts paid. **×** on a line leaves it unpaid, with an optional note saying why, and the payout updates; **↶** pays it after all. **Pay** (the bank pays the payout) or **Reject** the whole day. An unpaid line doesn't count as done, and the player sees it and your note in the Log. A random-deed bonus shows as a badge. A day worth zero or less pays nothing. |
+| **Day's work** | One player's submitted day: one line per deed the bank pays for, with the net it earned, a line per missed deed, and the payout. Every line starts paid. **×** on a line leaves it unpaid, with an optional note saying why, and the payout updates; **↶** pays it after all. **Pay** (the bank pays the payout) or **Reject** the whole day. An unpaid line doesn't count as done, and the player sees it and your note in the Log. A random-deed or star bonus shows as a badge. A day worth zero or less pays nothing. |
 | **Order** | An order for a group reward. **Approve**, then **Deliver** once it's given, or **Reject**. |
 | **A request to the bank or the group** | Its first line says what the player asks: that the bank pay for a deed they wrote, that it pay for their changed copy of a store deed, or that the group take a reward or achievement. Under the buttons, the row says what **Approve** and **Decline** each do. Set the price before approving (for an achievement, its bonus rate); the deed's time estimate and examples are shown to help. Approving a deed makes the bank pay that player for it, including claims already waiting, and a deed the player wrote also enters their store section. When a player changes the name, examples or coin of a deed the bank pays for, it comes back here by itself. |
 
@@ -69,7 +69,7 @@ Players' own rewards never reach you: their authors deliver them.
 | **Achievements and grants** | Automatic achievements are earned by rules. Grant the manual ones to a player, one level at a time. |
 | **Catalog** | Earn (the store) and Spend trees. Add and edit categories, deeds and rewards, and drag rows to reorder or move them. Archive what you no longer want offered. |
 | **Members** | Add members, set roles, invite by email (shared groups). **Restart** starts a player over as new: their deeds (also those approved for the store), orders, progress and coins go; their name, email, look and invite stay. |
-| **Settings** | Group name, currency name, money name (used by price caps), level scale, admin PIN, the random-deed bonus, and the exchange fee in copper (0 makes exchanges free; a waiting exchange keeps the fee it was asked with). |
+| **Settings** | Group name, currency name, money name (used by price caps), level scale, admin PIN, the random-deed bonus, the starred deed bonus, and the exchange fee in copper (0 makes exchanges free; a waiting exchange keeps the fee it was asked with). |
 
 ### Writing a good deed
 

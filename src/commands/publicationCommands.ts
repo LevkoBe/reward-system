@@ -90,6 +90,7 @@ export function contentOf({
   sponsorId: _sponsorId,
   requestedPayer: _requestedPayer,
   authorId: _authorId,
+  starred: _starred,
   ...content
 }: ItemRow): ItemChanges {
   return content;
@@ -146,6 +147,10 @@ export type DeedTerms = Pick<Deed, "coin" | "requestedPayer">;
 export function changeDeedTerms(deeds: ItemWriter, deed: Deed, changes: Partial<DeedTerms>): void {
   const changedDeed = { ...deed, ...changes };
   deeds.update(deed.id, { ...changes, ...paymentAfterSaveByOrigin[deed.origin](changedDeed, true) });
+}
+
+export function toggleDeedStar(deeds: ItemWriter, deed: Deed): void {
+  deeds.update(deed.id, { starred: !deed.starred });
 }
 
 export function unpublish(items: ItemWriter, item: ItemRow): void {

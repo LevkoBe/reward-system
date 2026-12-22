@@ -1,7 +1,8 @@
-import { useId, useState } from "react";
+import { useState } from "react";
 import { Plus } from "lucide-react";
-import { Box, Button, Checkbox, cn, DraftTextInput, Icon, surfaceClassName } from "@levkobe/c7one-dev";
+import { Box, Button, cn, DraftTextInput, Icon, surfaceClassName } from "@levkobe/c7one-dev";
 import { useI18n } from "../i18n/i18n";
+import { LabelledCheckbox } from "./LabelledCheckbox";
 
 interface StepCardProps {
   step: string;
@@ -10,14 +11,13 @@ interface StepCardProps {
 }
 
 function StepCard({ step, isTicked, onTickedChange }: StepCardProps) {
-  const id = useId();
   return (
     <Box
       width="fill"
       data-step-card={isTicked ? "ticked" : "open"}
       className={cn(surfaceClassName(), "px-2 py-1", isTicked && "line-through opacity-60")}
     >
-      <Checkbox id={id} label={step} checked={isTicked} onCheckedChange={(checked) => onTickedChange(checked === true)} />
+      <LabelledCheckbox label={step} checked={isTicked} onCheckedChange={onTickedChange} />
     </Box>
   );
 }

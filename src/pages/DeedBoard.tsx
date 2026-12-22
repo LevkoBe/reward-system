@@ -32,6 +32,7 @@ import { LabelledIcon } from "./LabelledIcon";
 import { PaymentChip } from "./PaymentChip";
 import { PublishDeedDialog } from "./PublishDeedDialog";
 import { signedCount } from "./signedCount";
+import { StarBonusBadge } from "./StarBonusBadge";
 import { StreakBadge } from "./StreakMarks";
 import { useCurrentStreakOf, useMemberEarnings } from "./useMemberEarnings";
 
@@ -129,6 +130,7 @@ function CardBody({ face }: { face: CardFace }) {
       </Unit>
       <Box flow="row" width="fill" className="inline-flex flex-wrap items-center gap-2 text-xs">
         <DeedPriceBadge price={deedPriceOf(face.card)} />
+        {face.card.starred && !isDimmed && <StarBonusBadge />}
         <PaymentChip payment={face.payment} />
         <KindMarkers deed={face.card} today={face.today} />
         <EstimateMark deed={face.card} />
