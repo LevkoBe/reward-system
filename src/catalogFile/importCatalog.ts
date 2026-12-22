@@ -1,7 +1,8 @@
 import { removeReward } from "../commands/catalogCommands";
 import { CategoryResolver, type CategoryLookOf } from "../commands/CategoryResolver";
 import { now, type WriterOf } from "../commands/writers";
-import { withoutFields, type Achievement, type Member, type NewRowIn, type Order } from "../data/data";
+import { hasValidSchedule } from "../data/scheduleField";
+import { withoutFields, type Achievement, type Deed, type Member, type NewRowIn, type Order } from "../data/data";
 import { deedOwnershipFor, isMentor, isPublic, nextOrder, ownershipFor } from "../derived/derived";
 import { deedCoins, newDeedDefaults, repeats } from "../rules/rules";
 import type { CatalogFile, CatalogRows, FileCategory, FileItem, ImportMode, ImportScope } from "./catalogFileContent";
@@ -47,7 +48,7 @@ function isOneOf(choices: readonly string[], value: unknown): boolean {
 }
 
 function hasDeedShape({ content }: FileItem): boolean {
-  return isOneOf(deedCoins, content.coin) && isOneOf(repeats, content.repeat);
+  return isOneOf(deedCoins, content.coin) && isOneOf(repeats, content.repeat) && hasValidSchedule(content as Partial<Deed>);
 }
 
 function estimateOf({ estimate }: Record<string, unknown>) {
@@ -55,8 +56,8 @@ function estimateOf({ estimate }: Record<string, unknown>) {
 }
 
 function deedContentOf(content: Record<string, unknown>) {
-  const { name, examples, steps, tags, coin, repeat, dueOn } = content;
-  return { name, examples, steps, tags, coin, repeat, dueOn, ...newDeedDefaults, ...estimateOf(content) };
+  const { name, examples, steps, tags, coin, repeat, schedule, dueOn } = content;
+  return { name, examples, steps, tags, coin, repeat, schedule, dueOn, ...newDeedDefaults, ...estimateOf(content) };
 }
 
 function hasAchievementShape({ content }: FileItem): boolean {

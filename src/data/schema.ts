@@ -238,6 +238,7 @@ export const schema = defineSchema({
       categoryId: field.ref("categories").where(isOnSide("earn")).optional(),
       coin: field.choice(deedCoins),
       repeat: field.choice(repeats),
+      schedule: field.cron().optional(),
       dueOn: field.date().optional(),
       estimate: field.duration().optional(),
       requestedPayer: field.choice(requestedPayers),

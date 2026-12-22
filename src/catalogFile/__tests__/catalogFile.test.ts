@@ -130,6 +130,16 @@ describe("catalog file", () => {
     expect(group.rows.deeds.map((deed) => deed.name)).toEqual(["Ann's run"]);
   });
 
+  it("carries a custom deed's schedule, and skips a custom deed whose schedule isn't a cron pattern", () => {
+    const file = roundTrip(mentor, false);
+    Object.assign(file.deeds[0].content, { repeat: "custom", schedule: "0 0 * * 1,3,5" });
+    Object.assign(file.deeds[1].content, { repeat: "custom", schedule: "every Monday" });
+    const group = emptyGroup();
+    const counts = importCatalog(group.tables, file, group.rows, mentor, { scope: "all", mode: "add" });
+    expect(counts.deeds).toBe(1);
+    expect(group.rows.deeds).toEqual([expect.objectContaining({ name: "Dishes", repeat: "custom", schedule: "0 0 * * 1,3,5" })]);
+  });
+
   it("drops the goal and limit an older file still carries", () => {
     const file = roundTrip(mentor, false);
     file.deeds.forEach((item) => Object.assign(item.content, { goal: 3, limit: 2 }));

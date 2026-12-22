@@ -8,8 +8,14 @@ type DeedWriter = Pick<WriterOf<"deeds">, "insert" | "update">;
 
 export interface NewDeedTarget {
   column: DeedColumn;
+  schedule?: string;
   ownership: ReturnType<typeof deedOwnershipFor>;
   categoryId?: string;
+}
+
+export interface PlacementOptions {
+  today?: Date;
+  schedule?: string;
 }
 
 export interface NewDeedContent {
@@ -19,7 +25,7 @@ export interface NewDeedContent {
 
 export function newDeedRow(
   content: NewDeedContent,
-  { column, ownership, categoryId }: NewDeedTarget,
+  { column, schedule, ownership, categoryId }: NewDeedTarget,
   order: number,
   at = now(),
   today = new Date(),
@@ -27,7 +33,7 @@ export function newDeedRow(
   return {
     ...content,
     categoryId,
-    ...placementFor(column, today),
+    ...placementFor(column, today, schedule),
     ...newDeedDefaults,
     coin: "none",
     ...ownership,
@@ -43,14 +49,19 @@ export function createDeedIn(
   name: string,
   column: DeedColumn,
   order: number,
-  at = now(),
-  today = new Date(),
+  { at = now(), today = new Date(), schedule }: PlacementOptions & { at?: string } = {},
 ): Deed {
-  return deeds.insert(newDeedRow({ name }, { column, ownership: draftDeedFieldsFor(memberId) }, order, at, today));
+  return deeds.insert(newDeedRow({ name }, { column, schedule, ownership: draftDeedFieldsFor(memberId) }, order, at, today));
 }
 
-export function placeDeed(deeds: DeedWriter, deed: Deed, column: DeedColumn, order: number, today = new Date()): void {
-  deeds.update(deed.id, { ...placementFor(column, today), order });
+export function placeDeed(
+  deeds: DeedWriter,
+  deed: Deed,
+  column: DeedColumn,
+  order: number,
+  { today = new Date(), schedule }: PlacementOptions = {},
+): void {
+  deeds.update(deed.id, { ...placementFor(column, today, schedule), order });
 }
 
 export function addSteps(deeds: DeedWriter, deed: Deed, addedSteps: readonly string[]): void {

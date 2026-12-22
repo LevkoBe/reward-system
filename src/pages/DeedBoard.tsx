@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Check, Clock, Dices, Minus, Pencil, Plus, Repeat, Send, SkipForward, Undo2, X, type LucideIcon } from "lucide-react";
 import { Badge, Box, cn, IconButton, UndoableExit, Unit, type Entries } from "@levkobe/c7one-dev";
+import { cronText } from "@levkobe/c7one-dev/data";
 import { Board } from "@levkobe/c7one-dev/dnd";
 import { useEarnCommands, usePasteDeeds, usePlanCommands, usePublications } from "../commands/commands";
 import { useRows, type Deed } from "../data/data";
@@ -22,7 +23,7 @@ import {
 } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import { useItemColor } from "../look/look";
-import { duePeriods, periods, type ColorBy, type DeedSort } from "../rules/rules";
+import { duePeriods, repeatingKinds, type ColorBy, type DeedSort } from "../rules/rules";
 import type { CatalogView } from "./catalogView";
 import { DeedPriceBadge } from "./DeedPriceBadge";
 import { DeedSteps } from "./DeedSteps";
@@ -31,6 +32,7 @@ import { ItemTextListMarks } from "./ItemTextLists";
 import { LabelledIcon } from "./LabelledIcon";
 import { PaymentChip } from "./PaymentChip";
 import { PublishDeedDialog } from "./PublishDeedDialog";
+import { ScheduleDialog } from "./ScheduleDialog";
 import { signedCount } from "./signedCount";
 import { StarBonusBadge } from "./StarBonusBadge";
 import { StreakBadge } from "./StreakMarks";
@@ -64,7 +66,10 @@ function useDeedColumns(): Entries {
           },
           {
             label: t("choice.kind.repeatable"),
-            items: periods.map((period) => ({ value: `repeatable:${period}`, label: t(`choice.repeat.${period}`) })),
+            items: repeatingKinds.map((repeatingKind) => ({
+              value: `repeatable:${repeatingKind}`,
+              label: t(`choice.repeat.${repeatingKind}`),
+            })),
           },
         ],
       },
@@ -74,9 +79,11 @@ function useDeedColumns(): Entries {
 }
 
 function KindMarkers({ deed, today }: { deed: Deed; today: Date }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   if (deed.repeat !== "never") {
-    return <LabelledIcon icon={Repeat} label={t(`choice.repeat.${deed.repeat}`)} className="text-fg-muted" />;
+    const scheduleText = deed.repeat === "custom" ? cronText(deed.schedule, locale) : null;
+    const label = scheduleText ?? t(`choice.repeat.${deed.repeat}`);
+    return <LabelledIcon icon={Repeat} label={label} className="text-fg-muted" />;
   }
   if (!deed.dueOn) return null;
   const isLate = isOverdue(deed.dueOn, today);
@@ -275,6 +282,19 @@ interface DeedBoardProps {
   onOpen: (deed: Deed) => void;
 }
 
+const customColumn: DeedColumn = "repeatable:custom";
+
+function useScheduleRequest() {
+  const [placeWithSchedule, setPlaceWithSchedule] = useState<(schedule: string) => void>();
+  const placeIn = (column: string, place: (column: DeedColumn, schedule?: string) => void, knownSchedule?: string) => {
+    const target = column as DeedColumn;
+    if (target === customColumn && knownSchedule === undefined) setPlaceWithSchedule(() => (schedule: string) => place(target, schedule));
+    else place(target, knownSchedule);
+  };
+  const dialog = <ScheduleDialog placeWithSchedule={placeWithSchedule} onClose={() => setPlaceWithSchedule(undefined)} />;
+  return { placeIn, dialog };
+}
+
 function orderAfterMove(cards: readonly DeedCard[], sort: DeedSort, card: DeedCard, column: DeedColumn, index: number): number {
   return sort === "manual" ? orderAtIndex(cards, column, index, card.id) : card.order;
 }
@@ -297,6 +317,7 @@ export function DeedBoard({ memberId, cards, sort, colorBy, areDetailsShown, onO
   const cardMenu = useCardMenu(actionsOf, { onOpen, onPublish: setPublishedDeed });
   const copyDeeds = useDeedTodoCopy(progress);
   const pasteDeeds = usePasteDeeds();
+  const scheduleRequest = useScheduleRequest();
 
   const stepsOf = (card: DeedCard) => {
     const isOwnDeed = card.ownerId === memberId;
@@ -329,14 +350,25 @@ export function DeedBoard({ memberId, cards, sort, colorBy, areDetailsShown, onO
         cardMenu={cardMenu}
         areDetailsShown={areDetailsShown}
         onMove={(card, column, index) =>
-          moveCard(card, column as DeedColumn, orderAfterMove(cards, sort, card, column as DeedColumn, index))
+          scheduleRequest.placeIn(
+            column,
+            (target, schedule) => moveCard(card, target, orderAfterMove(cards, sort, card, target, index), schedule),
+            card.schedule,
+          )
         }
         onOpen={onOpen}
-        onCreate={(column, name) => createDeedIn(column as DeedColumn, name)}
+        onCreate={(column, name) =>
+          scheduleRequest.placeIn(column, (target, schedule) => createDeedIn(target, name, schedule))
+        }
         onCopy={copyDeeds}
-        onPaste={(column, text) => pasteDeeds(text, { column: column as DeedColumn, ownership: draftDeedFieldsFor(memberId) })}
+        onPaste={(column, text) =>
+          scheduleRequest.placeIn(column, (target, schedule) =>
+            pasteDeeds(text, { column: target, schedule, ownership: draftDeedFieldsFor(memberId) }),
+          )
+        }
       />
       <PublishDeedDialog deed={publishedDeed} onClose={() => setPublishedDeed(undefined)} />
+      {scheduleRequest.dialog}
     </>
   );
 }

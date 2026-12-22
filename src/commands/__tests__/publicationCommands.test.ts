@@ -35,7 +35,7 @@ function catalogGroup(deeds: Deed[]) {
     paymentOf: (deed: Deed) => publications().deedPaymentOf(publications().withApprovedFunding([deed])[0]).kind,
     insert: (deed: Deed) => deedTable.insert(deed) as Deed,
     create: (changes: Partial<Deed>) => {
-      const created = createDeedIn(deedTable, ann, "Deed", "one-time", 0, nextTime());
+      const created = createDeedIn(deedTable, ann, "Deed", "one-time", 0, { at: nextTime() });
       deedTable.update(created.id, changes);
       const saved = deeds.find((deed) => deed.id === created.id)!;
       settleDeedPayment(deedTable, saved, undefined);
@@ -69,7 +69,7 @@ describe("each player's own deeds", () => {
 describe("who pays for a player's own deed", () => {
   it("starts a new deed as a private draft that nobody pays for", () => {
     const group = catalogGroup([]);
-    const draft = createDeedIn(group.deedTable, ann, "Wash the car", "one-time", 0, nextTime());
+    const draft = createDeedIn(group.deedTable, ann, "Wash the car", "one-time", 0, { at: nextTime() });
     expect([draft.stage, draft.requestedPayer, draft.coin, group.paymentOf(draft)]).toEqual(["private", "nobody", "none", "unpaid"]);
     expect(new Publications(group.publications).isAwaitingDecision(draft, "deeds")).toBe(false);
     expect(group.store(bob)).toEqual([]);
@@ -77,7 +77,7 @@ describe("who pays for a player's own deed", () => {
 
   it("publishes a draft with the chosen coin and payer, and turns it back into a draft when nobody pays", () => {
     const group = catalogGroup([]);
-    const draft = createDeedIn(group.deedTable, ann, "Wash the car", "one-time", 0, nextTime());
+    const draft = createDeedIn(group.deedTable, ann, "Wash the car", "one-time", 0, { at: nextTime() });
     changeDeedTerms(group.deedTable, draft, { coin: "gold", requestedPayer: "bank" });
     const published = group.deeds[0];
     expect([published.coin, published.stage, published.revision]).toEqual(["gold", "published", draft.revision + 1]);

@@ -64,7 +64,10 @@ export type Period = (typeof periods)[number];
 export const duePeriods = ["day", "tomorrow", "week", "month", "year"] as const;
 export type DuePeriod = (typeof duePeriods)[number];
 
-export const repeats = ["never", ...periods] as const;
+export const repeatingKinds = [...periods, "custom"] as const;
+export type RepeatingKind = (typeof repeatingKinds)[number];
+
+export const repeats = ["never", ...repeatingKinds] as const;
 export type Repeat = (typeof repeats)[number];
 
 export const levelScales = ["fibonacci", "doubling", "linear"] as const;

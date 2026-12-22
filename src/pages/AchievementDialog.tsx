@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Trophy } from "lucide-react";
-import { DynamicIcon, type IconName } from "lucide-react/dynamic";
 import {
   Box,
   Form,
@@ -46,18 +45,7 @@ const ruleFieldsByType: Record<RuleType, readonly RuleField[]> = {
 
 const scopes = ["all", "eachDeed", "eachCategory"] as const;
 const distinctTargets = ["deeds", "categories"] as const;
-const achievementIcons: readonly IconName[] = [
-  "award",
-  "medal",
-  "trophy",
-  "crown",
-  "star",
-  "flag",
-  "sparkles",
-  "zap",
-  "flame",
-  "heart",
-];
+const defaultAchievementIcon = "award";
 
 function ruleOf(
   type: RuleType,
@@ -175,21 +163,16 @@ function NewAchievementForm({
   const achievements = useTable("achievements");
   const ruleFieldItems = useRuleFieldItems(type);
   const bonusItems = useBonusItems(isMentor(creator));
-  const iconItems = achievementIcons.map((icon) => ({
-    value: icon,
-    label: icon,
-    icon: <DynamicIcon name={icon} className="size-4" />,
-  }));
   return (
     <Form
       items={[
         { name: "name", label: t("field.achievements.name"), validate: true },
         {
           name: "icon",
-          type: "select",
+          type: "icon",
           label: t("field.achievements.icon"),
           validate: true,
-          props: { items: iconItems, defaultValue: iconItems[0].value },
+          props: { defaultValue: defaultAchievementIcon },
         },
         ...ruleFieldItems,
         {

@@ -1,11 +1,11 @@
 import type { Deed } from "../data/data";
-import { duePeriods, periods, type DuePeriod, type Period } from "../rules/rules";
+import { duePeriods, repeatingKinds, type DuePeriod, type RepeatingKind } from "../rules/rules";
 import { byOrder } from "./catalogOrder";
 import { kindOf } from "./deedKind";
 import type { DeedStanding } from "./deedStanding";
 import { dueOnFor, periodDueBy } from "./duePeriods";
 
-export type DeedColumn = "one-time" | `planned:${DuePeriod}` | `repeatable:${Period}`;
+export type DeedColumn = "one-time" | `planned:${DuePeriod}` | `repeatable:${RepeatingKind}`;
 
 export type DeedCard = Deed & { column: DeedColumn; standing: DeedStanding };
 
@@ -31,14 +31,14 @@ export function deedCards(
   return byOrder(deeds.map((deed) => ({ ...deed, standing: standingOfDeed(deed), column: deedColumnOf(deed, today) })));
 }
 
-type DeedPlacement = Pick<Deed, "repeat" | "dueOn">;
+type DeedPlacement = Pick<Deed, "repeat" | "dueOn"> & Partial<Pick<Deed, "schedule">>;
 
 function planned(duePeriod: DuePeriod, today: Date): DeedPlacement {
   return { repeat: "never", dueOn: dueOnFor(duePeriod, today) };
 }
 
-function repeating(period: Period): DeedPlacement {
-  return { repeat: period, dueOn: undefined };
+function repeating(repeatingKind: RepeatingKind): DeedPlacement {
+  return { repeat: repeatingKind, dueOn: undefined };
 }
 
 const oneTime: DeedPlacement = { repeat: "never", dueOn: undefined };
@@ -47,12 +47,13 @@ function placementByColumn(today: Date): Record<DeedColumn, DeedPlacement> {
   return Object.fromEntries([
     ["one-time", oneTime],
     ...duePeriods.map((duePeriod) => [`planned:${duePeriod}`, planned(duePeriod, today)]),
-    ...periods.map((period) => [`repeatable:${period}`, repeating(period)]),
+    ...repeatingKinds.map((repeatingKind) => [`repeatable:${repeatingKind}`, repeating(repeatingKind)]),
   ]) as Record<DeedColumn, DeedPlacement>;
 }
 
-export function placementFor(column: DeedColumn, today: Date): DeedPlacement {
-  return placementByColumn(today)[column];
+export function placementFor(column: DeedColumn, today: Date, schedule?: string): DeedPlacement {
+  const placement = placementByColumn(today)[column];
+  return placement.repeat === "custom" && schedule !== undefined ? { ...placement, schedule } : placement;
 }
 
 export function orderAtIndex(cards: readonly DeedCard[], column: DeedColumn, index: number, movedId: string): number {

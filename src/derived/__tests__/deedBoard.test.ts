@@ -194,6 +194,16 @@ describe("deedCards", () => {
     expect(deedColumnOf(oneTime, wednesday)).toBe("one-time");
   });
 
+  it("files a custom Deed into the Custom stack, and keeps its schedule for a later return when it moves to another column", () => {
+    const deed = deedRow({ repeat: "never" });
+    const custom = { ...deed, ...placementFor("repeatable:custom", wednesday, "0 0 * * 1,3,5") };
+    expect(custom).toMatchObject({ repeat: "custom", schedule: "0 0 * * 1,3,5", dueOn: undefined });
+    expect(deedColumnOf(custom, wednesday)).toBe("repeatable:custom");
+    const weekly = { ...custom, ...placementFor("repeatable:week", wednesday, "0 0 * * 1") };
+    expect(weekly).toMatchObject({ repeat: "week", schedule: "0 0 * * 1,3,5" });
+    expect(deedColumnOf(weekly, wednesday)).toBe("repeatable:week");
+  });
+
   it("orders a dropped card between its new neighbours", () => {
     const cards = deedCards([deedRow({ repeat: "never", order: 1 }), deedRow({ repeat: "never", order: 3 })], () => "open", wednesday);
     expect(orderAtIndex(cards, "one-time", 1, "moved")).toBe(2);
@@ -222,11 +232,11 @@ describe("planned Today and Tomorrow", () => {
   it("moves a Deed from Today to Tomorrow and back", () => {
     const deeds = [deedRow({ repeat: "never" })];
     const table = memoryTable(deeds);
-    placeDeed(table, deeds[0], "planned:day", 0, wednesday);
+    placeDeed(table, deeds[0], "planned:day", 0, { today: wednesday });
     expect(deedColumnOf(deeds[0], wednesday)).toBe("planned:day");
-    placeDeed(table, deeds[0], "planned:tomorrow", 0, wednesday);
+    placeDeed(table, deeds[0], "planned:tomorrow", 0, { today: wednesday });
     expect(deedColumnOf(deeds[0], wednesday)).toBe("planned:tomorrow");
-    placeDeed(table, deeds[0], "planned:day", 0, wednesday);
+    placeDeed(table, deeds[0], "planned:day", 0, { today: wednesday });
     expect(deedColumnOf(deeds[0], wednesday)).toBe("planned:day");
   });
 
@@ -244,7 +254,7 @@ describe("creating a Deed in a column", () => {
     ["one-time", { repeat: "never", dueOn: undefined }],
   ] as const)("files a Deed created in %s back into it", (column, fields) => {
     const deeds: Deed[] = [];
-    const created = createDeedIn(memoryTable(deeds), "ann", "Read", column, 0, wednesday.toISOString(), wednesday);
+    const created = createDeedIn(memoryTable(deeds), "ann", "Read", column, 0, { at: wednesday.toISOString(), today: wednesday });
     expect(created).toMatchObject({ name: "Read", ownerId: "ann", ...fields });
     expect(deedColumnOf(created, wednesday)).toBe(column);
   });
@@ -260,17 +270,17 @@ describe("moving a Deed on the board", () => {
 
   it("re-places the member's own row both ways, never adding a copy", () => {
     const board = boardOf(deedRow({ repeat: "never" }));
-    placeDeed(board.table, board.deeds[0], "repeatable:week", 0, wednesday);
+    placeDeed(board.table, board.deeds[0], "repeatable:week", 0, { today: wednesday });
     expect(board.deeds).toHaveLength(1);
     expect(board.columnNow()).toBe("repeatable:week");
-    placeDeed(board.table, board.deeds[0], "one-time", 0, wednesday);
+    placeDeed(board.table, board.deeds[0], "one-time", 0, { today: wednesday });
     expect(board.deeds).toHaveLength(1);
     expect(board.columnNow()).toBe("one-time");
   });
 
   it("keeps the bank paying for a copy moved to another list", () => {
     const board = boardOf(deedRow({ repeat: "never", payer: "bank" }));
-    placeDeed(board.table, board.deeds[0], "repeatable:day", 0, wednesday);
+    placeDeed(board.table, board.deeds[0], "repeatable:day", 0, { today: wednesday });
     expect(board.deeds[0]).toMatchObject({ payer: "bank", repeat: "day" });
   });
 });

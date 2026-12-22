@@ -1,10 +1,11 @@
 import { addDays, dayKeyOf } from "@levkobe/c7one-dev";
 import { periodWindow } from "@levkobe/c7one-dev/progression";
 import type { Deed } from "../data/data";
+import { lastDayOfWindow, repeatWindowOf, type DeedRepetition } from "./deedPeriods";
 import { duePeriods, periodOptions, type DuePeriod, type Period } from "../rules/rules";
 
 function lastDayOf(period: Period, today: Date): Date {
-  return addDays(periodWindow(period, today, periodOptions).end, -1);
+  return lastDayOfWindow(periodWindow(period, today, periodOptions));
 }
 
 interface DueWindow {
@@ -33,10 +34,13 @@ export function isOverdue(dueOn: string, today: Date): boolean {
   return dueOn < dayKeyOf(today);
 }
 
-function lastDayToDo(deed: Pick<Deed, "repeat" | "dueOn">, today: Date): string | undefined {
-  return deed.repeat === "never" ? deed.dueOn : dayKeyOf(lastDayOf(deed.repeat, today));
+type DueDeed = DeedRepetition & Pick<Deed, "dueOn">;
+
+function lastDayToDo(deed: DueDeed, today: Date): string | undefined {
+  const repeatWindow = repeatWindowOf(deed, today);
+  return repeatWindow === undefined ? deed.dueOn : dayKeyOf(lastDayOfWindow(repeatWindow));
 }
 
-export function isDueOn(deed: Pick<Deed, "repeat" | "dueOn">, day: Date): boolean {
+export function isDueOn(deed: DueDeed, day: Date): boolean {
   return lastDayToDo(deed, day) === dayKeyOf(day);
 }

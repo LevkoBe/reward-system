@@ -1,15 +1,9 @@
 # Plans
 
-- [x] Add easier controls to select/copy/paste
-  - [x] (multiple) items
-  - [x] subitems/steps
-  - [x] (chip) fields
-- [x] "Hide done" and "Show steps" should both have the same format
-  - [x] I suggest moving them both to filters, since on small phones there is no space elsewhere. Separate filter kind per each
-- [ ] add functionality of custom periods in the form of cron job definitions
-  - [ ] wrap it in a user-friendly manner, or simply allow string, who needs they know how to use it
-  - [ ] add "Custom" section in the "Repeatable" column on "Earn" tab
-- [ ] expand the list of icons if not expensive
+- [x] add functionality of custom periods in the form of cron job definitions
+  - [x] wrap it in a user-friendly manner, or simply allow string, who needs they know how to use it
+  - [x] add "Custom" section in the "Repeatable" column on "Earn" tab
+- [x] expand the list of icons if not expensive
 
 # Ideation
 

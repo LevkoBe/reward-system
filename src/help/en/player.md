@@ -10,7 +10,7 @@ The balance strip at the top shows your **Balance**, what's **Available** to spe
 
 | Tab | What it's for |
 | --- | --- |
-| **Plan** | All your deeds: the **Backlog** of one-time deeds, deeds due today, tomorrow, this week, this month or this year, and repeating deeds by how often they repeat. In the evening, drag what you'll do into *Tomorrow*: the next day it moves into *Today* by itself, and an overdue deed stays there too. Fold a list by its arrow. **Done** claims a deed and **Missed** marks it as not done, taking its price off Pending; either way it stays in its list, dimmed at the bottom, so you can take it back until the day is submitted. **Show → Done deeds**, in the filter menu, shows done, skipped and missed cards; uncheck it to hide them. **Skip**, in the card's menu, sets a deed aside without paying or costing. Right-click a card, or on a phone hold it and let go, for quick actions: done, missed, skip, take one back, edit. |
+| **Plan** | All your deeds: the **Backlog** of one-time deeds, deeds due today, tomorrow, this week, this month or this year, and repeating deeds by how often they repeat, with **Custom** for your own schedule: dropping a card there, or adding one with its **+**, asks for the schedule first. In the evening, drag what you'll do into *Tomorrow*: the next day it moves into *Today* by itself, and an overdue deed stays there too. Fold a list by its arrow. **Done** claims a deed and **Missed** marks it as not done, taking its price off Pending; either way it stays in its list, dimmed at the bottom, so you can take it back until the day is submitted. **Show → Done deeds**, in the filter menu, shows done, skipped and missed cards; uncheck it to hide them. **Skip**, in the card's menu, sets a deed aside without paying or costing. Right-click a card, or on a phone hold it and let go, for quick actions: done, missed, skip, take one back, edit. |
 | **Hierarchy** | Your deeds as a tree by category. Click a deed to claim it, right-click for more. Each node shows what it has earned (✓), what is pending, its level and its streak (a flame icon). A deed shows the achievement closest to its next level; hover it, or press and hold, to see all of its achievements. **List** shows the same as an outline. |
 | **Store** | Deeds the bank pays for and deeds other players pay for themselves. **Common** holds the admin's deeds, and each player has a section with their approved deeds and the deeds they pay for. Click one, then **Add to my deeds** to copy it into your lists. |
 | **Sponsored** | **Mine:** your deeds others can take from the store at your cost; **Remove from store** makes one unpaid. **Others':** deeds other players pay for, with who pays; click one, then **Add to my deeds**. |
@@ -70,7 +70,8 @@ A deed has these fields:
 
 | Field | Meaning |
 | --- | --- |
-| Repeat | **Never** for a one-time deed, or daily, weekly, monthly, yearly |
+| Repeat | **Never** for a one-time deed, or daily, weekly, monthly, yearly, or **Custom** |
+| Schedule (cron) | For a **Custom** deed: the days it comes back, as a cron pattern (see *Custom schedules*) |
 | Coin | What one completion pays, on published deeds |
 | Who pays | **Bank**, **Me** or **Nobody**, on published deeds you wrote |
 | Due by | Makes a one-time deed a planned one, shown under its due period |
@@ -83,6 +84,17 @@ Under **Advanced**:
 | Steps | The parts of the deed, one per line. On the Plan, a card with steps unfolds into a sub-card per step, and **Show → Steps** in the filter menu unfolds them all. Tick steps one by one: ticking the last one claims the deed, claiming the deed ticks them all, and taking the claim back unticks them. Ticks reset with the deed's period. **+ Add step** at the end of the list adds one; paste several lines into it to add a step per line. |
 | Tags | Your own labels, such as *health* or *home*. Filter, sort and color your deeds by them. Rewards have tags too. Paste *home, health* or several lines to add several at once; **Copy all** copies them, one per line. |
 | Time estimate | How long it takes, in minutes, hours or days, shown on the card |
+
+### Custom schedules
+
+A **Custom** deed comes back on the days its cron pattern names, and each time it stays open until the next such day: with Monday, Wednesday and Friday, Monday's turn lasts until Tuesday night. The editor reads the pattern back in words under the field. A pattern has five parts, *minute hour day-of-month month weekday*; only the days count here, so start it with `0 0`.
+
+| Pattern | Days |
+| --- | --- |
+| `0 0 * * 1,3,5` | Monday, Wednesday and Friday |
+| `0 0 * * 6,0` | Weekends |
+| `0 0 1,15 * *` | The 1st and the 15th of each month |
+| `0 0 * * 1-5` | Every weekday |
 
 A new reward or achievement is a private **draft** until you press **Save & publish**:
 

@@ -69,7 +69,7 @@ Players' own rewards never reach you: their authors deliver them.
 | Tool | What you do there |
 | --- | --- |
 | **Achievements and grants** | Automatic achievements are earned by rules. Grant the manual ones to a player, one level at a time. |
-| **Catalog** | Earn (the store) and Spend trees. Add and edit categories, deeds and rewards, and drag rows to reorder or move them. Archive what you no longer want offered. |
+| **Catalog** | Earn (the store) and Spend trees. Add and edit categories, deeds and rewards, and drag rows to reorder or move them. A category's icon is picked by typing part of its name, such as *cart*, and choosing from the matching icons; achievements pick theirs the same way. Archive what you no longer want offered. |
 | **Members** | Add members, set roles, invite by email (shared groups). **Restart** starts a player over as new: their deeds (also those approved for the store), orders, progress and coins go; their name, email, look and invite stay. |
 | **Settings** | Group name, currency name, money name (used by price caps), level scale, admin PIN, the random-deed bonus, the starred deed bonus, and the exchange fee in copper (0 makes exchanges free; a waiting exchange keeps the fee it was asked with). |
 
@@ -77,7 +77,8 @@ Players' own rewards never reach you: their authors deliver them.
 
 | Field | Meaning |
 | --- | --- |
-| Repeat | **Never** for a one-time deed, or daily, weekly, monthly, yearly |
+| Repeat | **Never** for a one-time deed, or daily, weekly, monthly, yearly, or **Custom** |
+| Schedule (cron) | For a **Custom** deed: the days it comes back, as a cron pattern, such as `0 0 * * 1,3,5` for Monday, Wednesday and Friday |
 | Due by | Makes a one-time deed a planned one, shown under its due period |
 | Coin | What one completion pays |
 

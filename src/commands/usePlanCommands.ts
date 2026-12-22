@@ -9,8 +9,10 @@ export function usePlanCommands(memberId: string) {
   const { claim, skip, unskip, miss, unmiss } = useEarnCommands();
 
   return {
-    createDeedIn: (column: DeedColumn, name: string) => createDeedIn(deeds, memberId, name, column, nextOrder(deedRows)),
-    moveCard: (card: DeedCard, to: DeedColumn, order: number) => placeDeed(deeds, card, to, order),
+    createDeedIn: (column: DeedColumn, name: string, schedule?: string) =>
+      createDeedIn(deeds, memberId, name, column, nextOrder(deedRows), { schedule }),
+    moveCard: (card: DeedCard, to: DeedColumn, order: number, schedule?: string) =>
+      placeDeed(deeds, card, to, order, { schedule }),
     tick: (deed: Deed) => claim(memberId, deed, 1),
     miss: (deed: Deed) => miss(memberId, deed),
     unmiss: (deed: Deed) => unmiss(memberId, deed),

@@ -1,6 +1,5 @@
-import { periodWindow } from "@levkobe/c7one-dev/progression";
 import type { Claim, Deed } from "../data/data";
-import { periodOptions, type Period } from "../rules/rules";
+import { repeatWindowOf, type DeedRepetition } from "./deedPeriods";
 import { isDueOn } from "./duePeriods";
 import type { EarnRecords } from "./EarnRecords";
 
@@ -12,12 +11,8 @@ export interface StandingContext {
   now: Date;
 }
 
-function currentPeriodStartOf(period: Period, now: Date): Date {
-  return periodWindow(period, now, periodOptions).start;
-}
-
-export function standingPeriodStartOf(deed: Pick<Deed, "repeat">, now: Date): Date | undefined {
-  return deed.repeat === "never" ? undefined : currentPeriodStartOf(deed.repeat, now);
+export function standingPeriodStartOf(deed: DeedRepetition, now: Date): Date | undefined {
+  return repeatWindowOf(deed, now)?.start;
 }
 
 function standingSince(deed: Deed, since: Date | undefined, { memberId, records }: StandingContext): DeedStanding {

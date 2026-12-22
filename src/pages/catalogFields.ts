@@ -27,7 +27,7 @@ export function newDeedFormKindFor(member: Member): DeedFormKind {
 export function useDeedFields(kind: DeedFormKind) {
   const { t } = useI18n();
   const { payment, advanced } = deedFieldsByKind[kind];
-  return ["name", "categoryId", "repeat", ...payment, "dueOn", { label: t("item.advanced"), type: "fold", items: advanced }] as const;
+  return ["name", "categoryId", "repeat", "schedule", ...payment, "dueOn", { label: t("item.advanced"), type: "fold", items: advanced }] as const;
 }
 
 export const rewardFields = [

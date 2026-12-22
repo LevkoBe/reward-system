@@ -12,6 +12,8 @@
   },
   "dependencies": {
     "@levkobe/c7one-dev": "^4.13.0",
+    "croner": "^11.2.0",
+    "cronstrue": "^3.71.0",
     "lucide-react": "^1.88.0",
     "motion": "^14.1.0",
     "react": "^19.0.0",
