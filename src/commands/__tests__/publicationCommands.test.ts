@@ -69,7 +69,7 @@ describe("who pays for a player's own deed", () => {
   it("starts a new deed as a private draft that nobody pays for", () => {
     const group = catalogGroup([]);
     const draft = createDeedIn(group.deedTable, ann, "Wash the car", "one-time", 0, nextTime());
-    expect([draft.stage, draft.requestedPayer, group.paymentOf(draft)]).toEqual(["private", "nobody", "unpaid"]);
+    expect([draft.stage, draft.requestedPayer, draft.coin, group.paymentOf(draft)]).toEqual(["private", "nobody", "none", "unpaid"]);
     expect(new Publications(group.publications).isAwaitingDecision(draft, "deeds")).toBe(false);
     expect(group.store(bob)).toEqual([]);
   });
@@ -82,7 +82,7 @@ describe("who pays for a player's own deed", () => {
     expect([published.coin, published.stage, published.revision]).toEqual(["gold", "published", draft.revision + 1]);
     expect(group.paymentOf(published)).toBe("awaiting");
     changeDeedTerms(group.deedTable, published, { requestedPayer: "nobody" });
-    expect([group.deeds[0].stage, group.paymentOf(group.deeds[0])]).toEqual(["private", "unpaid"]);
+    expect([group.deeds[0].stage, group.deeds[0].coin, group.paymentOf(group.deeds[0])]).toEqual(["private", "none", "unpaid"]);
   });
 
   it("asks the bank for a published deed and keeps it out of the store until the mentor approves", () => {

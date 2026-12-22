@@ -32,7 +32,7 @@ Placed orders and waiting exchanges are **reserved**: Available = Balance − re
 
 Anyone can make deeds, rewards and achievements: **New deed** on Earn, **New reward** on Spend, **New achievement** on Profile.
 
-A deed you write starts as a private **draft**: only you see it, nobody pays for it, and its completions count at once, without a review. A draft's form has no coin or payer. To offer it, press **Save & publish** in its editor, or **Publish…** in its card's menu, then pick its coin and **Who pays**. From then on its form shows both, and every change takes effect when you save. Choosing **Nobody** turns it back into a draft.
+A deed you write starts as a private **draft**: only you see it, nobody pays for it, and its completions count at once, without a review. A draft has no price: its card shows no coin, and its form has no coin or payer. To offer it, press **Save & publish** in its editor, or **Publish…** in its card's menu, then pick its coin and **Who pays**. From then on its form shows both, and every change takes effect when you save. Choosing **Nobody** turns it back into a draft and clears its coin.
 
 | Who pays | What happens |
 | --- | --- |

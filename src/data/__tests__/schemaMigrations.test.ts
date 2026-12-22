@@ -150,3 +150,12 @@ describe("storing each exchange's fee", () => {
     expect(migrated("exchanges", { id: "e", from: "gold", to: "copper", giveCount: 1 }, 1)).toMatchObject({ fee: 1 });
   });
 });
+
+describe("deed drafts", () => {
+  it("lose the price they were given before drafts had none, while published deeds and store copies keep theirs", () => {
+    const written = { id: "d", ownerId: "m1", revision: 0, origin: "written", payer: "nobody", requestedPayer: "nobody", coin: "bronze" };
+    expect(migrated("deeds", { ...written, stage: "private" }, 14)).toMatchObject({ coin: "none" });
+    expect(migrated("deeds", { ...written, stage: "published", requestedPayer: "bank" }, 14)).toMatchObject({ coin: "bronze" });
+    expect(migrated("deeds", { ...written, stage: "private", origin: "store", payer: "bank" }, 14)).toMatchObject({ coin: "bronze" });
+  });
+});

@@ -1,5 +1,5 @@
 import type { Deed } from "../data/data";
-import { placementFor, writtenDeedOwnership, type DeedColumn } from "../derived/derived";
+import { draftDeedFieldsFor, placementFor, type DeedColumn } from "../derived/derived";
 import { newDeedDefaults } from "../rules/rules";
 import { settleDeedPayment } from "./publicationCommands";
 import { now, type WriterOf } from "./writers";
@@ -17,10 +17,9 @@ export function createDeedIn(
 ): Deed {
   return deeds.insert({
     name,
-    coin: "bronze",
     ...placementFor(column, today),
     ...newDeedDefaults,
-    ...writtenDeedOwnership(memberId),
+    ...draftDeedFieldsFor(memberId),
     order,
     archived: false,
     createdAt: at,

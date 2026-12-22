@@ -23,7 +23,7 @@ export function PublishDeedDialog({ deed, onClose }: PublishDeedDialogProps) {
       title={t("publish.title", { name: deed?.name ?? "" })}
       description={t("publish.hint")}
       items={[
-        { name: "coin", type: "select", label: t("field.deeds.coin"), validate: true, props: { items: deedCoinItems, defaultValue: deed?.coin } },
+        { name: "coin", type: "select", label: t("field.deeds.coin"), validate: true, props: { items: deedCoinItems } },
         {
           name: "requestedPayer",
           type: "select",

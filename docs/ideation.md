@@ -1,14 +1,9 @@
 # Plans
 
-- [x] admin
-  - [x] needs more control
-    - [x] when players submit, admin should not only be able to approve/decline all, but each deed specifically, maybe leaving notes as well
-    - [x] admin should be able to review edit players' individual catalogues (deeds, and rewards too)
 - [ ] Add easier controls to select/copy/paste
   - [ ] (multiple) items
   - [ ] subitems/steps
   - [ ] (chip) fields
-- [x] make more detailed log, because currently nobody can check what did you do and what did you get those points for
 - [x] redesign the "Publish" flow:
   - [x] remove price and owner fields from the ordinary edit form until the deed is being published
   - [x] add "Publish" button, clicking on which opens the dialog with the two fields ("coin" and "who pays")

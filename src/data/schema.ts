@@ -81,7 +81,13 @@ function migratedDeed(storedRow: StoredRow, storedVersion: number): StoredRow {
   const estimated = storedVersion < 11 ? withEstimateInMinutes(sponsored) : sponsored;
   const payerRequested = storedVersion < 12 ? withRequestedPayer(estimated) : estimated;
   const withoutList = storedVersion < 13 ? withoutFields("list")(payerRequested) : payerRequested;
-  return storedVersion < 14 ? withoutFields("doOn")(withoutList) : withoutList;
+  const withoutDoOn = storedVersion < 14 ? withoutFields("doOn")(withoutList) : withoutList;
+  return storedVersion < 15 ? withoutDraftPrice(withoutDoOn) : withoutDoOn;
+}
+
+function withoutDraftPrice(storedRow: StoredRow): StoredRow {
+  const isDraft = storedRow.origin === "written" && storedRow.stage === "private";
+  return isDraft ? { ...storedRow, coin: "none" } : storedRow;
 }
 
 const requestedPayerByOwnDeedStage: Record<string, string> = {
@@ -239,7 +245,7 @@ export const schema = defineSchema({
       archived: field.boolean(),
       createdAt: field.datetime().optional(),
     },
-    { labelField: "name", ownedBy: "ownerId", version: 14, migrate: migratedDeed },
+    { labelField: "name", ownedBy: "ownerId", version: 15, migrate: migratedDeed },
   ),
   rewards: table(
     {

@@ -60,7 +60,7 @@ export { deedPaymentKinds } from "./Publications";
 export type { OwnedItem, ItemStatus, DeedPayment, DeedPaymentKind } from "./Publications";
 export {
   bankStoreOwnership,
-  writtenDeedOwnership,
+  draftDeedFieldsFor,
   isDraftDeed,
   deedOwnershipFor,
   worksheetOf,

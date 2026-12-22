@@ -5,8 +5,8 @@ import { groupedBy } from "./rowMath";
 
 export const bankStoreOwnership = { ...publicOwnership, origin: "written", payer: "bank" } as const;
 
-export function writtenDeedOwnership(ownerId: string) {
-  return { ...privateOwnership(ownerId), origin: "written", payer: "nobody", requestedPayer: "nobody" } as const;
+export function draftDeedFieldsFor(ownerId: string) {
+  return { ...privateOwnership(ownerId), origin: "written", payer: "nobody", requestedPayer: "nobody", coin: "none" } as const;
 }
 
 export function isDraftDeed(deed: Pick<Deed, "origin" | "stage">): boolean {
@@ -14,7 +14,7 @@ export function isDraftDeed(deed: Pick<Deed, "origin" | "stage">): boolean {
 }
 
 export function deedOwnershipFor(member: Member) {
-  return isMentor(member) ? bankStoreOwnership : writtenDeedOwnership(member.id);
+  return isMentor(member) ? bankStoreOwnership : draftDeedFieldsFor(member.id);
 }
 
 export function storeContentOf({ name, examples, steps, tags, categoryId, coin, repeat, estimate }: Deed) {

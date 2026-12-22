@@ -121,7 +121,8 @@ type DeedPaymentAfterSave = (savedDeed: Deed, hasTermsChanged: boolean) => ItemC
 function writtenDeedPaymentAfterSave(savedDeed: Deed, hasTermsChanged: boolean): ItemChanges | undefined {
   const stage = stageByRequestedPayer[savedDeed.requestedPayer];
   if (!hasTermsChanged && stage === savedDeed.stage) return undefined;
-  return { stage, revision: hasTermsChanged ? savedDeed.revision + 1 : savedDeed.revision };
+  const revision = hasTermsChanged ? savedDeed.revision + 1 : savedDeed.revision;
+  return stage === "private" ? { stage, revision, coin: "none" } : { stage, revision };
 }
 
 function storeCopyPaymentAfterSave(savedDeed: Deed, hasTermsChanged: boolean): ItemChanges | undefined {
