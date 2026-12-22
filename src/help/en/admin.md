@@ -50,6 +50,8 @@ The store and the reward catalog as the players see them, for editing only. Clic
 
 Every card has a **⋮** menu. On a category: **Edit category**, **New deed** or **New reward** in it, **Add subcategory**, and **Delete category**. Deleting a category that isn't empty asks first, then deletes its subcategories and every deed and reward in them. On a deed or reward: **Edit**, **Add step** (deeds), **Assign to player** (a store deed lands in that player's list, paid by the bank), **Star for a bonus** (on a deed in a player's section: every paid step of that player's deed also pays the star bonus, until you choose **Remove the star**; a gift marks it for you and for the player), and **Delete**. Deleting a reward someone ordered only archives it: it leaves the catalog, and its order stays in the Inbox. Empty categories and rewards locked by an achievement show and open for you as usual.
 
+Selecting and copying deeds works as on a player's Plan (see the player help). **Ctrl+V** or **Paste here** on a store category pastes a to-do list as new bank deeds, without a coin yet, creating the categories its headings name.
+
 ### Inbox
 
 The app opens on the Inbox, and its tab shows how many entries wait.

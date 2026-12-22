@@ -4,18 +4,31 @@ The pages are in the top bar: **Earn, Spend, Kingdom, Profile, Group, Leaderboar
 
 ### Earn
 
-The balance strip at the top shows your **Balance**, what's **Available** to spend, and what's **Pending**, with the **Exchange** and **Submit the day** buttons. On a phone the labels and buttons shrink to icons: tap an icon to see its name. The filter bar has three icon menus: **filter** (categories, tags, and on the Hierarchy, kinds), **sort** (on the Hierarchy, the period instead) and **color** (by category, tag or price coin).
+The balance strip at the top shows your **Balance**, what's **Available** to spend, and what's **Pending**, with the **Exchange** and **Submit the day** buttons. On a phone the labels and buttons shrink to icons: tap an icon to see its name. The filter bar has three icon menus: **filter** (on the Plan, **Show**: done deeds and steps; categories, tags, and on the Hierarchy, kinds), **sort** (on the Hierarchy, the period instead) and **color** (by category, tag or price coin).
 
 **Your day.** Each day, Pending starts at minus the price of every deed due today, dimmed while it's below zero. Each deed you do raises it, and it brightens once it reaches zero. **Submit the day** sends your work to the admin, and every deed still due counts as missed and takes its price off. If you don't submit, the last day you were active is sent by itself the next time you open the app. A **−** or a missed deed lowers only Pending, never your balance, and a day that comes out below zero pays nothing. **Skip** is neutral: it neither pays nor costs.
 
 | Tab | What it's for |
 | --- | --- |
-| **Plan** | All your deeds: the **Backlog** of one-time deeds, deeds due today, tomorrow, this week, this month or this year, and repeating deeds by how often they repeat. In the evening, drag what you'll do into *Tomorrow*: the next day it moves into *Today* by itself, and an overdue deed stays there too. Fold a list by its arrow. **Done** claims a deed and **Missed** marks it as not done, taking its price off Pending; either way it stays in its list, dimmed at the bottom, so you can take it back until the day is submitted. **Hide done**, in the filter bar, hides done, skipped and missed cards; uncheck it to see them again. **Skip**, in the card's menu, sets a deed aside without paying or costing. Right-click a card, or on a phone hold it and let go, for quick actions: done, missed, skip, take one back, edit. |
+| **Plan** | All your deeds: the **Backlog** of one-time deeds, deeds due today, tomorrow, this week, this month or this year, and repeating deeds by how often they repeat. In the evening, drag what you'll do into *Tomorrow*: the next day it moves into *Today* by itself, and an overdue deed stays there too. Fold a list by its arrow. **Done** claims a deed and **Missed** marks it as not done, taking its price off Pending; either way it stays in its list, dimmed at the bottom, so you can take it back until the day is submitted. **Show → Done deeds**, in the filter menu, shows done, skipped and missed cards; uncheck it to hide them. **Skip**, in the card's menu, sets a deed aside without paying or costing. Right-click a card, or on a phone hold it and let go, for quick actions: done, missed, skip, take one back, edit. |
 | **Hierarchy** | Your deeds as a tree by category. Click a deed to claim it, right-click for more. Each node shows what it has earned (✓), what is pending, its level and its streak (a flame icon). A deed shows the achievement closest to its next level; hover it, or press and hold, to see all of its achievements. **List** shows the same as an outline. |
 | **Store** | Deeds the bank pays for and deeds other players pay for themselves. **Common** holds the admin's deeds, and each player has a section with their approved deeds and the deeds they pay for. Click one, then **Add to my deeds** to copy it into your lists. |
 | **Sponsored** | **Mine:** your deeds others can take from the store at your cost; **Remove from store** makes one unpaid. **Others':** deeds other players pay for, with who pays; click one, then **Add to my deeds**. |
 
 Every deed in your lists is your own copy: nobody else sees it, and you can move, edit or delete it. A new player starts with empty lists and fills them from the store. Each list's title shows how many cards it holds, and **+** adds a deed straight into that list. Drag a card to move it between lists; on a phone, hold it for half a second first, then move your finger. A card's badges show its level and, for a repeating deed you keep doing, its current streak next to a flame. The payment icon says who pays; hover it to read more. **Random deed** picks one of your bank-paid deeds. Doing it pays the group's random-deed bonus on top. A gift badge marks a deed the admin starred for you: each time it's paid, you also get the group's star bonus, shown in the badge and in the Log as a bonus. **New deed** makes your own deed (see *Making your own*).
+
+#### Selecting, copying and pasting
+
+On the Plan and in the trees, **Shift-click** a deed to select it and **Ctrl-click** to deselect it; every card's menu also has **Select** and **Deselect**, so this works on a phone too. To select several at once, drag a rectangle over the cards from an empty spot. On a tree's canvas or on a phone, tap first, then press again and drag. **Ctrl+C** (or **Copy** in a menu) copies the selected deeds as a to-do list, with categories as headings, steps nested under their deed, and `[x]` on what's done:
+
+```
+# Chores
+- [ ] Wash the car
+  - [x] Soak
+  - [ ] Rinse
+```
+
+**Ctrl+V** pastes such a list, or any plain lines, into the list or category under the pointer; **Paste here** in a menu does the same. Each item becomes a new deed with its nested items as steps; headings find or create the categories. Pasted deeds start as your drafts. Pasting several lines into a list's **+** box adds a deed per line. Esc clears the selection.
 
 ### Spend
 
@@ -67,8 +80,8 @@ Under **Advanced**:
 | Field | Meaning |
 | --- | --- |
 | Examples | What counts as doing it. A card with examples shows a list icon; hover it, or press and hold, to read them. |
-| Steps | The parts of the deed, one per line. On the Plan, a card with steps unfolds into a sub-card per step, and **Show steps** unfolds them all. Tick steps one by one: ticking the last one claims the deed, claiming the deed ticks them all, and taking the claim back unticks them. Ticks reset with the deed's period. **+ Add step** at the end of the list adds one. |
-| Tags | Your own labels, such as *health* or *home*. Filter, sort and color your deeds by them. Rewards have tags too. |
+| Steps | The parts of the deed, one per line. On the Plan, a card with steps unfolds into a sub-card per step, and **Show → Steps** in the filter menu unfolds them all. Tick steps one by one: ticking the last one claims the deed, claiming the deed ticks them all, and taking the claim back unticks them. Ticks reset with the deed's period. **+ Add step** at the end of the list adds one; paste several lines into it to add a step per line. |
+| Tags | Your own labels, such as *health* or *home*. Filter, sort and color your deeds by them. Rewards have tags too. Paste *home, health* or several lines to add several at once; **Copy all** copies them, one per line. |
 | Time estimate | How long it takes, in minutes, hours or days, shown on the card |
 
 A new reward or achievement is a private **draft** until you press **Save & publish**:

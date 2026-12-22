@@ -11,6 +11,18 @@ export function categoryChain(
   return [category.id, ...categoryChain(category.parentId, categories)];
 }
 
+export function pathByCategoryId(categories: readonly Category[]): Map<string, string[]> {
+  const nameById = new Map(categories.map((category) => [category.id, category.name]));
+  return new Map(
+    categories.map((category) => [
+      category.id,
+      categoryChain(category.id, categories)
+        .reverse()
+        .map((id) => nameById.get(id) ?? ""),
+    ]),
+  );
+}
+
 export function isUnderCategory(
   categoryId: string | undefined,
   ancestorId: string,

@@ -1,17 +1,14 @@
 # Plans
 
-- [ ] Add easier controls to select/copy/paste
-  - [ ] (multiple) items
-  - [ ] subitems/steps
-  - [ ] (chip) fields
-- [x] add checkbox to hide completed. If unchecked (default), dim them
+- [x] Add easier controls to select/copy/paste
+  - [x] (multiple) items
+  - [x] subitems/steps
+  - [x] (chip) fields
+- [x] "Hide done" and "Show steps" should both have the same format
+  - [x] I suggest moving them both to filters, since on small phones there is no space elsewhere. Separate filter kind per each
 - [ ] add functionality of custom periods in the form of cron job definitions
   - [ ] wrap it in a user-friendly manner, or simply allow string, who needs they know how to use it
   - [ ] add "Custom" section in the "Repeatable" column on "Earn" tab
-- [x] aside of giving bonuses for random deeds, allow mentor to reward some specific actions per day (one list of actions, not just one).
-  - [ ] Add a setting for it as well.
-  - [ ] Mark the corresponding actions with an icon (e.g., a star or a gift)
-  - [ ] Show a notification from admin
 - [ ] expand the list of icons if not expensive
 
 # Ideation

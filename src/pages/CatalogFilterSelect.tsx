@@ -8,13 +8,14 @@ import { useI18n } from "../i18n/i18n";
 import { tagColor, useCategoryColors } from "../look/look";
 import { deedKinds, type Side } from "../rules/rules";
 import { itemTableBySide } from "./catalogFields";
-import type { CatalogView } from "./catalogView";
+import { defaultCatalogView, showOptions, type CatalogView } from "./catalogView";
 import { categoryItemsOfSide } from "./categoryItems";
 
-const facets = ["kind", "category", "tag"] as const;
+const facets = ["show", "kind", "category", "tag"] as const;
 type Facet = (typeof facets)[number];
+export type OptionalFacet = Extract<Facet, "show" | "kind">;
 
-const viewKeyByFacet = { kind: "kinds", category: "categoryIds", tag: "tags" } as const satisfies Record<Facet, keyof CatalogView>;
+const viewKeyByFacet = { show: "shown", kind: "kinds", category: "categoryIds", tag: "tags" } as const satisfies Record<Facet, keyof CatalogView>;
 
 function facetValue(facet: Facet, value: string): string {
   return `${facet}:${value}`;
@@ -27,6 +28,10 @@ function valuesOfFacet(facetValues: readonly string[], facet: Facet): string[] {
 
 function facetGroup<Item extends { value: string }>(label: string, facet: Facet, items: readonly Item[]) {
   return { label, items: items.map((item) => ({ ...item, value: facetValue(facet, item.value) })) };
+}
+
+function facetValuesOf(view: CatalogView, shownFacets: readonly Facet[]): string[] {
+  return shownFacets.flatMap((facet) => view[viewKeyByFacet[facet]].map((value) => facetValue(facet, value)));
 }
 
 function viewWithFacetValues(view: CatalogView, shownFacets: readonly Facet[], facetValues: readonly string[]): CatalogView {
@@ -62,30 +67,36 @@ function useKindItems() {
   return deedKinds.map((value) => ({ value, label: t(`choice.kind.${value}`) }));
 }
 
+function useShowItems() {
+  const { t } = useI18n();
+  return showOptions.map((value) => ({ value, label: t(`filter.show.${value}`) }));
+}
+
 interface CatalogFilterSelectProps {
   side: Side;
   memberId: string;
   view: CatalogView;
   onViewChange: (view: CatalogView) => void;
-  isKindShown?: boolean;
+  optionalFacets?: readonly OptionalFacet[];
 }
 
-export function CatalogFilterSelect({ side, memberId, view, onViewChange, isKindShown = false }: CatalogFilterSelectProps) {
+export function CatalogFilterSelect({ side, memberId, view, onViewChange, optionalFacets = [] }: CatalogFilterSelectProps) {
   const { t } = useI18n();
+  const showItems = useShowItems();
   const kindItems = useKindItems();
   const categoryItems = useCategoryItems(side);
   const tagItems = useTagItems(side, memberId);
-  const itemsByFacet = { kind: kindItems, category: categoryItems, tag: tagItems };
-  const shownFacets = facets.filter((facet) => facet !== "kind" || isKindShown);
+  const itemsByFacet = { show: showItems, kind: kindItems, category: categoryItems, tag: tagItems };
+  const shownFacets = facets.filter((facet) => facet === "category" || facet === "tag" || optionalFacets.includes(facet));
   const groups = shownFacets.filter((facet) => itemsByFacet[facet].length > 0).map((facet) => facetGroup(t(`filter.${facet}`), facet, itemsByFacet[facet]));
-  const values = shownFacets.flatMap((facet) => view[viewKeyByFacet[facet]].map((value) => facetValue(facet, value)));
   return (
     <MultiSelect
       aria-label={t("filter.title")}
       emptyLabel={t("filter.title")}
       icon={Filter}
       items={groups}
-      values={values}
+      values={facetValuesOf(view, shownFacets)}
+      clearedValues={facetValuesOf(defaultCatalogView, shownFacets)}
       onValuesChange={(facetValues) => onViewChange(viewWithFacetValues(view, shownFacets, facetValues))}
       width="48-"
     />

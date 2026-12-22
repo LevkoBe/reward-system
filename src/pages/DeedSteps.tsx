@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import { Box, Button, cn, DraftTextInput, Icon, surfaceClassName } from "@levkobe/c7one-dev";
+import { todoItemsOf } from "@levkobe/c7one-dev/todo-list";
 import { useI18n } from "../i18n/i18n";
 import { LabelledCheckbox } from "./LabelledCheckbox";
 
@@ -22,18 +23,20 @@ function StepCard({ step, isTicked, onTickedChange }: StepCardProps) {
   );
 }
 
-function NewStepRow({ onStepAdd }: { onStepAdd: (step: string) => void }) {
+function NewStepRow({ onStepsAdd }: { onStepsAdd: (steps: readonly string[]) => void }) {
   const { t } = useI18n();
   const [isDrafting, setIsDrafting] = useState(false);
+  const addAndClose = (steps: readonly string[]) => {
+    onStepsAdd(steps);
+    setIsDrafting(false);
+  };
   if (isDrafting) {
     return (
       <DraftTextInput
         aria-label={t("plan.newStep")}
         placeholder={t("plan.newStep")}
-        onCommit={(step) => {
-          onStepAdd(step);
-          setIsDrafting(false);
-        }}
+        onCommit={(step) => addAndClose([step])}
+        onMultilinePaste={(text) => addAndClose(todoItemsOf(text).map((item) => item.text))}
         onCancel={() => setIsDrafting(false)}
       />
     );
@@ -50,10 +53,10 @@ interface DeedStepsProps {
   steps: readonly string[];
   tickedSteps: ReadonlySet<string>;
   onTickedChange: (step: string, isTicked: boolean) => void;
-  onStepAdd?: (step: string) => void;
+  onStepsAdd?: (steps: readonly string[]) => void;
 }
 
-export function DeedSteps({ steps, tickedSteps, onTickedChange, onStepAdd }: DeedStepsProps) {
+export function DeedSteps({ steps, tickedSteps, onTickedChange, onStepsAdd }: DeedStepsProps) {
   return (
     <Box flow="column" width="fill" className="gap-1 pb-1.5 pl-3 pr-1.5">
       {steps.map((step) => (
@@ -64,7 +67,7 @@ export function DeedSteps({ steps, tickedSteps, onTickedChange, onStepAdd }: Dee
           onTickedChange={(isTicked) => onTickedChange(step, isTicked)}
         />
       ))}
-      {onStepAdd && <NewStepRow onStepAdd={onStepAdd} />}
+      {onStepsAdd && <NewStepRow onStepsAdd={onStepsAdd} />}
     </Box>
   );
 }

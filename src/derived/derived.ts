@@ -23,6 +23,7 @@ export { deedEvents } from "./deedEvents";
 export {
   categoriesOfSideInTreeOrder,
   categoryChain,
+  pathByCategoryId,
   pickedCategoryFilter,
   uncategorizedId,
   isUnderCategory,
@@ -88,6 +89,8 @@ export { textHash } from "./textHash";
 export { primaryTagOf, tagFilter, tagsOf } from "./tags";
 export type { Tagged } from "./tags";
 export { catalogItemFilter } from "./catalogItemFilter";
+export { deedTodoSectionsOf, noDeedProgress } from "./deedTodoList";
+export type { DeedProgress } from "./deedTodoList";
 export type { CatalogItem, CatalogItemQuery } from "./catalogItemFilter";
 export { MemberStats } from "./MemberStats";
 export type {

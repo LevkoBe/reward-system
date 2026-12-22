@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { FilePlus } from "lucide-react";
-import { addStep, toggleDeedStar, useCatalogItemRemoval, useStoreAssignment } from "../commands/commands";
+import { addSteps, toggleDeedStar, useCatalogItemRemoval, useStoreAssignment } from "../commands/commands";
 import { useTable, type Deed, type Reward } from "../data/data";
 import { useI18n } from "../i18n/i18n";
 import type { Side } from "../rules/rules";
@@ -22,7 +22,7 @@ function StepDialog({ deed, onClose }: { deed: Deed | undefined; onClose: () => 
       title={t("plan.addStepTitle", { name: deed?.name ?? "" })}
       items={[{ name: "step", label: t("plan.newStep"), validate: true }]}
       submit={t("plan.addStep")}
-      onSubmit={(subject, { step }) => addStep(deeds, subject, String(step).trim())}
+      onSubmit={(subject, { step }) => addSteps(deeds, subject, [String(step).trim()])}
       onClose={onClose}
     />
   );

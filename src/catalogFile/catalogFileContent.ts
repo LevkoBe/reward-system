@@ -1,7 +1,7 @@
 import { dayKeyOf, parseJsonOrNull } from "@levkobe/c7one-dev";
 import { contentOf, type ItemRow } from "../commands/commands";
 import type { Achievement, Category, Deed, Member, Reward } from "../data/data";
-import { categoryChain, isMentor, isPublic } from "../derived/derived";
+import { isMentor, isPublic, pathByCategoryId } from "../derived/derived";
 import type { AchievementRule, Side } from "../rules/rules";
 
 export const exportScopes = ["visible", "mine", "backup"] as const;
@@ -56,18 +56,6 @@ export interface CatalogRows {
 
 function isExportersOwn(item: Deed | Reward | Achievement, member: Member): boolean {
   return item.ownerId === member.id || (isMentor(member) && isPublic(item));
-}
-
-function pathByCategoryId(categories: readonly Category[]): Map<string, string[]> {
-  const nameById = new Map(categories.map((category) => [category.id, category.name]));
-  return new Map(
-    categories.map((category) => [
-      category.id,
-      categoryChain(category.id, categories)
-        .reverse()
-        .map((id) => nameById.get(id) ?? ""),
-    ]),
-  );
 }
 
 function withoutCatalogLinks({ categoryId: _categoryId, gateAchievementId: _gateAchievementId, order: _order, ...content }: Record<string, unknown>) {

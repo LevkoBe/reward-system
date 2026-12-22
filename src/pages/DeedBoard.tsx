@@ -2,12 +2,13 @@ import { useMemo, useState } from "react";
 import { Check, Clock, Dices, Minus, Pencil, Plus, Repeat, Send, SkipForward, Undo2, X, type LucideIcon } from "lucide-react";
 import { Badge, Box, cn, IconButton, UndoableExit, Unit, type Entries } from "@levkobe/c7one-dev";
 import { Board } from "@levkobe/c7one-dev/dnd";
-import { useEarnCommands, usePlanCommands, usePublications } from "../commands/commands";
+import { useEarnCommands, usePasteDeeds, usePlanCommands, usePublications } from "../commands/commands";
 import { useRows, type Deed } from "../data/data";
 import {
   catalogItemFilter,
   deedCards,
   deedPriceOf,
+  draftDeedFieldsFor,
   isDraftDeed,
   isOverdue,
   isSettled,
@@ -15,7 +16,6 @@ import {
   orderAtIndex,
   revocableMissClaimsThisPeriod,
   sortedCards,
-  standingPeriodStartOf,
   type DeedCard,
   type DeedColumn,
   type DeedPayment,
@@ -34,6 +34,7 @@ import { PublishDeedDialog } from "./PublishDeedDialog";
 import { signedCount } from "./signedCount";
 import { StarBonusBadge } from "./StarBonusBadge";
 import { StreakBadge } from "./StreakMarks";
+import { useDeedProgress, useDeedTodoCopy } from "./deedClipboard";
 import { useCurrentStreakOf, useMemberEarnings } from "./useMemberEarnings";
 
 export function useDeedCards(memberId: string, view: CatalogView, sort: DeedSort): DeedCard[] {
@@ -150,7 +151,7 @@ interface CardCommands {
   skip: (card: DeedCard) => void;
   unskip: (card: DeedCard) => void;
   setStepTicked: (card: DeedCard, step: string, isTicked: boolean) => void;
-  addStep: (card: DeedCard, step: string) => void;
+  addSteps: (card: DeedCard, steps: readonly string[]) => void;
 }
 
 interface CardAction {
@@ -252,7 +253,7 @@ function DeedCardView({ face, actions }: DeedCardViewProps) {
 
 function useCardCommands(memberId: string): CardCommands {
   const { claim, setStepTicked } = useEarnCommands();
-  const { tick, miss, unmiss, skip, unskip, addStep } = usePlanCommands(memberId);
+  const { tick, miss, unmiss, skip, unskip, addSteps } = usePlanCommands(memberId);
   return {
     claim: (card, sign) => claim(memberId, card, sign),
     tick,
@@ -260,7 +261,7 @@ function useCardCommands(memberId: string): CardCommands {
     unmiss,
     skip,
     unskip,
-    addStep,
+    addSteps,
     setStepTicked: (card, step, isTicked) => setStepTicked(memberId, card, step, isTicked),
   };
 }
@@ -270,6 +271,7 @@ interface DeedBoardProps {
   cards: readonly DeedCard[];
   sort: DeedSort;
   colorBy: ColorBy;
+  areDetailsShown: boolean;
   onOpen: (deed: Deed) => void;
 }
 
@@ -277,12 +279,13 @@ function orderAfterMove(cards: readonly DeedCard[], sort: DeedSort, card: DeedCa
   return sort === "manual" ? orderAtIndex(cards, column, index, card.id) : card.order;
 }
 
-export function DeedBoard({ memberId, cards, sort, colorBy, onOpen }: DeedBoardProps) {
-  const { t } = useI18n();
+export function DeedBoard({ memberId, cards, sort, colorBy, areDetailsShown, onOpen }: DeedBoardProps) {
   const { moveCard, createDeedIn } = usePlanCommands(memberId);
   const commands = useCardCommands(memberId);
   const columns = useDeedColumns();
-  const { records, metricsOf, levelOfCompletions, standingContext } = useMemberEarnings(memberId);
+  const earnings = useMemberEarnings(memberId);
+  const { records, metricsOf, levelOfCompletions, standingContext } = earnings;
+  const progress = useDeedProgress(memberId, earnings);
   const currentStreakOf = useCurrentStreakOf(memberId);
   const publications = usePublications();
   const colorOf = useItemColor(colorBy);
@@ -292,6 +295,8 @@ export function DeedBoard({ memberId, cards, sort, colorBy, onOpen }: DeedBoardP
   const actionsOf = useCardActions(commands, canUnmiss);
   const [publishedDeed, setPublishedDeed] = useState<Deed>();
   const cardMenu = useCardMenu(actionsOf, { onOpen, onPublish: setPublishedDeed });
+  const copyDeeds = useDeedTodoCopy(progress);
+  const pasteDeeds = usePasteDeeds();
 
   const stepsOf = (card: DeedCard) => {
     const isOwnDeed = card.ownerId === memberId;
@@ -299,9 +304,9 @@ export function DeedBoard({ memberId, cards, sort, colorBy, onOpen }: DeedBoardP
     return (
       <DeedSteps
         steps={card.steps ?? []}
-        tickedSteps={records.tickedStepsSince(memberId, card, standingPeriodStartOf(card, standingContext.now))}
+        tickedSteps={progress.tickedStepsOf(card)}
         onTickedChange={(step, isTicked) => commands.setStepTicked(card, step, isTicked)}
-        onStepAdd={isOwnDeed ? (step) => commands.addStep(card, step) : undefined}
+        onStepsAdd={isOwnDeed ? (steps) => commands.addSteps(card, steps) : undefined}
       />
     );
   };
@@ -322,12 +327,14 @@ export function DeedBoard({ memberId, cards, sort, colorBy, onOpen }: DeedBoardP
         renderCardDetails={stepsOf}
         cardTone={colorOf}
         cardMenu={cardMenu}
-        detailsLabel={t("earn.showSteps")}
+        areDetailsShown={areDetailsShown}
         onMove={(card, column, index) =>
           moveCard(card, column as DeedColumn, orderAfterMove(cards, sort, card, column as DeedColumn, index))
         }
         onOpen={onOpen}
         onCreate={(column, name) => createDeedIn(column as DeedColumn, name)}
+        onCopy={copyDeeds}
+        onPaste={(column, text) => pasteDeeds(text, { column: column as DeedColumn, ownership: draftDeedFieldsFor(memberId) })}
       />
       <PublishDeedDialog deed={publishedDeed} onClose={() => setPublishedDeed(undefined)} />
     </>

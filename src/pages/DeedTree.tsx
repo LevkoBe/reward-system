@@ -4,7 +4,7 @@ import { EmptyMessage, type Entries } from "@levkobe/c7one-dev";
 import { TreeView, type TreeLayout } from "@levkobe/c7one-dev/graph";
 import { useEarnCommands, useMemberAchievements, usePublications } from "../commands/commands";
 import { useRows, type Deed } from "../data/data";
-import { catalogEntries, deedPriceOf, kindOf } from "../derived/derived";
+import { catalogEntries, deedPriceOf, draftDeedFieldsFor, kindOf } from "../derived/derived";
 import type { DeedKind, EarnMode } from "../rules/rules";
 import { useI18n } from "../i18n/i18n";
 import { achievementBadgeOf } from "./achievementBadge";
@@ -13,6 +13,7 @@ import type { CatalogView } from "./catalogView";
 import { deedRimMarkers, type DeedLeaf } from "./deedRimMarkers";
 import { titledTreeNodes } from "./titledTreeNodes";
 import { useNodeTone } from "../look/look";
+import { useDeedProgress, useDeedTreeClipboard } from "./deedClipboard";
 import { useCurrentStreakOf, useMemberEarnings } from "./useMemberEarnings";
 
 interface DeedTreeProps {
@@ -36,12 +37,14 @@ export function DeedTree({
 }: DeedTreeProps) {
   const { t, tn } = useI18n();
   const categories = useRows("categories");
-  const { records, visible, deedById, metricsOf, levelOfCompletions } = useMemberEarnings(memberId, mode);
+  const earnings = useMemberEarnings(memberId, mode);
+  const { records, visible, deedById, metricsOf, levelOfCompletions } = earnings;
   const currentStreakOf = useCurrentStreakOf(memberId);
   const doneIds = useMemo(() => new Set(visible.done.map((deed) => deed.id)), [visible]);
   const achievements = useMemberAchievements(memberId);
   const { claim } = useEarnCommands();
   const publications = usePublications();
+  const clipboard = useDeedTreeClipboard(deedById, draftDeedFieldsFor(memberId), useDeedProgress(memberId, earnings));
 
   const rolledDeedId = records.liveRoll(memberId)?.deedId;
 
@@ -121,6 +124,7 @@ export function DeedTree({
       rimMarkers={deedRimMarkers}
       nodeTone={nodeTone}
       {...treeActions}
+      {...clipboard}
       storageKey={`reward-system:tree:${layout}:${memberId}`}
       slots={titledTreeNodes}
     />

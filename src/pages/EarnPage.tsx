@@ -8,11 +8,11 @@ import { useI18n } from "../i18n/i18n";
 import { deedSorts, earnModes, type DeedSort, type EarnMode } from "../rules/rules";
 import { useCurrentMember } from "../session/session";
 import { BalanceStrip } from "./BalanceStrip";
-import { defaultCatalogView, type CatalogView } from "./catalogView";
+import { defaultCatalogView, type CatalogView, type ShowOption } from "./catalogView";
 import { CatalogViewFilters } from "./CatalogViewFilters";
+import type { OptionalFacet } from "./CatalogFilterSelect";
 import { DeedTree } from "./DeedTree";
 import { FilterBar } from "./FilterBar";
-import { LabelledCheckbox } from "./LabelledCheckbox";
 import { RandomDeedButton } from "./RandomDeedButton";
 import { useStoreCommands } from "../commands/commands";
 import { SponsoredTab } from "./SponsoredTab";
@@ -22,10 +22,12 @@ import { DeedBoard, useDeedCards } from "./DeedBoard";
 
 const planTab = "plan";
 const hierarchyTab = "hierarchy";
+const optionalFacetsByTab: Partial<Record<string, readonly OptionalFacet[]>> = { [planTab]: ["show"], [hierarchyTab]: ["kind"] };
 
-type DeedBoardTabProps = ComponentProps<typeof DeedBoard> & { isSettledHidden: boolean };
+type DeedBoardTabProps = Omit<ComponentProps<typeof DeedBoard>, "areDetailsShown"> & { shown: readonly ShowOption[] };
 
-function DeedBoardTab({ isSettledHidden, ...boardProps }: DeedBoardTabProps) {
+function DeedBoardTab({ shown, ...boardProps }: DeedBoardTabProps) {
+  const isSettledHidden = !shown.includes("done");
   const { t } = useI18n();
   const { cards } = boardProps;
   const shownCards = useMemo(() => (isSettledHidden ? cards.filter((card) => !isSettled(card)) : cards), [cards, isSettledHidden]);
@@ -33,7 +35,7 @@ function DeedBoardTab({ isSettledHidden, ...boardProps }: DeedBoardTabProps) {
   return (
     <Box flow="column" width="fill" height="fill" className="gap-2 p-4">
       {shownCards.length === 0 && <Body className="text-fg-muted">{t(emptyMessageKey)}</Body>}
-      <DeedBoard {...boardProps} cards={shownCards} />
+      <DeedBoard {...boardProps} cards={shownCards} areDetailsShown={shown.includes("steps")} />
     </Box>
   );
 }
@@ -42,10 +44,9 @@ interface EarnFilterValues {
   mode: EarnMode;
   sort: DeedSort;
   view: CatalogView;
-  isSettledHidden: boolean;
 }
 
-const defaultEarnFilterValues: EarnFilterValues = { mode: "all", sort: "manual", view: defaultCatalogView, isSettledHidden: false };
+const defaultEarnFilterValues: EarnFilterValues = { mode: "all", sort: "manual", view: defaultCatalogView };
 
 interface EarnFiltersProps {
   memberId: string;
@@ -85,7 +86,6 @@ function SortSelect({ sort, onSortChange }: { sort: DeedSort; onSortChange: (sor
 }
 
 function EarnFilters({ memberId, tab, values, onValuesChange }: EarnFiltersProps) {
-  const { t } = useI18n();
   const isHierarchyShown = tab === hierarchyTab;
   const changeValue = <Key extends keyof EarnFilterValues>(key: Key) => (value: EarnFilterValues[Key]) => onValuesChange({ ...values, [key]: value });
   return (
@@ -100,11 +100,8 @@ function EarnFilters({ memberId, tab, values, onValuesChange }: EarnFiltersProps
         memberId={memberId}
         view={values.view}
         onViewChange={changeValue("view")}
-        isKindShown={isHierarchyShown}
+        optionalFacets={optionalFacetsByTab[tab]}
       />
-      {tab === planTab && (
-        <LabelledCheckbox label={t("earn.hideSettled")} checked={values.isSettledHidden} onCheckedChange={changeValue("isSettledHidden")} />
-      )}
     </>
   );
 }
@@ -112,7 +109,7 @@ function EarnFilters({ memberId, tab, values, onValuesChange }: EarnFiltersProps
 function MemberEarnPage({ memberId }: { memberId: string }) {
   const { t } = useI18n();
   const [filterValues, setFilterValues] = useState(defaultEarnFilterValues);
-  const { mode, sort, view, isSettledHidden } = filterValues;
+  const { mode, sort, view } = filterValues;
   const [tab, setTab] = useState(planTab);
   const [openStoreDeed, setOpenStoreDeed] = useState<Deed>();
   const { editItem: openDeed, nodeActions, createButtons, editorDialogs } = useCatalogEditing("earn");
@@ -149,7 +146,7 @@ function MemberEarnPage({ memberId }: { memberId: string }) {
                   cards={deedCards}
                   sort={sort}
                   colorBy={view.colorBy}
-                  isSettledHidden={isSettledHidden}
+                  shown={view.shown}
                   onOpen={openDeed}
                 />
               ),

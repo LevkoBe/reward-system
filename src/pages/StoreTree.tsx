@@ -4,7 +4,7 @@ import { TreeView } from "@levkobe/c7one-dev/graph";
 import { Landmark, Plus, UserRound } from "lucide-react";
 import { useSourceDeedOf, useStoreDeeds } from "../commands/commands";
 import { useRows, type Deed } from "../data/data";
-import { catalogEntries, deedPriceOf, isMentor, rowById, storePaymentOf, storeSectionsOf, type EmptyCategories } from "../derived/derived";
+import { bankStoreOwnership, catalogEntries, deedPriceOf, isMentor, rowById, storePaymentOf, storeSectionsOf, type EmptyCategories } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import { useNodeTone } from "../look/look";
 import { useCurrentMember } from "../session/session";
@@ -17,6 +17,7 @@ import { ItemTextLists } from "./ItemTextLists";
 import { PaymentChip } from "./PaymentChip";
 import { paidLeafRimMarkers, type PaidLeaf } from "./pricedLeaf";
 import { titledTreeNodes } from "./titledTreeNodes";
+import { useDeedTreeClipboard } from "./deedClipboard";
 import { useMemberNameById } from "./useMemberNameById";
 
 function noMetrics() {
@@ -40,6 +41,7 @@ export function StoreTree({ memberId, view, emptyCategories, onOpen, nodeActions
   const member = useCurrentMember();
   const isMentorView = member !== undefined && isMentor(member);
   const sourceDeedOf = useSourceDeedOf();
+  const clipboard = useDeedTreeClipboard(deedById, isMentorView ? bankStoreOwnership : undefined);
 
   const items = useMemo(() => {
     const leafOf = (deed: Deed): PaidLeaf => ({
@@ -80,6 +82,7 @@ export function StoreTree({ memberId, view, emptyCategories, onOpen, nodeActions
       metrics={noMetrics}
       rimMarkers={paidLeafRimMarkers}
       {...treeActions}
+      {...clipboard}
       storageKey="reward-system:tree:store"
       slots={titledTreeNodes}
     />

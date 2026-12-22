@@ -1,6 +1,6 @@
 import { useRows, useTable, type Deed } from "../data/data";
 import { nextOrder, type DeedCard, type DeedColumn } from "../derived/derived";
-import { addStep, createDeedIn, placeDeed } from "./planCommands";
+import { addSteps, createDeedIn, placeDeed } from "./planCommands";
 import { useEarnCommands } from "./useEarnCommands";
 
 export function usePlanCommands(memberId: string) {
@@ -16,6 +16,6 @@ export function usePlanCommands(memberId: string) {
     unmiss: (deed: Deed) => unmiss(memberId, deed),
     skip: (deed: Deed) => skip(memberId, deed),
     unskip: (deed: Deed) => unskip(memberId, deed),
-    addStep: (deed: Deed, step: string) => addStep(deeds, deed, step),
+    addSteps: (deed: Deed, steps: readonly string[]) => addSteps(deeds, deed, steps),
   };
 }

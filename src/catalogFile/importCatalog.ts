@@ -1,8 +1,9 @@
 import { removeReward } from "../commands/catalogCommands";
+import { CategoryResolver, type CategoryLookOf } from "../commands/CategoryResolver";
 import { now, type WriterOf } from "../commands/writers";
-import { withoutFields, type Achievement, type Category, type Member, type NewRowIn, type Order } from "../data/data";
-import { categoriesOfSideInTreeOrder, deedOwnershipFor, isMentor, isPublic, nextOrder, ownershipFor } from "../derived/derived";
-import { deedCoins, newDeedDefaults, repeats, type Side } from "../rules/rules";
+import { withoutFields, type Achievement, type Member, type NewRowIn, type Order } from "../data/data";
+import { deedOwnershipFor, isMentor, isPublic, nextOrder, ownershipFor } from "../derived/derived";
+import { deedCoins, newDeedDefaults, repeats } from "../rules/rules";
 import type { CatalogFile, CatalogRows, FileCategory, FileItem, ImportMode, ImportScope } from "./catalogFileContent";
 
 export interface CatalogImportTables {
@@ -25,57 +26,12 @@ export interface ImportChoice {
   mode: ImportMode;
 }
 
-const fallbackCategoryIcon = "folder";
-
 function isSamePath(first: readonly string[], second: readonly string[]): boolean {
   return first.length === second.length && first.every((name, index) => name === second[index]);
 }
 
-class CategoryResolver {
-  private readonly categories: Category[];
-
-  constructor(
-    categories: readonly Category[],
-    private readonly fileCategories: readonly FileCategory[],
-    private readonly writer: CatalogImportTables["categories"] | undefined,
-  ) {
-    this.categories = [...categories];
-  }
-
-  idOf(side: Side, path: readonly string[]): string | undefined {
-    let parentId: string | undefined;
-    for (let depth = 0; depth < path.length; depth++) {
-      const childId = this.childIdOf(side, parentId, path[depth]) ?? this.created(side, parentId, path.slice(0, depth + 1));
-      if (childId === undefined) return parentId;
-      parentId = childId;
-    }
-    return parentId;
-  }
-
-  firstIdOf(side: Side): string | undefined {
-    return categoriesOfSideInTreeOrder(this.categories, side)[0]?.row.id;
-  }
-
-  private childIdOf(side: Side, parentId: string | undefined, name: string): string | undefined {
-    return this.categories.find(
-      (category) => category.side === side && category.parentId === parentId && category.name === name,
-    )?.id;
-  }
-
-  private created(side: Side, parentId: string | undefined, path: readonly string[]): string | undefined {
-    if (!this.writer) return undefined;
-    const fileCategory = this.fileCategories.find((candidate) => candidate.side === side && isSamePath(candidate.path, path));
-    const category = this.writer.insert({
-      name: path[path.length - 1],
-      parentId,
-      side,
-      icon: fileCategory?.icon ?? fallbackCategoryIcon,
-      color: fileCategory?.color,
-      order: nextOrder(this.categories),
-    });
-    this.categories.push(category);
-    return category.id;
-  }
+function fileCategoryLookOf(fileCategories: readonly FileCategory[]): CategoryLookOf {
+  return (side, path) => fileCategories.find((candidate) => candidate.side === side && isSamePath(candidate.path, path));
 }
 
 function hasName(item: FileItem): boolean {
@@ -150,7 +106,11 @@ export function importCatalog(
   { scope, mode }: ImportChoice,
 ): ImportedCounts {
   if (mode === "replaceStore" && isMentor(member)) clearStore(tables, rows, file);
-  const resolver = new CategoryResolver(rows.categories, file.categories, isMentor(member) ? tables.categories : undefined);
+  const resolver = new CategoryResolver(
+    rows.categories,
+    isMentor(member) ? tables.categories : undefined,
+    fileCategoryLookOf(file.categories),
+  );
   const ownership = ownershipFor(member);
   const achievements = importAchievements(tables, itemsInScope(file.achievements ?? [], scope), rows, member, resolver);
   const gateAchievements = [...rows.achievements.filter(isPublic), ...achievements.filter(isPublic)];
