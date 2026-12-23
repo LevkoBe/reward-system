@@ -5,7 +5,7 @@ import type { Category } from "../data/data";
 import type { Side } from "../rules/rules";
 import { byOrder } from "./catalogOrder";
 import { placedCategoryIds } from "./categoryChain";
-import { isSharedOrOwnedBy } from "./categoryOwnership";
+import { isSharedOrOwnedBy } from "../rules/rules";
 
 export type CatalogLeaf = ItemEntry & { value: string; title?: string };
 export type CatalogBranch<Leaf extends CatalogLeaf = CatalogLeaf> =

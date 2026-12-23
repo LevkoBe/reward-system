@@ -80,6 +80,10 @@ export type Side = (typeof sides)[number];
 
 export const newCategoryIcon = "folder";
 
+export function isSharedOrOwnedBy(categoryOwnerId: unknown, ownerId: unknown): boolean {
+  return categoryOwnerId === undefined || categoryOwnerId === ownerId;
+}
+
 export const offerKinds = ["gift", "trade", "bet", "loan"] as const;
 export type OfferKind = (typeof offerKinds)[number];
 export const offerAnswers = ["accepted", "declined"] as const;

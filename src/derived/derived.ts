@@ -17,7 +17,7 @@ export type { VisibleDeeds } from "./visibleDeeds";
 export { isUnlocked } from "./isUnlocked";
 export { catalogEntries, categoryIdOf, emptyCategoryFilterOf, hideEmptyCategories } from "./catalogEntries";
 export type { CatalogLeaf, CatalogBranch, EmptyCategories, EmptyCategoryFilter } from "./catalogEntries";
-export { canChangeCategory, categoryOwnershipFor, isSharedOrOwnedBy } from "./categoryOwnership";
+export { canChangeCategory, categoryOwnershipFor } from "./categoryOwnership";
 export { leaderboard } from "./leaderboard";
 export type { Standing } from "./leaderboard";
 export { deedEvents } from "./deedEvents";

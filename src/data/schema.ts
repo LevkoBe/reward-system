@@ -1,8 +1,8 @@
 import { cronDayParts, defineSchema, field, table, type Row } from "@levkobe/c7one-dev/data";
 import { nextOrder } from "../derived/catalogOrder";
-import { isSharedOrOwnedBy } from "../derived/categoryOwnership";
 import { dueOnFor } from "../derived/duePeriods";
 import {
+  isSharedOrOwnedBy,
   newCategoryIcon,
   claimCauses,
   campaignKinds,
