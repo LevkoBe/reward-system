@@ -4,13 +4,14 @@ import { RecordEditForm, useRows, useTable, type Profile } from "../data/data";
 import { memberName, profileOf } from "../derived/derived";
 import { MemberAvatar, useCurrentMember } from "../session/session";
 import { useI18n } from "../i18n/i18n";
+import { warriorSymbolFields } from "../rules/rules";
 import { NewAchievementButton } from "./AchievementDialog";
 import { AchievementShowcase } from "./AchievementShowcase";
 import { CompletionJar } from "./CompletionJar";
 import { OverdueLoans } from "./OverdueLoans";
 import { ProfileStatsStrip } from "./ProfileStatsStrip";
 
-const profileFields = ["displayName", "avatar", "symbol", "color"] as const;
+const profileFields = ["displayName", "avatar", warriorSymbolFields, "color"] as const;
 
 function AvatarEditor({ profile }: { profile: Profile }) {
   const { t } = useI18n();

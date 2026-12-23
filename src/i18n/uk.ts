@@ -3,6 +3,7 @@ import type { en } from "./en";
 
 export const uk: Translation<typeof en, "uk"> = {
   "app.title": "Система нагород",
+  "settings.look": "Монети й королівство",
 
   "page.earn": "Заробіток",
   "page.spend": "Витрати",
@@ -321,7 +322,11 @@ export const uk: Translation<typeof en, "uk"> = {
   "field.profiles.memberId": "Учасник",
   "field.profiles.displayName": "Показуване ім'я",
   "field.profiles.avatar": "Аватар",
-  "field.profiles.symbol": "Символ воїна",
+  "field.profiles.copperSymbol": "Мідний воїн",
+  "field.profiles.bronzeSymbol": "Бронзовий воїн",
+  "field.profiles.silverSymbol": "Срібний воїн",
+  "field.profiles.goldSymbol": "Золотий воїн",
+  "field.profiles.uniqueSymbol": "Унікальний воїн",
   "field.profiles.color": "Колір королівства",
   "field.categories.name": "Назва",
   "field.categories.parentId": "Батьківська категорія",
@@ -548,6 +553,12 @@ export const uk: Translation<typeof en, "uk"> = {
   "store.add": "Додати до моїх справ",
   "store.assign": "Призначити гравцеві",
   "store.star": "Позначити зіркою для бонусу",
+  "store.deleteSection": "Видалити розділ",
+  "store.deeds.one": "{count} справа",
+  "store.deeds.few": "{count} справи",
+  "store.deeds.many": "{count} справ",
+  "store.deeds.other": "{count} справи",
+  "store.deleteSectionDescription": "Разом із ним зникнуть {deeds}. Справу, яку вже хтось зарахував, лише буде заархівовано. Категорії лишаться, бо їх ділять усі розділи.",
   "store.unstar": "Зняти зірку",
   "store.assignTitle": "Призначити {name}",
   "store.empty": "Крамниця порожня.",

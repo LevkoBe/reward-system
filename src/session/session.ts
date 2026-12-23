@@ -1,6 +1,6 @@
 export { GroupSession } from "./GroupSession";
 export { useGroups } from "./useGroups";
-export { useCurrentMember } from "./useCurrentMember";
+export { useCurrentMember, useIsMentorView } from "./useCurrentMember";
 export { useGroupRenaming } from "./useGroupRenaming";
 export { useGroupNameFromSettings } from "./useGroupNameFromSettings";
 export { GroupHeaderActions, GroupHeaderControls } from "./GroupHeaderActions";

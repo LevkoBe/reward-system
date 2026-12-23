@@ -4,10 +4,10 @@ import { TreeView } from "@levkobe/c7one-dev/graph";
 import { Landmark, Plus, UserRound } from "lucide-react";
 import { useSourceDeedOf, useStoreDeeds } from "../commands/commands";
 import { useRows, type Deed } from "../data/data";
-import { bankStoreOwnership, catalogEntries, deedPriceOf, isMentor, rowById, storePaymentOf, storeSectionsOf, type EmptyCategories } from "../derived/derived";
+import { bankStoreOwnership, catalogEntries, deedPriceOf, rowById, storePaymentOf, storeSectionsOf, type EmptyCategories } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import { useNodeTone } from "../look/look";
-import { useCurrentMember } from "../session/session";
+import { useIsMentorView } from "../session/session";
 import { useCatalogLeafFilter, useCatalogTreeActions, type CatalogNodeActions } from "./catalogTreeActions";
 import type { CatalogView } from "./catalogView";
 import { CoinBadge } from "./CoinBadge";
@@ -19,6 +19,8 @@ import { paidLeafRimMarkers, type PaidLeaf } from "./pricedLeaf";
 import { titledTreeNodes } from "./titledTreeNodes";
 import { useDeedTreeClipboard } from "./deedClipboard";
 import { useMemberNameById } from "./useMemberNameById";
+
+const commonSectionValue = "common";
 
 function noMetrics() {
   return {};
@@ -38,8 +40,7 @@ export function StoreTree({ memberId, view, emptyCategories, onOpen, nodeActions
   const storeDeeds = useStoreDeeds(memberId);
   const nameById = useMemberNameById();
   const deedById = useMemo(() => rowById(storeDeeds), [storeDeeds]);
-  const member = useCurrentMember();
-  const isMentorView = member !== undefined && isMentor(member);
+  const isMentorView = useIsMentorView();
   const sourceDeedOf = useSourceDeedOf();
   const clipboard = useDeedTreeClipboard(deedById, isMentorView ? bankStoreOwnership : undefined);
 
@@ -54,14 +55,18 @@ export function StoreTree({ memberId, view, emptyCategories, onOpen, nodeActions
       steps: deed.steps,
       title: estimateTextOf(deed, locale),
     });
-    const sectionOf = (label: string, icon: IconSource, deeds: readonly Deed[]) => ({
+    const sectionOf = (label: string, icon: IconSource, deeds: readonly Deed[], authorId?: string) => ({
+      kind: "section" as const,
+      value: authorId ?? commonSectionValue,
       label,
       icon,
-      items: catalogEntries(categories, "earn", deeds, leafOf, t("category.uncategorized"), emptyCategories),
+      authorId,
+      deeds,
+      items: catalogEntries(categories, "earn", deeds, leafOf, t("category.uncategorized"), authorId === undefined ? emptyCategories : "hide"),
     });
     const { commonDeeds, deedsByAuthorId } = storeSectionsOf(storeDeeds, new Set(nameById.keys()));
     const authorSections = [...deedsByAuthorId]
-      .map(([authorId, deeds]) => ({ value: authorId, ...sectionOf(nameById.get(authorId)!, UserRound, deeds) }))
+      .map(([authorId, deeds]) => sectionOf(nameById.get(authorId)!, UserRound, deeds, authorId))
       .sort((left, right) => left.label.localeCompare(right.label, locale));
     const commonSection = sectionOf(t("store.common"), Landmark, commonDeeds);
     const commonSections = commonSection.items.length > 0 ? [commonSection] : [];

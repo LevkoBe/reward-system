@@ -96,6 +96,7 @@ function GroupApp() {
       headerActions={<GroupHeaderActions />}
       showThemeSwitcher
       showSettings
+      settingsTitleByCollection={{ look: t("settings.look") }}
     >
       <MemberGate loading={<Loading />}>
         <CurrentMemberPages />

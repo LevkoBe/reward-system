@@ -1,4 +1,5 @@
 import { useRows, type Member } from "../data/data";
+import { isMentor } from "../derived/derived";
 import type { GroupKind } from "./deviceData";
 import { useSignedInEmail } from "./groupSource";
 import { useGroups } from "./useGroups";
@@ -41,4 +42,9 @@ export function useCurrentMember(): Member | undefined {
     rememberedId: currentGroup?.currentMemberId,
     email,
   });
+}
+
+export function useIsMentorView(): boolean {
+  const member = useCurrentMember();
+  return member !== undefined && isMentor(member);
 }

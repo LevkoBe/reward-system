@@ -1,10 +1,9 @@
 import { useState } from "react";
-import { Trash2 } from "lucide-react";
-import { Body, Button, Icon, Modal } from "@levkobe/c7one-dev";
 import { useCategoryTreeRemoval } from "../commands/commands";
 import { useRows } from "../data/data";
 import { categoryTreeContent, isEmptyTree, type CategoryTreeContent } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
+import { ConfirmDeletionDialog } from "./ConfirmDeletionDialog";
 
 interface DeleteCategoryDialogProps {
   content: CategoryTreeContent;
@@ -18,16 +17,14 @@ function DeleteCategoryDialog({ content, onConfirm, onClose }: DeleteCategoryDia
   const name = categories.find((category) => category.id === content.categoryIds[0])?.name ?? "";
   const subcategories = tn("catalog.subcategories", content.categoryIds.length - 1);
   const items = tn("catalog.items", content.deeds.length + content.rewards.length);
-  const confirmButton = (
-    <Button tone="error" onClick={onConfirm}>
-      <Icon icon={Trash2} />
-      {t("catalog.delete")}
-    </Button>
-  );
   return (
-    <Modal open onOpenChange={(open) => !open && onClose()} title={t("catalog.deleteTitle", { name })} footer={confirmButton}>
-      <Body>{t("catalog.deleteDescription", { subcategories, items })}</Body>
-    </Modal>
+    <ConfirmDeletionDialog
+      title={t("catalog.deleteTitle", { name })}
+      description={t("catalog.deleteDescription", { subcategories, items })}
+      confirmLabel={t("catalog.delete")}
+      onConfirm={onConfirm}
+      onClose={onClose}
+    />
   );
 }
 

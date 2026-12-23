@@ -1,19 +1,23 @@
 import { describe, expect, it } from "vitest";
-import type { Deed } from "../../data/data";
-import { hasAgreedTermsChanged, placementFor, storeSectionsOf } from "../../derived/derived";
+import type { Deed, Publication } from "../../data/data";
+import { hasAgreedTermsChanged, placementFor, Publications, storeSectionsOf } from "../../derived/derived";
 import { addFromStore } from "../commands";
 import { deedRow, memoryTable, nextTime, storeDeedRow } from "./memoryGroup";
 
 function storeWith(storeDeed: Deed) {
   const deeds = [storeDeed];
-  return { deeds, table: memoryTable(deeds) };
+  const publications: Publication[] = [];
+  const tables = { deeds: memoryTable(deeds), publications: memoryTable(publications) };
+  const fundedDeeds = () => new Publications(publications).withApprovedFunding(deeds);
+  const sectionsFor = (memberIds: string[]) => storeSectionsOf(new Publications(publications).storeDeedsOf(deeds, "mentor"), new Set(memberIds));
+  return { deeds, tables, fundedDeeds, sectionsFor };
 }
 
-describe("adding a deed from the store", () => {
-  it("copies its content into the member's own deed, paid by the bank", () => {
-    const stored = storeDeedRow({ name: "Read", examples: ["A chapter"], coin: "gold", repeat: "day", categoryId: "books" });
+describe("adding a bank deed from the store", () => {
+  it("makes it the member's own written deed with the store deed's content and no link back to it", () => {
+    const stored = storeDeedRow({ name: "Read", examples: ["A chapter"], coin: "gold", repeat: "day", categoryId: "books", authorId: "bob" });
     const store = storeWith(stored);
-    const copy = addFromStore(store.table, "ann", stored, 4, nextTime());
+    const copy = addFromStore(store.tables, "ann", stored, 4, nextTime());
     expect(copy).toMatchObject({
       name: "Read",
       examples: ["A chapter"],
@@ -21,40 +25,52 @@ describe("adding a deed from the store", () => {
       repeat: "day",
       categoryId: "books",
       ownerId: "ann",
-      stage: "private",
-      origin: "store",
-      payer: "bank",
+      origin: "written",
+      requestedPayer: "bank",
       archived: false,
       order: 4,
     });
     expect(copy.id).not.toBe(stored.id);
-  });
-
-  it("keeps the time estimate but neither the author nor the offer to pay", () => {
-    const stored = storeDeedRow({ estimate: 120, authorId: "bob" });
-    const copy = addFromStore(storeWith(stored).table, "ann", stored, 0, nextTime());
-    expect(copy).toMatchObject({ estimate: 120, requestedPayer: "bank" });
     expect(copy.authorId).toBeUndefined();
-    const sponsored = deedRow({ ownerId: "bob", stage: "sponsored", origin: "written", payer: "nobody", requestedPayer: "owner" });
-    expect(addFromStore(storeWith(sponsored).table, "ann", sponsored, 0, nextTime()).requestedPayer).toBe("bank");
   });
 
-  it("makes the sponsor of a player's store deed pay for the copy", () => {
-    const sponsored = deedRow({ ownerId: "bob", stage: "sponsored", origin: "written", payer: "nobody" });
-    const copy = addFromStore(storeWith(sponsored).table, "ann", sponsored, 0, nextTime());
-    expect(copy).toMatchObject({ payer: "sponsor", sponsorId: "bob" });
+  it("is paid by the bank at the store price without waiting for a review", () => {
+    const stored = storeDeedRow({ coin: "gold" });
+    const store = storeWith(stored);
+    const copy = addFromStore(store.tables, "ann", stored, 0, nextTime());
+    expect(store.fundedDeeds().find((deed) => deed.id === copy.id)).toMatchObject({ payer: "bank", coin: "gold" });
+  });
+
+  it("gives the member a store section of their own, next to the author's", () => {
+    const stored = storeDeedRow({ name: "Read", authorId: "bob" });
+    const store = storeWith(stored);
+    addFromStore(store.tables, "ann", stored, 0, nextTime());
+    const { deedsByAuthorId } = store.sectionsFor(["ann", "bob"]);
+    expect(deedsByAuthorId.get("ann")?.map((deed) => deed.name)).toEqual(["Read"]);
+    expect(deedsByAuthorId.get("bob")?.map((deed) => deed.name)).toEqual(["Read"]);
+  });
+
+  it("keeps the time estimate", () => {
+    const stored = storeDeedRow({ estimate: 120 });
+    expect(addFromStore(storeWith(stored).tables, "ann", stored, 0, nextTime())).toMatchObject({ estimate: 120 });
   });
 
   it("keeps the copy as it was when the mentor later edits the store deed, and the store deed as it was when the copy is edited", () => {
     const stored = storeDeedRow({ name: "Read", coin: "gold" });
     const store = storeWith(stored);
-    const copy = addFromStore(store.table, "ann", stored, 0, nextTime());
-    store.table.update(stored.id, { name: "Read a book", coin: "silver" });
-    store.table.update(copy.id, { name: "Read a comic" });
-    expect(store.deeds.map((deed) => [deed.name, deed.coin])).toEqual([
-      ["Read a book", "silver"],
-      ["Read a comic", "gold"],
-    ]);
+    const copy = addFromStore(store.tables, "ann", stored, 0, nextTime());
+    store.tables.deeds.update(stored.id, { name: "Read a book", coin: "silver" });
+    store.tables.deeds.update(copy.id, { name: "Read a comic" });
+    expect(store.deeds.find((deed) => deed.id === stored.id)).toMatchObject({ name: "Read a book", coin: "silver" });
+    expect(store.deeds.find((deed) => deed.id === copy.id)).toMatchObject({ name: "Read a comic", coin: "gold" });
+  });
+});
+
+describe("adding a player's sponsored deed from the store", () => {
+  it("makes the sponsor pay for the copy and asks the bank for nothing", () => {
+    const sponsored = deedRow({ ownerId: "bob", stage: "sponsored", origin: "written", payer: "nobody", requestedPayer: "owner" });
+    const copy = addFromStore(storeWith(sponsored).tables, "ann", sponsored, 0, nextTime());
+    expect(copy).toMatchObject({ ownerId: "ann", origin: "store", payer: "sponsor", sponsorId: "bob", requestedPayer: "bank" });
   });
 });
 

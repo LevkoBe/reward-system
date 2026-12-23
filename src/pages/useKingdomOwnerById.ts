@@ -1,13 +1,18 @@
 import { useMemo } from "react";
-import { useRows } from "../data/data";
+import { useRows, type Profile } from "../data/data";
 import { memberName, profileOf } from "../derived/derived";
 import { goldenAngleColor } from "../look/look";
-import { defaultWarriorSymbol } from "../rules/rules";
+import { coinKinds, defaultWarriorSymbolByCoin, warriorSymbolFieldOf, type CoinKind } from "../rules/rules";
 
 export interface KingdomOwner {
   name: string;
   color: string;
-  symbol: string;
+  symbolByCoin: Record<CoinKind, string>;
+}
+
+function symbolByCoinOf(profile: Profile | undefined): Record<CoinKind, string> {
+  const symbolOf = (coin: CoinKind) => profile?.[warriorSymbolFieldOf(coin)] || defaultWarriorSymbolByCoin[coin];
+  return Object.fromEntries(coinKinds.map((coin) => [coin, symbolOf(coin)])) as Record<CoinKind, string>;
 }
 
 export function useKingdomOwnerById(): Map<string, KingdomOwner> {
@@ -21,7 +26,7 @@ export function useKingdomOwnerById(): Map<string, KingdomOwner> {
           const owner = {
             name: memberName(member, profiles),
             color: profile?.color || goldenAngleColor(position),
-            symbol: profile?.symbol || defaultWarriorSymbol,
+            symbolByCoin: symbolByCoinOf(profile),
           };
           return [member.id, owner];
         }),

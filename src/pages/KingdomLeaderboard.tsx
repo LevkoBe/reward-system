@@ -18,7 +18,7 @@ function KingdomList({ map }: { map: KingdomMap }) {
         return (
           <Box key={memberId} flow="column" width="fill" className="gap-1 text-sm">
             <Box flow="row" className="inline-flex c7-align gap-2">
-              {owner && <ColorDot background={owner.color}>{owner.symbol}</ColorDot>}
+              {owner && <ColorDot background={owner.color}>{owner.symbolByCoin.copper}</ColorDot>}
               <Unit as="span" className="font-medium">{owner?.name}</Unit>
               <Unit as="span" className="text-fg-muted">{tn("kingdom.territory", size)}</Unit>
             </Box>

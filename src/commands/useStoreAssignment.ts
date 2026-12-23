@@ -5,5 +5,6 @@ import { addFromStore } from "./storeCommands";
 export function useStoreAssignment() {
   const deedRows = useRows("deeds");
   const deeds = useTable("deeds");
-  return (ownerId: string, storeDeed: Deed) => addFromStore(deeds, ownerId, storeDeed, nextOrder(deedRows));
+  const publications = useTable("publications");
+  return (ownerId: string, storeDeed: Deed) => addFromStore({ deeds, publications }, ownerId, storeDeed, nextOrder(deedRows));
 }

@@ -1,10 +1,12 @@
 # Plans
 
-- [ ] admin issues
-  - [ ] admin deeds edits
-  - [ ] not all published actions of other players visible
-  - [ ] when admin adds a category, it immediately appears for everyone instead of common only (copy-pasting from where would remain convenient)
-- [ ] coin colors might change when changing theme. Not particularly pleasant.
+- [x] admin issues
+  - [x] admin deeds edits
+  - [x] not all published actions of other players visible
+  - [x] when admin adds a category, it immediately appears for everyone instead of common only (copy-pasting from where would remain convenient)
+- [x] coin colors might change when changing theme. Not particularly pleasant. Also, kingdom colors are unsettable. Add at least one control. Also, maybe add a theme reset button or a preset associated with the app
+- [x] allow different characters per coin-warrior type, add different defaults too. If the same characters, default to present differentiation.
+- [x] when no categories present, the "Category" or "Parent" select fields show empty line below, meaning I have to choose from nothing. That's bad. It should at least block the field and show "Root"/"No" category dimmed message or smth. Or better it should allow to create new category in the field. Maybe it's like replacing select with freesolo autocomplete or smth
 
 # Ideation
 

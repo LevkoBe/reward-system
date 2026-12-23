@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from "react";
 import { FilePlus, FolderPlus, Hourglass, ListPlus, Minus, Pencil, Plus, Star, StarOff, Trash2, UserPlus, type LucideIcon } from "lucide-react";
 import type { Entries, StepDelta } from "@levkobe/c7one-dev";
-import type { TreeAmount, TreeItem, TreeLeaf } from "@levkobe/c7one-dev/graph";
+import type { TreeAmount, TreeItem, TreeLeaf, TreeNodePlace } from "@levkobe/c7one-dev/graph";
 import { useRows, type Deed, type Reward } from "../data/data";
 import {
   catalogItemFilter,
@@ -15,20 +15,38 @@ import {
 import { useI18n } from "../i18n/i18n";
 import { useSourceDeedOf } from "../commands/commands";
 import type { Side } from "../rules/rules";
-import { useCurrentMember } from "../session/session";
+import { useCurrentMember, useIsMentorView } from "../session/session";
 import { itemTableBySide } from "./catalogFields";
 import type { CategoryEditorSubject } from "./CategoryEditorDialog";
 import type { CatalogView } from "./catalogView";
 
+export interface NewItemPlace {
+  categoryId?: string;
+  authorId?: string;
+}
+
 export interface CatalogNodeActions {
   side: Side;
   editCategory: (subject: CategoryEditorSubject) => void;
-  createItemIn: (categoryId: string) => void;
+  createItemIn: (place: NewItemPlace) => void;
   addStepTo: (deed: Deed) => void;
   assign: (storeDeed: Deed) => void;
   removeItem: (item: Deed | Reward) => void;
+  removeDeeds: (title: string, deeds: readonly Deed[]) => void;
   deleteCategory: (categoryId: string) => void;
   toggleStar: (sourceDeed: Deed) => void;
+}
+
+export interface StoreSectionBranch {
+  kind: "section";
+  value: string;
+  label: string;
+  authorId?: string;
+  deeds: readonly Deed[];
+}
+
+function isStoreSection<Item extends object>(item: Item): item is Item & StoreSectionBranch {
+  return "kind" in item && item.kind === "section";
 }
 
 interface StepAction<Row> {
@@ -58,19 +76,41 @@ export function useCatalogTreeAmounts(countName: string, countLabel: string, cou
   ];
 }
 
-function useCategoryEntries(nodeActions: CatalogNodeActions) {
+type CreationEntriesOf = (place: NewItemPlace) => Entries;
+
+function useCreationEntries({ editCategory, createItemIn, side }: CatalogNodeActions): CreationEntriesOf {
   const { t } = useI18n();
-  const member = useCurrentMember();
-  const { editCategory, createItemIn, deleteCategory, side } = nodeActions;
-  return (categoryId: string): Entries => {
+  return (place) => [
+    {
+      label: t(place.categoryId === undefined ? "catalog.new.categories" : "catalog.addSubcategory"),
+      icon: FolderPlus,
+      onSelect: () => editCategory({ purpose: "create", parentId: place.categoryId }),
+    },
+    { label: t(`create.${itemTableBySide[side]}`), icon: FilePlus, onSelect: () => createItemIn(place) },
+  ];
+}
+
+function useCategoryEntries({ editCategory, deleteCategory }: CatalogNodeActions, creationEntries: CreationEntriesOf, isMentorView: boolean) {
+  const { t } = useI18n();
+  return (categoryId: string, authorId: string | undefined): Entries => {
     const entries: Entries[number][] = [
       { label: t("catalog.edit.categories"), icon: Pencil, onSelect: () => editCategory({ purpose: "edit", id: categoryId }) },
-      { label: t(`create.${itemTableBySide[side]}`), icon: FilePlus, onSelect: () => createItemIn(categoryId) },
-      { label: t("catalog.addSubcategory"), icon: FolderPlus, onSelect: () => editCategory({ purpose: "create", parentId: categoryId }) },
+      ...creationEntries({ categoryId, authorId }),
     ];
-    if (member && isMentor(member))
-      entries.push("-", { label: t("catalog.delete"), icon: Trash2, onSelect: () => deleteCategory(categoryId) });
+    if (isMentorView) entries.push("-", { label: t("catalog.delete"), icon: Trash2, onSelect: () => deleteCategory(categoryId) });
     return entries;
+  };
+}
+
+function useSectionEntries({ removeDeeds }: CatalogNodeActions, creationEntries: CreationEntriesOf, isMentorView: boolean) {
+  const { t } = useI18n();
+  return (section: StoreSectionBranch): Entries => {
+    if (!isMentorView) return [];
+    return [
+      ...creationEntries({ authorId: section.authorId }),
+      "-",
+      { label: t("store.deleteSection"), icon: Trash2, onSelect: () => removeDeeds(section.label, section.deeds) },
+    ];
   };
 }
 
@@ -152,7 +192,10 @@ function useManagementEntries(nodeActions: CatalogNodeActions) {
 }
 
 export function useCatalogTreeActions<Row extends Deed | Reward>(rows: CatalogTreeRows<Row>) {
-  const categoryEntries = useCategoryEntries(rows.nodeActions);
+  const isMentorView = useIsMentorView();
+  const creationEntries = useCreationEntries(rows.nodeActions);
+  const categoryEntries = useCategoryEntries(rows.nodeActions, creationEntries, isMentorView);
+  const sectionEntries = useSectionEntries(rows.nodeActions, creationEntries, isMentorView);
   const managementEntries = useManagementEntries(rows.nodeActions);
   const rowOf = (item: TreeItem<CatalogLeaf>) => ("items" in item ? undefined : rows.rowById.get(item.value));
   return {
@@ -164,9 +207,11 @@ export function useCatalogTreeActions<Row extends Deed | Reward>(rows: CatalogTr
       const row = rowOf(item);
       if (row) rows.open(row);
     },
-    nodeMenu: (item: TreeItem<CatalogLeaf>): Entries => {
+    nodeMenu: (item: TreeItem<CatalogLeaf>, { isRoot, ancestors }: TreeNodePlace<CatalogLeaf>): Entries => {
+      if (isRoot) return creationEntries({});
+      if (isStoreSection(item)) return sectionEntries(item);
       const categoryId = categoryIdOf(item);
-      if (categoryId) return categoryEntries(categoryId);
+      if (categoryId) return categoryEntries(categoryId, ancestors.find(isStoreSection)?.authorId);
       const row = rowOf(item);
       if (!row) return [];
       return [...stepEntriesOf(row, rows.step), ...editEntriesOf(row, rows.edit, rows.open), ...managementEntries(row)];

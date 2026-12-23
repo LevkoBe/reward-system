@@ -1,4 +1,5 @@
 export { lookTokens } from "./lookTokens";
+export { LookCollection } from "./LookCollection";
 export { CategoryColors } from "./CategoryColors";
 export { CategoryTonedItem } from "./CategoryTonedItem";
 export { useCategoryColors } from "./useCategoryColors";

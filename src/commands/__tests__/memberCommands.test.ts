@@ -9,7 +9,7 @@ const bob = { id: "bob", name: "Bob", role: "player" } as Member;
 function groupWithTwoPlayers() {
   const group = memoryGroup();
   const members: Member[] = [ann, bob];
-  const profiles: Profile[] = [{ id: "ann-look", memberId: "ann", symbol: "🦊", color: "#f80" } as Profile];
+  const profiles: Profile[] = [{ id: "ann-look", memberId: "ann", copperSymbol: "🦊", goldSymbol: "🐉", color: "#f80" } as Profile];
   const annDeed = deedRow({ ownerId: "ann" });
   const bobDeed = deedRow({ ownerId: "bob" });
   const deeds: Deed[] = [annDeed, bobDeed];
@@ -42,7 +42,7 @@ describe("restarting a player", () => {
     replaceMember(tables, rowsByTable, ann, restarted);
 
     expect(members.map((member) => member.name)).toEqual(["Bob", "Ann"]);
-    expect(profiles).toEqual([expect.objectContaining({ memberId: restarted.id, symbol: "🦊", color: "#f80" })]);
+    expect(profiles).toEqual([expect.objectContaining({ memberId: restarted.id, copperSymbol: "🦊", goldSymbol: "🐉", color: "#f80" })]);
     expect(deeds.map((deed) => deed.ownerId)).toEqual(["bob"]);
     expect(group.claims.map((row) => row.memberId)).toEqual(["bob"]);
     expect(group.spendRecords().available(restarted.id).isEmpty()).toBe(true);

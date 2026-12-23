@@ -1,6 +1,8 @@
 import { cronDayParts, defineSchema, field, table, type Row } from "@levkobe/c7one-dev/data";
+import { nextOrder } from "../derived/catalogOrder";
 import { dueOnFor } from "../derived/duePeriods";
 import {
+  newCategoryIcon,
   claimCauses,
   campaignKinds,
   coinKinds,
@@ -23,6 +25,7 @@ import {
   sides,
   stages,
   verdicts,
+  warriorSymbolFields,
   type AchievementRule,
   type CoinKind,
   type Price,
@@ -172,8 +175,26 @@ const deedOwnership = {
   sponsorId: field.ref("members").optional(),
 };
 
+function withSymbolPerCoin({ symbol, ...storedRow }: StoredRow): StoredRow {
+  if (typeof symbol !== "string" || symbol === "") return storedRow;
+  return { ...storedRow, ...Object.fromEntries(warriorSymbolFields.map((fieldName) => [fieldName, symbol])) };
+}
+
 function isOnSide(side: Side) {
   return (category: Row) => category.side === side;
+}
+
+function newCategoryOn(side: Side) {
+  return (name: string, _editedRow: Partial<Row>, categories: readonly Row[]): StoredRow => ({
+    name,
+    side,
+    icon: newCategoryIcon,
+    order: nextOrder(categories.map((category) => ({ order: Number(category.order) }))),
+  });
+}
+
+function newCategoryBesideEdited(name: string, editedRow: Partial<Row>, categories: readonly Row[]): StoredRow {
+  return newCategoryOn(editedRow.side as Side)(name, editedRow, categories);
 }
 
 export const scheduleParts = cronDayParts;
@@ -207,10 +228,14 @@ export const schema = defineSchema({
       memberId: field.ref("members"),
       displayName: field.text().optional(),
       avatar: field.image().optional(),
-      symbol: field.text().optional(),
+      copperSymbol: field.text().optional(),
+      bronzeSymbol: field.text().optional(),
+      silverSymbol: field.text().optional(),
+      goldSymbol: field.text().optional(),
+      uniqueSymbol: field.text().optional(),
       color: field.color().optional(),
     },
-    { ownedBy: "memberId" },
+    { ownedBy: "memberId", version: 2, migrate: withSymbolPerCoin },
   ),
   categories: table(
     {
@@ -218,6 +243,7 @@ export const schema = defineSchema({
       parentId: field
         .ref("categories")
         .where((category, edited) => category.side === edited.side)
+        .creatable(newCategoryBesideEdited)
         .optional(),
       side: field.choice(sides),
       icon: field.icon(),
@@ -237,7 +263,7 @@ export const schema = defineSchema({
       examples: field.textList().optional(),
       steps: field.textList().optional(),
       tags: field.textList().optional(),
-      categoryId: field.ref("categories").where(isOnSide("earn")).optional(),
+      categoryId: field.ref("categories").where(isOnSide("earn")).creatable(newCategoryOn("earn")).optional(),
       coin: field.choice(deedCoins),
       repeat: field.choice(repeats),
       schedule: field.cron(scheduleParts).optional(),
@@ -258,7 +284,7 @@ export const schema = defineSchema({
       name: field.text(),
       examples: field.textList().optional(),
       tags: field.textList().optional(),
-      categoryId: field.ref("categories").where(isOnSide("spend")),
+      categoryId: field.ref("categories").where(isOnSide("spend")).creatable(newCategoryOn("spend")).optional(),
       cost: field.number(),
       coin: field.choice(coinKinds),
       priceCap: field.number().optional(),

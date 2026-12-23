@@ -1,6 +1,6 @@
 import type { Category } from "../data/data";
 import { categoriesOfSideInTreeOrder, nextOrder } from "../derived/derived";
-import type { Side } from "../rules/rules";
+import { newCategoryIcon, type Side } from "../rules/rules";
 import type { WriterOf } from "./writers";
 
 interface CategoryLook {
@@ -10,7 +10,7 @@ interface CategoryLook {
 
 export type CategoryLookOf = (side: Side, path: readonly string[]) => CategoryLook | undefined;
 
-const fallbackCategoryLook: CategoryLook = { icon: "folder" };
+const fallbackCategoryLook: CategoryLook = { icon: newCategoryIcon };
 
 export class CategoryResolver {
   private readonly categories: Category[];

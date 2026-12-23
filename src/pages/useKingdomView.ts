@@ -32,10 +32,19 @@ const symbolLookByCoin: Record<CoinKind, SymbolLook> = {
   unique: { isCapital: true, isBold: true, isUnderlined: false },
 };
 
-function pieceOf(soldier: Soldier, square: number, owner: KingdomOwner): GridPiece {
-  const { isCapital, isBold, isUnderlined } = symbolLookByCoin[soldier.coin];
-  const mark = isCapital ? owner.symbol.toLocaleUpperCase() : owner.symbol.toLocaleLowerCase();
-  return { id: soldier.id, cell: square, mark, color: owner.color, isBold, isUnderlined };
+function hasOneSymbolForEveryCoin(owner: KingdomOwner): boolean {
+  return new Set(Object.values(owner.symbolByCoin)).size === 1;
+}
+
+function styledMarkOf(symbol: string, coin: CoinKind) {
+  const { isCapital, isBold, isUnderlined } = symbolLookByCoin[coin];
+  return { mark: isCapital ? symbol.toLocaleUpperCase() : symbol.toLocaleLowerCase(), isBold, isUnderlined };
+}
+
+export function pieceOf(soldier: Soldier, square: number, owner: KingdomOwner): GridPiece {
+  const symbol = owner.symbolByCoin[soldier.coin];
+  const look = hasOneSymbolForEveryCoin(owner) ? styledMarkOf(symbol, soldier.coin) : { mark: symbol };
+  return { id: soldier.id, cell: square, color: owner.color, ...look };
 }
 
 class KingdomViewBuilder {

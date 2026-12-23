@@ -8,9 +8,9 @@ export interface Catalog {
 }
 
 export interface CategoryTreeContent {
-  categoryIds: string[];
-  deeds: Deed[];
-  rewards: Reward[];
+  categoryIds: readonly string[];
+  deeds: readonly Deed[];
+  rewards: readonly Reward[];
 }
 
 export function categoryTreeContent({ categories, deeds, rewards }: Catalog, rootId: string): CategoryTreeContent {

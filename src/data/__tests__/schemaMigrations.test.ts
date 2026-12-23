@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { schema } from "../schema";
 
-function migrated(tableName: "deeds" | "rewards" | "achievements" | "claims" | "offers" | "ledger" | "exchanges", storedRow: Record<string, unknown>, storedVersion: number) {
+function migrated(tableName: "deeds" | "rewards" | "achievements" | "claims" | "offers" | "ledger" | "exchanges" | "profiles", storedRow: Record<string, unknown>, storedVersion: number) {
   return schema[tableName].options.migrate!(storedRow, storedVersion);
 }
 
@@ -157,5 +157,16 @@ describe("deed drafts", () => {
     expect(migrated("deeds", { ...written, stage: "private" }, 14)).toMatchObject({ coin: "none" });
     expect(migrated("deeds", { ...written, stage: "published", requestedPayer: "bank" }, 14)).toMatchObject({ coin: "bronze" });
     expect(migrated("deeds", { ...written, stage: "private", origin: "store", payer: "bank" }, 14)).toMatchObject({ coin: "bronze" });
+  });
+});
+
+describe("a warrior symbol per coin", () => {
+  it("gives every coin the one symbol a profile had", () => {
+    const profile = migrated("profiles", { id: "p", memberId: "m1", symbol: "🦊", color: "#f80" }, 1);
+    expect(profile).toEqual({ id: "p", memberId: "m1", color: "#f80", copperSymbol: "🦊", bronzeSymbol: "🦊", silverSymbol: "🦊", goldSymbol: "🦊", uniqueSymbol: "🦊" });
+  });
+
+  it("leaves a profile without a symbol on the defaults", () => {
+    expect(migrated("profiles", { id: "p", memberId: "m1" }, 1)).toEqual({ id: "p", memberId: "m1" });
   });
 });

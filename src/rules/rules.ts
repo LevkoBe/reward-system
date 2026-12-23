@@ -9,7 +9,9 @@ export {
   mapRows,
   tickMs,
   dayMs,
-  defaultWarriorSymbol,
+  defaultWarriorSymbolByCoin,
+  warriorSymbolFieldOf,
+  warriorSymbolFields,
   defendingMultiplier,
   soldiersPerFusion,
 } from "./kingdom";
@@ -75,6 +77,8 @@ export type LevelScale = (typeof levelScales)[number];
 
 export const sides = ["earn", "spend"] as const;
 export type Side = (typeof sides)[number];
+
+export const newCategoryIcon = "folder";
 
 export const offerKinds = ["gift", "trade", "bet", "loan"] as const;
 export type OfferKind = (typeof offerKinds)[number];

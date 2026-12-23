@@ -20,8 +20,8 @@ const memberFields = [...ownerFieldByTable, ["deeds", "authorId"] as const];
 export const memberOwnedTableNames = ownerFieldByTable.map(([tableName]) => tableName);
 
 function copyProfile(tables: MemberRestartTables, rowsByTable: RowsByTable, fromMemberId: string, toMemberId: string): void {
-  const { displayName, avatar, symbol, color } = profileOf(fromMemberId, rowsByTable.profiles) ?? {};
-  tables.profiles.insert({ memberId: toMemberId, displayName, avatar, symbol, color });
+  const { id: _id, memberId: _memberId, ...look } = profileOf(fromMemberId, rowsByTable.profiles) ?? {};
+  tables.profiles.insert({ ...look, memberId: toMemberId });
 }
 
 function removeRowsOfMember(tables: MemberRestartTables, rowsByTable: RowsByTable, memberId: string): void {

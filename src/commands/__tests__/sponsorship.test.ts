@@ -45,7 +45,7 @@ function sponsoredGroup() {
   const spend = () => spendRecordsOf({ orders, ledger, reviews, sponsorReviews, rewards, exchanges: [] });
   const owed = () =>
     owedSponsorPayments({ earnRecords: earn(), spendRecords: spend(), deeds: fundedDeeds(), rewards });
-  const copyFor = (member: Member, storeDeed = deeds[0]) => addFromStore(tables.deeds, member.id, storeDeed, 0, nextTime());
+  const copyFor = (member: Member, storeDeed = deeds[0]) => addFromStore(tables, member.id, storeDeed, 0, nextTime());
   return {
     deeds,
     rewards,
