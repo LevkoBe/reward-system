@@ -1,11 +1,12 @@
 # Plans
 
-- [ ] Kingdom
-  - [ ] Ensure warriors that are standing still are in a "defense" mode
-    - [ ] lower chance of death
-    - [ ] shown on UI. Either a rectangle, a bg, a pattern, or else. Something resembling a box or a structure
-  - [ ] explain warrior strategy (how it moves). Maybe in the help reference
-  - [ ] what does "Three soldiers of one coin fuse into one of the next coin." sentence mean? Do warriors fuse? I thought they're discrete and unchangeable
+- [x] Kingdom
+  - [x] Ensure warriors that are standing still are in a "defense" mode
+    - [x] lower chance of death
+    - [x] shown on UI. Either a rectangle, a bg, a pattern, or else. Something resembling a box or a structure
+  - [x] explain warrior strategy (how it moves). Maybe in the help reference
+  - [x] what does "Three soldiers of one coin fuse into one of the next coin." sentence mean? Do warriors fuse? I thought they're discrete and unchangeable
+- [ ] icon picker has no scroller (add if it should)
 
 # Ideation
 

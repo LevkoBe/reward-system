@@ -274,6 +274,32 @@ describe("kingdom marches", () => {
     expect(later.isDefending(ann)).toBe(true);
   });
 
+  it("defend with a soldier that stands still, stop defending while it marches, and defend again once it stops", () => {
+    const inputs = {
+      campaigns: [settle(ann, annHome), plan(ann, [{ x: 9, y: 5 }], hoursUntilFirstDawn + 1)],
+      ledger: [earned(ann, "copper", 1, 1)],
+    };
+    const isStandingStillAfter = (hours: number) => {
+      const map = replayAfter(hours, inputs);
+      return map.isStandingStill(map.squaresOf(ann)[0]);
+    };
+    expect(isStandingStillAfter(hoursUntilFirstDawn)).toBe(true);
+    expect(isStandingStillAfter(hoursUntilFirstDawn + 2)).toBe(false);
+    expect(isStandingStillAfter(hoursUntilFirstDawn + 8)).toBe(true);
+  });
+
+  it("keep a soldier holding a reached target in defense while the others march on", () => {
+    const near = { x: 6, y: 5 };
+    const inputs = {
+      campaigns: [settle(ann, annHome), plan(ann, [near, { x: 20, y: 5 }], hoursUntilFirstDawn)],
+      ledger: [earned(ann, "copper", 3, 1)],
+    };
+    const map = replayAfter(hoursUntilFirstDawn + 3, inputs);
+    const walkerSquares = map.squaresOf(ann).filter((square) => square !== squareAt(near));
+    expect(map.isStandingStill(squareAt(near))).toBe(true);
+    expect(walkerSquares.map((square) => map.isStandingStill(square))).toContain(false);
+  });
+
   it("start on the hour after a march is planned during an idle stretch", () => {
     const inputs = {
       campaigns: [settle(ann, annHome), plan(ann, [{ x: 20, y: 5 }], hoursUntilFirstDawn + 9)],

@@ -120,11 +120,18 @@ The coins move once the admin's app settles the payment, usually within seconds 
 A 32 × 32 map that you share with the other players. Pick a free square for your **home**, or let chance decide.
 
 - At each **dawn**, every coin you earned the day before becomes a **soldier** of that coin, and every coin taken back is lost.
-- Mark targets on the map and **March**, or **Hold** to defend at double strength. Armies move once an hour.
-- A fight is a chance roll weighted by the two sides' strength.
-- Three soldiers of one coin fuse into one of the next coin.
+- Mark targets on the map and **March**, or **Hold** to keep the whole army in place. Armies move once an hour.
 - If an enemy holds your home, you get no new soldiers until you win it back. If you also lose your whole army, pick a new home and start again.
 - **Kingdoms** beside the map ranks everyone by territory. On a phone it is folded under the map: tap it to open.
+
+#### How warriors move and fight
+
+- **Each hour**, every soldier that isn't standing on a target you've reached takes one step toward the nearest target you haven't reached. The soldiers nearest the front step first, so the ones behind can follow.
+- **A step onto an enemy is an attack.** The attacker wins with a chance of its value against the defender's: a gold soldier is worth 27 copper, so it beats a copper one almost every time. A winner takes the square. A loser is gone.
+- **A soldier that stands still defends at double value**, and the map draws it in a box. It stands still when it holds a reached target, when its own soldiers block every step closer, or when you **Hold**. A soldier that moved this hour has no box.
+- **New soldiers** appear at dawn on the free square nearest your home, strongest first.
+- **Merging.** A soldier is a single piece and never changes on its own. Only when there's no free square left near your home for a new soldier do three of your weakest kind merge into one of the next coin, to make room: three copper become one bronze, worth the same.
+- **Coins taken back** remove a soldier: the weakest one worth at least that coin, farthest from your targets.
 
 ### Profile
 

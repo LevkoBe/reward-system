@@ -683,6 +683,7 @@ export const uk: Translation<typeof en, "uk"> = {
   "kingdom.cell.free": "{terrain}",
   "kingdom.cell.owned": "{terrain}, {owner}",
   "kingdom.cell.soldier": "воїн: {coin}",
+  "kingdom.cell.standingStill": "стоїть, обороняється 2×",
   "kingdom.cell.home": "дім: {owner}",
   "kingdom.cell.draft": "позначено",
   "kingdom.cell.target": "ваша ціль",

@@ -50,6 +50,7 @@ export class KingdomMap {
   private readonly homeOwnerBySquare = new Map<number, string>();
   private readonly targetDistancesByMember = new Map<string, readonly number[] | undefined>();
   private readonly recruitCountByMember = new Map<string, number>();
+  private readonly movedSoldierIds = new Set<string>();
   private upcomingChangeByMember: SoldierChangeByMember = new Map();
 
   soldierOn(square: number): Soldier | undefined {
@@ -98,6 +99,11 @@ export class KingdomMap {
 
   isDefending(memberId: string): boolean {
     return this.targetDistancesOf(memberId) === undefined;
+  }
+
+  isStandingStill(square: number): boolean {
+    const soldier = this.soldierOn(square);
+    return soldier !== undefined && !this.movedSoldierIds.has(soldier.id);
   }
 
   needsHome(memberId: string): boolean {
@@ -165,6 +171,7 @@ export class KingdomMap {
   }
 
   march(memberId: string, moveMs: number): boolean {
+    this.standStill(memberId);
     const targetDistances = this.targetDistancesOf(memberId);
     if (!targetDistances) return false;
     const distanceOf: DistanceOf = (square) => targetDistances[square];
@@ -172,6 +179,10 @@ export class KingdomMap {
     const walkerSquares = [...this.ownSquares(memberId)].filter((square) => !heldTargets.has(square)).sort(nearestFirst(distanceOf));
     const stepResults = walkerSquares.map((square) => this.stepCloser(square, distanceOf, moveMs));
     return stepResults.includes(true);
+  }
+
+  private standStill(memberId: string): void {
+    for (const square of this.ownSquares(memberId)) this.movedSoldierIds.delete(this.soldierOn(square)!.id);
   }
 
   private nextRecruitId(memberId: string): string {
@@ -285,16 +296,18 @@ export class KingdomMap {
     const isWon = isWonByAttacker(
       { memberId: attacker.memberId, value: copperValueOf(attacker.coin) },
       { memberId: defender.memberId, value: copperValueOf(defender.coin) },
-      this.isDefending(defender.memberId),
+      this.isStandingStill(to),
       { moveMs, from, to },
     );
     this.placeSoldier(from, undefined);
     if (isWon) this.placeSoldier(to, attacker);
+    this.movedSoldierIds.add(attacker.id);
   }
 
   private moveSoldier(from: number, to: number): void {
-    const soldier = this.soldierBySquare[from];
+    const soldier = this.soldierBySquare[from]!;
     this.placeSoldier(from, undefined);
     this.placeSoldier(to, soldier);
+    this.movedSoldierIds.add(soldier.id);
   }
 }

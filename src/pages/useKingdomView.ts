@@ -41,10 +41,10 @@ function styledMarkOf(symbol: string, coin: CoinKind) {
   return { mark: isCapital ? symbol.toLocaleUpperCase() : symbol.toLocaleLowerCase(), isBold, isUnderlined };
 }
 
-export function pieceOf(soldier: Soldier, square: number, owner: KingdomOwner): GridPiece {
+export function pieceOf(soldier: Soldier, square: number, owner: KingdomOwner, isStandingStill: boolean): GridPiece {
   const symbol = owner.symbolByCoin[soldier.coin];
   const look = hasOneSymbolForEveryCoin(owner) ? styledMarkOf(symbol, soldier.coin) : { mark: symbol };
-  return { id: soldier.id, cell: square, color: owner.color, ...look };
+  return { id: soldier.id, cell: square, color: owner.color, isFramed: isStandingStill, ...look };
 }
 
 class KingdomViewBuilder {
@@ -75,7 +75,7 @@ class KingdomViewBuilder {
   private piecesOn(square: number): GridPiece[] {
     const soldier = this.map.soldierOn(square);
     const owner = this.ownerOf(soldier?.memberId);
-    return soldier && owner ? [pieceOf(soldier, square, owner)] : [];
+    return soldier && owner ? [pieceOf(soldier, square, owner, this.map.isStandingStill(square))] : [];
   }
 
   private cellOf(square: number): GridCell {
@@ -97,6 +97,7 @@ class KingdomViewBuilder {
     const facts: (SquareFact | false | undefined)[] = [
       { label: territoryOwner ? t("kingdom.cell.owned", { terrain, owner: territoryOwner.name }) : t("kingdom.cell.free", { terrain }) },
       soldier && { label: t("kingdom.cell.soldier", { coin: t(`choice.coin.${soldier.coin}`) }) },
+      soldier && this.map.isStandingStill(square) && { label: t("kingdom.cell.standingStill") },
       homeOwner && { label: t("kingdom.cell.home", { owner: homeOwner.name }), mark: homeMark },
       this.drafts.has(square) && { label: t("kingdom.cell.draft"), mark: draftMark },
       this.openTargets.has(square) && { label: t("kingdom.cell.target"), mark: targetMark },

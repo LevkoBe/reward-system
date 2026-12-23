@@ -652,6 +652,7 @@ export const en = {
   "kingdom.cell.free": "{terrain}",
   "kingdom.cell.owned": "{terrain}, {owner}",
   "kingdom.cell.soldier": "{coin} soldier",
+  "kingdom.cell.standingStill": "standing still, defends 2×",
   "kingdom.cell.home": "home of {owner}",
   "kingdom.cell.draft": "marked",
   "kingdom.cell.target": "your target",
