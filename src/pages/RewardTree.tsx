@@ -10,7 +10,7 @@ import {
   useSpendRecords,
 } from "../commands/commands";
 import { useRows, type Reward } from "../data/data";
-import { catalogEntries, isEditableBy, isUnlocked, rewardPriceOf, rowById, type EmptyCategories } from "../derived/derived";
+import { catalogEntries, emptyCategoryFilterOf, isEditableBy, isUnlocked, rewardPriceOf, rowById, type EmptyCategories } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import { useCatalogLeafFilter, useCatalogTreeActions, useCatalogTreeAmounts, type CatalogNodeActions } from "./catalogTreeActions";
 import type { CatalogView } from "./catalogView";
@@ -72,7 +72,7 @@ export function RewardTree({ purpose, memberId, view, onOpen, nodeActions }: Rew
       return { ...pricedLeaf, label: reward.name, title };
     };
     const offered = rewards.filter((reward) => !reward.archived);
-    return catalogEntries(categories, "spend", offered, leafOf, t("category.uncategorized"), emptyCategoriesByPurpose[purpose]);
+    return catalogEntries(categories, "spend", offered, leafOf, t("category.uncategorized"), emptyCategoryFilterOf(emptyCategoriesByPurpose[purpose], memberId));
   }, [categories, rewards, achievements, levelOfAchievement, coins, t, publications, memberId, purpose]);
 
   const nodeTone = useNodeTone(rewardById, view.colorBy);

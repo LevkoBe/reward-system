@@ -1,5 +1,6 @@
 import { cronDayParts, defineSchema, field, table, type Row } from "@levkobe/c7one-dev/data";
 import { nextOrder } from "../derived/catalogOrder";
+import { isSharedOrOwnedBy } from "../derived/categoryOwnership";
 import { dueOnFor } from "../derived/duePeriods";
 import {
   newCategoryIcon,
@@ -180,16 +181,21 @@ function withSymbolPerCoin({ symbol, ...storedRow }: StoredRow): StoredRow {
   return { ...storedRow, ...Object.fromEntries(warriorSymbolFields.map((fieldName) => [fieldName, symbol])) };
 }
 
-function isOnSide(side: Side) {
-  return (category: Row) => category.side === side;
+function isOfferedOnSide(side: Side) {
+  return (category: Row, editedRow: Partial<Row>) => category.side === side && isSharedOrOwnedBy(category.ownerId, editedRow.ownerId);
+}
+
+function isOfferedAsParent(category: Row, editedRow: Partial<Row>): boolean {
+  return isOfferedOnSide(editedRow.side as Side)(category, editedRow);
 }
 
 function newCategoryOn(side: Side) {
-  return (name: string, _editedRow: Partial<Row>, categories: readonly Row[]): StoredRow => ({
+  return (name: string, editedRow: Partial<Row>, categories: readonly Row[]): StoredRow => ({
     name,
     side,
     icon: newCategoryIcon,
     order: nextOrder(categories.map((category) => ({ order: Number(category.order) }))),
+    ownerId: editedRow.ownerId,
   });
 }
 
@@ -242,17 +248,19 @@ export const schema = defineSchema({
       name: field.text(),
       parentId: field
         .ref("categories")
-        .where((category, edited) => category.side === edited.side)
+        .where(isOfferedAsParent)
         .creatable(newCategoryBesideEdited)
         .optional(),
       side: field.choice(sides),
       icon: field.icon(),
       color: field.color().optional(),
       order: field.number(),
+      ownerId: field.ref("members").optional(),
     },
     {
       labelField: "name",
       parentField: "parentId",
+      ownedBy: "ownerId",
       version: 2,
       migrate: withOrder,
     },
@@ -263,7 +271,7 @@ export const schema = defineSchema({
       examples: field.textList().optional(),
       steps: field.textList().optional(),
       tags: field.textList().optional(),
-      categoryId: field.ref("categories").where(isOnSide("earn")).creatable(newCategoryOn("earn")).optional(),
+      categoryId: field.ref("categories").where(isOfferedOnSide("earn")).creatable(newCategoryOn("earn")).optional(),
       coin: field.choice(deedCoins),
       repeat: field.choice(repeats),
       schedule: field.cron(scheduleParts).optional(),
@@ -284,7 +292,7 @@ export const schema = defineSchema({
       name: field.text(),
       examples: field.textList().optional(),
       tags: field.textList().optional(),
-      categoryId: field.ref("categories").where(isOnSide("spend")).creatable(newCategoryOn("spend")).optional(),
+      categoryId: field.ref("categories").where(isOfferedOnSide("spend")).creatable(newCategoryOn("spend")).optional(),
       cost: field.number(),
       coin: field.choice(coinKinds),
       priceCap: field.number().optional(),

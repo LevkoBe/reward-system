@@ -4,6 +4,7 @@ import type { Entries, StepDelta } from "@levkobe/c7one-dev";
 import type { TreeAmount, TreeItem, TreeLeaf, TreeNodePlace } from "@levkobe/c7one-dev/graph";
 import { useRows, type Deed, type Reward } from "../data/data";
 import {
+  canChangeCategory,
   catalogItemFilter,
   categoryIdOf,
   isManagedBy,
@@ -92,13 +93,18 @@ function useCreationEntries({ editCategory, createItemIn, side }: CatalogNodeAct
 
 function useCategoryEntries({ editCategory, deleteCategory }: CatalogNodeActions, creationEntries: CreationEntriesOf, isMentorView: boolean) {
   const { t } = useI18n();
+  const member = useCurrentMember();
+  const categories = useRows("categories");
   return (categoryId: string, authorId: string | undefined): Entries => {
-    const entries: Entries[number][] = [
-      { label: t("catalog.edit.categories"), icon: Pencil, onSelect: () => editCategory({ purpose: "edit", id: categoryId }) },
-      ...creationEntries({ categoryId, authorId }),
-    ];
-    if (isMentorView) entries.push("-", { label: t("catalog.delete"), icon: Trash2, onSelect: () => deleteCategory(categoryId) });
-    return entries;
+    const category = categories.find((row) => row.id === categoryId);
+    const canChange = member !== undefined && category !== undefined && canChangeCategory(category, member);
+    const editEntries: Entries = canChange
+      ? [{ label: t("catalog.edit.categories"), icon: Pencil, onSelect: () => editCategory({ purpose: "edit", id: categoryId }) }]
+      : [];
+    const deleteEntries: Entries = canChange && isMentorView
+      ? ["-", { label: t("catalog.delete"), icon: Trash2, onSelect: () => deleteCategory(categoryId) }]
+      : [];
+    return [...editEntries, ...creationEntries({ categoryId, authorId }), ...deleteEntries];
   };
 }
 

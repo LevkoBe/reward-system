@@ -30,6 +30,8 @@ On the Plan and in the trees, **Shift-click** a deed to select it and **Ctrl-cli
 
 **Ctrl+V** pastes such a list, or any plain lines, into the list or category under the pointer; **Paste here** in a menu does the same. Each item becomes a new deed with its nested items as steps; headings find or create the categories. Pasted deeds start as your drafts. Pasting several lines into a list's **+** box adds a deed per line. Esc clears the selection.
 
+Categories you create, from a menu, a deed form's **Category** field or a paste, are your own: while empty, only you see them, and only you can edit them. The admin's categories are shared with everyone.
+
 ### Spend
 
 | Tab | What it's for |
@@ -128,7 +130,7 @@ A 32 × 32 map that you share with the other players. Pick a free square for you
 
 - **Each hour**, every soldier that isn't standing on a target you've reached takes one step toward the nearest target you haven't reached. The soldiers nearest the front step first, so the ones behind can follow.
 - **A step onto an enemy is an attack.** The attacker wins with a chance of its value against the defender's: a gold soldier is worth 27 copper, so it beats a copper one almost every time. A winner takes the square. A loser is gone.
-- **A soldier that stands still defends at double value**, and the map draws it in a box. It stands still when it holds a reached target, when its own soldiers block every step closer, or when you **Hold**. A soldier that moved this hour has no box.
+- **A soldier that stands still defends at double value**, and the map draws its square as a crossed box, like a crate. It stands still when it holds a reached target, when its own soldiers block every step closer, or when you **Hold**. A soldier that moved this hour has no box.
 - **New soldiers** appear at dawn on the free square nearest your home, strongest first.
 - **Merging.** A soldier is a single piece and never changes on its own. Only when there's no free square left near your home for a new soldier do three of your weakest kind merge into one of the next coin, to make room: three copper become one bronze, worth the same.
 - **Coins taken back** remove a soldier: the weakest one worth at least that coin, farthest from your targets.

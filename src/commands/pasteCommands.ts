@@ -1,5 +1,5 @@
 import type { TodoItem, TodoSection } from "@levkobe/c7one-dev/todo-list";
-import type { Category, Deed } from "../data/data";
+import type { Category, Deed, NewRowIn } from "../data/data";
 import { nextOrder } from "../derived/derived";
 import { CategoryResolver } from "./CategoryResolver";
 import { newDeedRow, type NewDeedTarget } from "./planCommands";
@@ -32,7 +32,9 @@ export function pasteDeeds(
   at = now(),
   today = new Date(),
 ): Deed[] {
-  const resolver = new CategoryResolver(rows.categories, tables.categories);
+  const ownerId = "ownerId" in target.ownership ? target.ownership.ownerId : undefined;
+  const ownedCategories = { insert: (category: NewRowIn<"categories">) => tables.categories.insert({ ...category, ownerId }) };
+  const resolver = new CategoryResolver(rows.categories, ownedCategories);
   const firstOrder = nextOrder(rows.deeds);
   const pasted = sections.flatMap((section) => {
     const categoryId = resolver.idOf("earn", section.headingPath, target.categoryId);

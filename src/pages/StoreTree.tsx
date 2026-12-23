@@ -4,7 +4,7 @@ import { TreeView } from "@levkobe/c7one-dev/graph";
 import { Landmark, Plus, UserRound } from "lucide-react";
 import { useSourceDeedOf, useStoreDeeds } from "../commands/commands";
 import { useRows, type Deed } from "../data/data";
-import { bankStoreOwnership, catalogEntries, deedPriceOf, rowById, storePaymentOf, storeSectionsOf, type EmptyCategories } from "../derived/derived";
+import { bankStoreOwnership, catalogEntries, deedPriceOf, emptyCategoryFilterOf, hideEmptyCategories, rowById, storePaymentOf, storeSectionsOf, type EmptyCategories } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import { useNodeTone } from "../look/look";
 import { useIsMentorView } from "../session/session";
@@ -62,7 +62,7 @@ export function StoreTree({ memberId, view, emptyCategories, onOpen, nodeActions
       icon,
       authorId,
       deeds,
-      items: catalogEntries(categories, "earn", deeds, leafOf, t("category.uncategorized"), authorId === undefined ? emptyCategories : "hide"),
+      items: catalogEntries(categories, "earn", deeds, leafOf, t("category.uncategorized"), authorId === undefined ? emptyCategoryFilterOf(emptyCategories, memberId) : hideEmptyCategories),
     });
     const { commonDeeds, deedsByAuthorId } = storeSectionsOf(storeDeeds, new Set(nameById.keys()));
     const authorSections = [...deedsByAuthorId]
@@ -71,7 +71,7 @@ export function StoreTree({ memberId, view, emptyCategories, onOpen, nodeActions
     const commonSection = sectionOf(t("store.common"), Landmark, commonDeeds);
     const commonSections = commonSection.items.length > 0 ? [commonSection] : [];
     return [...commonSections, ...authorSections];
-  }, [categories, storeDeeds, nameById, locale, t, emptyCategories, isMentorView, sourceDeedOf]);
+  }, [categories, storeDeeds, nameById, locale, t, emptyCategories, memberId, isMentorView, sourceDeedOf]);
 
   const isShown = useCatalogLeafFilter(deedById, view, "earn");
   const nodeTone = useNodeTone(deedById, view.colorBy);

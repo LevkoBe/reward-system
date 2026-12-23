@@ -25,6 +25,13 @@ describe("pasteDeeds", () => {
     expect(pasted[0].categoryId).toBe(kitchen.id);
   });
 
+  it("creates a player's missing categories as the player's own, and the bank's as shared", () => {
+    const { categories: playerCategories } = pasteInto("# Garden\n- Dig\n");
+    const { categories: bankCategories } = pasteInto("# Garden\n- Dig\n", { ownership: bankStoreOwnership });
+    expect(playerCategories.find((category) => category.name === "Garden")).toMatchObject({ ownerId: "ann" });
+    expect(bankCategories.find((category) => category.name === "Garden")?.ownerId).toBeUndefined();
+  });
+
   it("places headings under the target category", () => {
     const { pasted, categories } = pasteInto("# Kitchen\n- Dishes\n", { categoryId: "chores" });
     expect(categories.find((category) => category.id === pasted[0].categoryId)).toMatchObject({ name: "Kitchen", parentId: "chores" });

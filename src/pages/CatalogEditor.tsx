@@ -13,6 +13,7 @@ import { NewRecordForm, useRows, type Deed, type Reward } from "../data/data";
 import {
   catalogEntries,
   deedPriceOf,
+  emptyCategoryFilterOf,
   isPublic,
   nextOrder,
   bankStoreOwnership,
@@ -24,6 +25,7 @@ import {
   type CatalogNode,
 } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
+import { useCurrentMember } from "../session/session";
 import { copperValueOfPrice, newDeedDefaults, type Side } from "../rules/rules";
 import {
   itemTableBySide,
@@ -103,6 +105,7 @@ const draggableRows = { row: DraggableCatalogRow, amount: TreeCoinAmount };
 
 export function CatalogEditor({ side }: { side: Side }) {
   const { t } = useI18n();
+  const viewerId = useCurrentMember()?.id ?? "";
   const categories = useRows("categories");
   const { rows, amountById } = useSideRows(side);
   const [selectedRow, setSelectedRow] = useState<SelectedRow>();
@@ -119,14 +122,14 @@ export function CatalogEditor({ side }: { side: Side }) {
   const items = useMemo(() => {
     const active = rows.filter((row) => !row.archived);
     const archived = rows.filter((row) => row.archived);
-    const branches = catalogEntries(categories, side, active, leafOf, t("category.uncategorized"), "show");
+    const branches = catalogEntries(categories, side, active, leafOf, t("category.uncategorized"), emptyCategoryFilterOf("show", viewerId));
     const archivedBranch = {
       label: t("catalog.archived"),
       icon: Archive,
       items: archived.map(leafOf),
     };
     return archived.length > 0 ? [...branches, archivedBranch] : branches;
-  }, [categories, rows, side, t]);
+  }, [categories, rows, side, t, viewerId]);
 
   const openNodeEditor = (item: TreeItem<CatalogLeaf>) => {
     const categoryId = categoryIdOf(item);
