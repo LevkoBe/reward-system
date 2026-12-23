@@ -1,12 +1,11 @@
 # Plans
 
-- [x] admin issues
-  - [x] admin deeds edits
-  - [x] not all published actions of other players visible
-  - [x] when admin adds a category, it immediately appears for everyone instead of common only (copy-pasting from where would remain convenient)
-- [x] coin colors might change when changing theme. Not particularly pleasant. Also, kingdom colors are unsettable. Add at least one control. Also, maybe add a theme reset button or a preset associated with the app
-- [x] allow different characters per coin-warrior type, add different defaults too. If the same characters, default to present differentiation.
-- [x] when no categories present, the "Category" or "Parent" select fields show empty line below, meaning I have to choose from nothing. That's bad. It should at least block the field and show "Root"/"No" category dimmed message or smth. Or better it should allow to create new category in the field. Maybe it's like replacing select with freesolo autocomplete or smth
+- [ ] Kingdom
+  - [ ] Ensure warriors that are standing still are in a "defense" mode
+    - [ ] lower chance of death
+    - [ ] shown on UI. Either a rectangle, a bg, a pattern, or else. Something resembling a box or a structure
+  - [ ] explain warrior strategy (how it moves). Maybe in the help reference
+  - [ ] what does "Three soldiers of one coin fuse into one of the next coin." sentence mean? Do warriors fuse? I thought they're discrete and unchangeable
 
 # Ideation
 

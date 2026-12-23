@@ -129,7 +129,7 @@ A 32 × 32 map that you share with the other players. Pick a free square for you
 ### Profile
 
 - **Avatar:** draw one on the pad, or upload a picture.
-- **Display name, warriors and kingdom color.** Each coin's warrior gets its own symbol on the map; empty ones are chess pieces (♟ ♞ ♝ ♜ ♛). If all five are the same, the map tells the coins apart by case, bold and underline.
+- **Display name, warriors and kingdom color.** Each coin's warrior gets its own symbol on the map; empty ones are shapes that gain corners with the coin (● ▲ ■ ◆ ★). If all five are the same, the map tells the coins apart by case, bold and underline.
 - **Your numbers:** balance, lifetime earned, best streak, and how many achievements you've reached.
 - **Jar of completion:** every deed you get paid for drops a coin in it. Bonuses don't, so your balance can be more than the jar.
 - **Achievements:** every badge with its level and the progress to the next one. Click a badge to see what it counts, your count now, every level with its target and bonus, and the coins it has paid you.

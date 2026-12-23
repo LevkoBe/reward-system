@@ -12,11 +12,11 @@ export const mapRows = 32;
 export const tickMs = 3_600_000;
 export const dayMs = 86_400_000;
 export const defaultWarriorSymbolByCoin: Record<CoinKind, string> = {
-  copper: "♟",
-  bronze: "♞",
-  silver: "♝",
-  gold: "♜",
-  unique: "♛",
+  copper: "●",
+  bronze: "▲",
+  silver: "■",
+  gold: "◆",
+  unique: "★",
 };
 
 export function warriorSymbolFieldOf<Coin extends CoinKind>(coin: Coin): `${Coin}Symbol` {
