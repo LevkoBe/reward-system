@@ -74,6 +74,8 @@ export {
   storePaymentOf,
   hasAgreedTermsChanged,
   storeSectionsOf,
+  isStoreCopy,
+  storeCopiesByOwnerId,
   storeContentOf,
 } from "./deedOwnership";
 export { dueOnFor, isDueOn, isOverdue } from "./duePeriods";

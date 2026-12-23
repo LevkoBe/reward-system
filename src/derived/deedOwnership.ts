@@ -61,6 +61,14 @@ function authorIdOf(storeDeed: Pick<Deed, "ownerId" | "stage" | "authorId">): st
   return isPublic(storeDeed) ? storeDeed.authorId : storeDeed.ownerId;
 }
 
+export function isStoreCopy(deed: Pick<Deed, "origin">): boolean {
+  return deed.origin === "store";
+}
+
+export function storeCopiesByOwnerId(deeds: readonly Deed[]): Map<string, Deed[]> {
+  return groupedBy(deeds.filter((deed) => isStoreCopy(deed) && !deed.archived), (deed) => deed.ownerId);
+}
+
 interface StoreSections {
   commonDeeds: Deed[];
   deedsByAuthorId: Map<string, Deed[]>;

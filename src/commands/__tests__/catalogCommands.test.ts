@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Category, Member, Publication, Reward } from "../../data/data";
+import type { Category, Member, Reward } from "../../data/data";
 import { categoryTreeContent, inboxOf, Publications } from "../../derived/derived";
 import { addFromStore, addToCart, placeOrder, removeCategoryTree, removeReward } from "../commands";
 import { deedRow, memoryGroup, memoryTable, nextTime, rewardRow, storeDeedRow } from "./memoryGroup";
@@ -55,7 +55,7 @@ describe("removing a store deed", () => {
     const storeDeed = storeDeedRow({ name: "Read" });
     const deeds = [storeDeed];
     const table = memoryTable(deeds);
-    addFromStore({ deeds: table, publications: memoryTable<Publication>([]) }, ann, storeDeed, 1, nextTime());
+    addFromStore(table, ann, storeDeed, 1, nextTime());
 
     table.remove(storeDeed.id);
 
