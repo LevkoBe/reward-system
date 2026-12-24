@@ -34,6 +34,7 @@ export type {
   Acceptance,
   Publication,
   ItemEdit,
+  Campaign,
   KingdomGame,
   KingdomOrder,
   KingdomCheckpoint,

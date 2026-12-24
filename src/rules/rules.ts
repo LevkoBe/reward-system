@@ -20,7 +20,8 @@ export {
   structureStrength,
   soldiersPerFusion,
   winningTerritoryShare,
-  boardSideFor,
+  kingdomBoardSide,
+  campaignKinds,
   roadSpeedOf,
   seasonAfter,
 } from "./kingdom";
@@ -28,6 +29,7 @@ export type {
   TerrainKind,
   Season,
   KingdomOrderKind,
+  CampaignKind,
   BuildingKind,
   GoalKind,
   ContactKind,

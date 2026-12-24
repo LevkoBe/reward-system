@@ -1,23 +1,19 @@
 import { describe, expect, it } from "vitest";
-import type { Member } from "../../data/data";
+import type { Campaign } from "../../data/data";
 import { currentGameOf, playKingdom, startOfDayMs, trophyOwnerIdAt } from "../../derived/derived";
-import { scenarioBoard, checkpointsOf, mapWith, marchScenarioHours } from "../../derived/kingdom/__tests__/kingdomFixtures";
+import { kingdomBoard, checkpointsOf, mapWith, marchScenarioHours } from "../../derived/kingdom/__tests__/kingdomFixtures";
 import { dayMs, defaultStrategy } from "../../rules/rules";
 import { build, hold, keepKingdom, march, settleHome } from "../commands";
 import { memoryGroup, nextTime } from "./memoryGroup";
 
 const ann = "ann";
 const someSquare = 40;
-const members = [
-  { id: ann, name: "Ann", role: "player" },
-  { id: "mentor", name: "Mentor", role: "admin" },
-] as Member[];
 
 type Group = ReturnType<typeof memoryGroup>;
 
-function upkeepRowsOf(group: Group) {
+function upkeepRowsOf(group: Group, campaigns: readonly Campaign[] = []) {
   const { kingdomGames: games, kingdomCheckpoints: checkpoints, kingdomOrders: orders, ledger, trophies } = group;
-  return { games, checkpoints, orders, ledger, trophies, members };
+  return { games, checkpoints, orders, ledger, trophies, campaigns };
 }
 
 function startedGroup(): Group {
@@ -93,9 +89,30 @@ describe("kingdom commands", () => {
 });
 
 describe("kingdom upkeep", () => {
-  it("start the first game at once, sized for the players", () => {
+  it("start the first game at once on an empty map when there was no earlier kingdom", () => {
     const group = startedGroup();
-    expect(group.kingdomGames).toEqual([expect.objectContaining({ game: 1, season: "spring", side: 16 })]);
+    expect(group.kingdomGames).toEqual([expect.objectContaining({ game: 1, season: "spring" })]);
+    expect(group.kingdomCheckpoints).toEqual([]);
+  });
+
+  it("start the first game from the earlier kingdom's homes, soldiers and marks as of the last dawn", () => {
+    const dawnMs = Date.parse("2026-12-02T00:00:00Z");
+    const hoursBeforeDawn = (hours: number) => new Date(dawnMs - hours * 3_600_000).toISOString();
+    const home = kingdomBoard.squareAt({ x: 5, y: 5 });
+    const mark = kingdomBoard.squareAt({ x: 5, y: 9 });
+    const campaigns = [
+      { id: "c1", memberId: ann, kind: "settle", squares: [home], at: hoursBeforeDawn(5) },
+      { id: "c2", memberId: ann, kind: "plan", squares: [mark], at: hoursBeforeDawn(3) },
+    ] as Campaign[];
+    const group = memoryGroup();
+    group.tables.ledger.insert({ memberId: ann, type: "earn", coin: "silver", amount: 1, at: hoursBeforeDawn(4) });
+    keepKingdom(group.tables, upkeepRowsOf(group, campaigns), new Date(dawnMs + 1_800_000));
+    expect(group.kingdomGames).toEqual([expect.objectContaining({ game: 1, startsAt: new Date(dawnMs).toISOString() })]);
+    const map = mapOf(group, new Date(dawnMs + 1_800_000).toISOString());
+    expect(map.homeOf(ann)).toBe(home);
+    expect(map.soldierCoinsOf(ann)).toEqual(["silver"]);
+    expect(map.squaresOf(ann)).toEqual([kingdomBoard.squareAt({ x: 5, y: 6 })]);
+    expect(map.targetsOf(ann)).toEqual([mark]);
   });
 
   it("write one checkpoint per dawn, and delete the orders it holds", () => {
@@ -111,8 +128,8 @@ describe("kingdom upkeep", () => {
 
   it("crown a winner with a trophy of the final board and start the next season's game at the next dawn", () => {
     const group = startedGroup();
-    const checkerboard = scenarioBoard.squares.filter((square) => (scenarioBoard.pointOf(square).x + scenarioBoard.pointOf(square).y) % 2 === 0);
-    const winningMap = mapWith([{ memberId: ann, home: { x: 0, y: 0 }, soldiers: checkerboard.map((square) => ({ at: scenarioBoard.pointOf(square) })) }]);
+    const checkerboard = kingdomBoard.squares.filter((square) => (kingdomBoard.pointOf(square).x + kingdomBoard.pointOf(square).y) % 2 === 0);
+    const winningMap = mapWith([{ memberId: ann, home: { x: 0, y: 0 }, soldiers: checkerboard.map((square) => ({ at: kingdomBoard.pointOf(square) })) }]);
     marchScenarioHours(winningMap, 1);
     group.kingdomCheckpoints.push(...checkpointsOf(winningMap, 0));
     const now = new Date(nextTime());

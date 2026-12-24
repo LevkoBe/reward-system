@@ -1,14 +1,16 @@
-import type { KingdomCheckpoint, KingdomGame, KingdomOrder, LedgerEntry, Member, Trophy } from "../data/data";
+import type { Campaign, KingdomCheckpoint, KingdomGame, KingdomOrder, LedgerEntry, Trophy } from "../data/data";
 import {
   checkpointRowsOf,
   currentGameOf,
+  kingdomBoard,
   latestCheckpointDawnMs,
+  migratedKingdomMap,
   playKingdom,
   startOfDayMs,
   trophyBoardOf,
   type KingdomInputs,
 } from "../derived/derived";
-import { boardSideFor, dayMs, seasonAfter, seasons } from "../rules/rules";
+import { dayMs, seasonAfter, seasons } from "../rules/rules";
 import type { WriterOf } from "./writers";
 
 export interface KingdomUpkeepTables {
@@ -24,15 +26,20 @@ export interface KingdomUpkeepRows {
   orders: readonly KingdomOrder[];
   ledger: readonly LedgerEntry[];
   trophies: readonly Trophy[];
-  members: readonly Member[];
+  campaigns: readonly Campaign[];
 }
 
-function playerCountOf(members: readonly Member[]): number {
-  return members.filter((member) => member.role === "player").length;
+function startFirstGame(tables: KingdomUpkeepTables, now: Date): void {
+  tables.kingdomGames.insert({ game: 1, season: seasons[0], startsAt: now.toISOString() });
 }
 
-function startFirstGame(tables: KingdomUpkeepTables, members: readonly Member[], now: Date): void {
-  tables.kingdomGames.insert({ game: 1, season: seasons[0], side: boardSideFor(playerCountOf(members)), startsAt: now.toISOString() });
+function startFirstGameFromCampaigns(tables: KingdomUpkeepTables, rows: KingdomUpkeepRows, now: Date): void {
+  const dawnMs = startOfDayMs(now.getTime());
+  const dawn = new Date(dawnMs).toISOString();
+  const gameInfo = { game: 1, season: seasons[0], startsAtMs: dawnMs };
+  const map = migratedKingdomMap(kingdomBoard, gameInfo, rows.campaigns, rows.ledger, dawnMs);
+  tables.kingdomGames.insert({ game: 1, season: seasons[0], startsAt: dawn });
+  for (const row of checkpointRowsOf(map)) tables.kingdomCheckpoints.insert({ game: 1, dawn, ...row });
 }
 
 function inputsOf(game: KingdomGame, rows: KingdomUpkeepRows): KingdomInputs {
@@ -56,15 +63,15 @@ function crownWinnerIfAny(tables: KingdomUpkeepTables, game: KingdomGame, rows: 
   if (rows.trophies.some((trophy) => trophy.game === game.game)) return;
   const map = playKingdom(inputsOf(game, rows), now);
   if (!map.winner) return;
-  const { game: number, season, side } = game;
-  tables.trophies.insert({ game: number, season, side, winnerId: map.winner.memberId, ...trophyBoardOf(map), at: new Date(map.winner.atMs).toISOString() });
+  const { game: number, season } = game;
+  tables.trophies.insert({ game: number, season, winnerId: map.winner.memberId, ...trophyBoardOf(map), at: new Date(map.winner.atMs).toISOString() });
   const nextDawn = new Date(startOfDayMs(now.getTime()) + dayMs).toISOString();
-  tables.kingdomGames.insert({ game: number + 1, season: seasonAfter(season), side: boardSideFor(playerCountOf(rows.members)), startsAt: nextDawn });
+  tables.kingdomGames.insert({ game: number + 1, season: seasonAfter(season), startsAt: nextDawn });
 }
 
 export function keepKingdom(tables: KingdomUpkeepTables, rows: KingdomUpkeepRows, now = new Date()): void {
   const game = currentGameOf(rows.games);
-  if (!game) return startFirstGame(tables, rows.members, now);
+  if (!game) return rows.campaigns.length > 0 ? startFirstGameFromCampaigns(tables, rows, now) : startFirstGame(tables, now);
   if (now.getTime() < Date.parse(game.startsAt)) return;
   writeCheckpointIfDawnPassed(tables, game, rows, now);
   crownWinnerIfAny(tables, game, rows, now);

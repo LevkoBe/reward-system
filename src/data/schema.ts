@@ -7,6 +7,7 @@ import {
   claimCauses,
   buildingKinds,
   kingdomOrderKinds,
+  campaignKinds,
   seasons,
   coinKinds,
   copperValueOf,
@@ -445,10 +446,18 @@ export const schema = defineSchema({
     },
     { ownedBy: "memberId", version: 2, migrate: withFeeOfOneReceivedCoin },
   ),
+  campaigns: table(
+    {
+      memberId: field.ref("members"),
+      kind: field.choice(campaignKinds),
+      squares: field.json<number[]>(),
+      at: field.datetime(),
+    },
+    { ownedBy: "memberId" },
+  ),
   kingdomGames: table({
     game: field.number(),
     season: field.choice(seasons),
-    side: field.number(),
     startsAt: field.datetime(),
   }),
   kingdomOrders: table(
@@ -473,7 +482,6 @@ export const schema = defineSchema({
   trophies: table({
     game: field.number(),
     season: field.choice(seasons),
-    side: field.number(),
     winnerId: field.ref("members"),
     ownerIds: field.json<string[]>(),
     ownerBySquare: field.text(),

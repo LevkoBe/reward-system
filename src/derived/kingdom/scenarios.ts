@@ -1,5 +1,5 @@
 import { defaultStrategy, tickMs, type CoinKind, type Strategy } from "../../rules/rules";
-import { boardOf, type BoardPoint } from "./Board";
+import { kingdomBoard, type BoardPoint } from "./Board";
 import { HourMarch } from "./HourMarch";
 import { KingdomMap, type KingdomGameInfo, type KingdomSnapshot, type Plan, type PlanAudience } from "./KingdomMap";
 
@@ -29,13 +29,11 @@ export interface KingdomScenario {
   world?: WorldSetup;
 }
 
-export const scenarioBoardSide = 16;
 export const scenarioStartMs = Date.parse("2026-01-01T00:00:00Z");
 const scenarioGameInfo: KingdomGameInfo = { game: 1, season: "spring", startsAtMs: scenarioStartMs };
-export const scenarioBoard = boardOf(scenarioBoardSide, scenarioGameInfo.game);
 
 function squareOf(point: BoardPoint): number {
-  return scenarioBoard.squareAt(point);
+  return kingdomBoard.squareAt(point);
 }
 
 function planOf(targets: readonly BoardPoint[], strategy: Partial<Strategy> = {}): Plan {
@@ -59,7 +57,7 @@ function realmSnapshotOf(army: ArmySetup): KingdomSnapshot["realms"][number] {
 }
 
 export function scenarioMapOf({ armies, world = {} }: Pick<KingdomScenario, "armies" | "world">): KingdomMap {
-  return KingdomMap.fromSnapshot(scenarioBoard, scenarioGameInfo, {
+  return KingdomMap.fromSnapshot(kingdomBoard, scenarioGameInfo, {
     realms: armies.map(realmSnapshotOf),
     roads: (world.roads ?? []).map((road) => ({ square: squareOf(road.at), coin: road.coin })),
     structures: (world.structures ?? []).map((structure) => ({ square: squareOf(structure.at), memberId: structure.memberId, coin: structure.coin })),

@@ -12,7 +12,7 @@ export function useKingdomUpkeep(isKeeping: boolean): void {
   const orders = useRows("kingdomOrders");
   const ledger = useRows("ledger");
   const trophies = useRows("trophies");
-  const members = useRows("members");
+  const campaigns = useRows("campaigns");
   const tables: KingdomUpkeepTables = {
     kingdomGames: useTable("kingdomGames"),
     kingdomCheckpoints: useTable("kingdomCheckpoints"),
@@ -22,6 +22,6 @@ export function useKingdomUpkeep(isKeeping: boolean): void {
 
   useEffect(() => {
     if (!isKeeping || status !== "ready") return;
-    keepKingdom(tables, { games, checkpoints, orders, ledger, trophies, members }, now);
-  }, [isKeeping, status, now, games, checkpoints, orders, ledger, trophies, members]);
+    keepKingdom(tables, { games, checkpoints, orders, ledger, trophies, campaigns }, now);
+  }, [isKeeping, status, now, games, checkpoints, orders, ledger, trophies, campaigns]);
 }

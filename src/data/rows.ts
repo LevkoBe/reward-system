@@ -25,6 +25,7 @@ export type Offer = RowIn<"offers">;
 export type Acceptance = RowIn<"acceptances">;
 export type Publication = RowIn<"publications">;
 export type ItemEdit = RowIn<"itemEdits">;
+export type Campaign = RowIn<"campaigns">;
 export type KingdomGame = RowIn<"kingdomGames">;
 export type KingdomOrder = RowIn<"kingdomOrders">;
 export type KingdomCheckpoint = RowIn<"kingdomCheckpoints">;

@@ -4,7 +4,7 @@ import { playKingdom, playKingdomAsOf, type KingdomInputs } from "../playKingdom
 import {
   at,
   atHour,
-  scenarioBoard,
+  kingdomBoard,
   buildOrder,
   checkpointsOf,
   earned,
@@ -63,7 +63,7 @@ describe("kingdom orders", () => {
         settleOrder(ann, annHome),
         settleOrder(bob, bobHome),
         planOrder(ann, [{ x: 3, y: 10 }], 25, { game: 2 }),
-        planOrder(ann, [], 25.5, { squares: [-1, scenarioBoard.squareCount + 5] }),
+        planOrder(ann, [], 25.5, { squares: [-1, kingdomBoard.squareCount + 5] }),
         buildOrder(ann, [bobHome], "road", 26),
       ],
       ledger: [earned(ann, "copper", 1, 1), earned(bob, "copper", 1, 1)],
@@ -130,14 +130,14 @@ describe("kingdom checkpoints", () => {
 });
 
 describe("kingdom winner", () => {
-  const checkerboard = scenarioBoard.squares.filter((square) => {
-    const { x, y } = scenarioBoard.pointOf(square);
+  const checkerboard = kingdomBoard.squares.filter((square) => {
+    const { x, y } = kingdomBoard.pointOf(square);
     return (x + y) % 2 === 0;
   });
 
   it("is declared once a member holds 75% of the board, and the game freezes", () => {
     const map = mapWith([
-      { memberId: ann, home: { x: 0, y: 0 }, soldiers: checkerboard.map((square) => ({ at: scenarioBoard.pointOf(square) })) },
+      { memberId: ann, home: { x: 0, y: 0 }, soldiers: checkerboard.map((square) => ({ at: kingdomBoard.pointOf(square) })) },
       { memberId: bob, home: { x: 15, y: 0 } },
     ]);
     marchScenarioHours(map, 1);

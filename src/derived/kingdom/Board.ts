@@ -1,4 +1,4 @@
-import type { TerrainKind } from "../../rules/rules";
+import { kingdomBoardSide, type TerrainKind } from "../../rules/rules";
 import { hashedUnit } from "./hashedUnit";
 import { valueOrInserted } from "./valueOrInserted";
 
@@ -30,18 +30,18 @@ function mix(from: number, to: number, fraction: number): number {
   return from + (to - from) * fraction;
 }
 
-function valueNoise(x: number, y: number, seed: number): number {
+function valueNoise(x: number, y: number): number {
   const cellX = Math.floor(x / terrainLatticeStep);
   const cellY = Math.floor(y / terrainLatticeStep);
   const fractionX = smoothstep((x % terrainLatticeStep) / terrainLatticeStep);
   const fractionY = smoothstep((y % terrainLatticeStep) / terrainLatticeStep);
-  const top = mix(hashedUnit([cellX, cellY, seed]), hashedUnit([cellX + 1, cellY, seed]), fractionX);
-  const bottom = mix(hashedUnit([cellX, cellY + 1, seed]), hashedUnit([cellX + 1, cellY + 1, seed]), fractionX);
+  const top = mix(hashedUnit([cellX, cellY]), hashedUnit([cellX + 1, cellY]), fractionX);
+  const bottom = mix(hashedUnit([cellX, cellY + 1]), hashedUnit([cellX + 1, cellY + 1]), fractionX);
   return mix(top, bottom, fractionY);
 }
 
-function generatedTerrainAt({ x, y }: BoardPoint, seed: number): TerrainKind {
-  const height = 0.8 * valueNoise(x, y, seed) + 0.2 * hashedUnit([x + 1000, y + 1000, seed]);
+function generatedTerrainAt({ x, y }: BoardPoint): TerrainKind {
+  const height = 0.8 * valueNoise(x, y) + 0.2 * hashedUnit([x + 1000, y + 1000]);
   return terrainBands.find((band) => height < band.below)!.terrain;
 }
 
@@ -52,14 +52,11 @@ export class Board {
   private readonly terrainBySquare: readonly TerrainKind[];
   private readonly spiralOrderByOrigin = new Map<number, readonly number[]>();
 
-  constructor(
-    readonly side: number,
-    terrainSeed: number,
-  ) {
+  constructor(readonly side: number) {
     this.squareCount = side * side;
     this.squares = Array.from({ length: this.squareCount }, (_, square) => square);
     this.neighboursBySquare = this.squares.map((square) => this.neighboursOnBoardOf(square));
-    this.terrainBySquare = this.squares.map((square) => generatedTerrainAt(this.pointOf(square), terrainSeed));
+    this.terrainBySquare = this.squares.map((square) => generatedTerrainAt(this.pointOf(square)));
   }
 
   squareAt({ x, y }: BoardPoint): number {
@@ -118,8 +115,4 @@ export class Board {
   }
 }
 
-const boardBySideAndSeed = new Map<string, Board>();
-
-export function boardOf(side: number, terrainSeed: number): Board {
-  return valueOrInserted(boardBySideAndSeed, `${side}:${terrainSeed}`, () => new Board(side, terrainSeed));
-}
+export const kingdomBoard = new Board(kingdomBoardSide);

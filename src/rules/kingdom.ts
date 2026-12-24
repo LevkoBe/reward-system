@@ -9,6 +9,9 @@ export type Season = (typeof seasons)[number];
 export const kingdomOrderKinds = ["settle", "plan", "build"] as const;
 export type KingdomOrderKind = (typeof kingdomOrderKinds)[number];
 
+export const campaignKinds = ["settle", "plan", "move", "dawn"] as const;
+export type CampaignKind = (typeof campaignKinds)[number];
+
 export const buildingKinds = ["road", "structure"] as const;
 export type BuildingKind = (typeof buildingKinds)[number];
 
@@ -49,14 +52,7 @@ export const structureStrength = 4;
 export const soldiersPerFusion = 3;
 export const winningTerritoryShare = 0.75;
 
-const smallestBoardSide = 16;
-const largestBoardSide = 32;
-const boardSidePerRootPlayer = 8;
-
-export function boardSideFor(playerCount: number): number {
-  const side = Math.round(boardSidePerRootPlayer * Math.sqrt(playerCount));
-  return Math.min(largestBoardSide, Math.max(smallestBoardSide, side));
-}
+export const kingdomBoardSide = 32;
 
 export function roadSpeedOf(coin: CoinKind): number {
   return 2 ** (coinRankOf(coin) + 1);

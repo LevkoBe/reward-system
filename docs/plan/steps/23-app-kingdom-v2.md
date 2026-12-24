@@ -38,7 +38,8 @@ Make the Kingdom cheap to replay, fair, and hard to corrupt, and add strategies,
   - **On contact:** attack / hold the line / go around.
   - **Garrison:** 0 / 1 / 3.
 - **Games:**
-  - `side = clamp(round(8 × √players), 16, 32)`, and terrain is seeded by the game number.
+  - The board is always 32 × 32 (`kingdomBoardSide`) with the same landscape as the first Kingdom.
+  - **Migration:** when the admin's app starts game 1 and old `campaigns` rows exist, it replays them with the old rules (`LegacyKingdomMap`, `legacyMigration.ts`) to the last dawn and writes that as game 1's first checkpoint. Homes, soldiers, standing-still boxes and marks carry over; marks become a plan for all soldiers with the default strategy. Once game 1 exists, `campaigns` is never read again, so the migration files and the `campaigns` table can be deleted.
   - Seasons cycle spring → summer → autumn → winter, each with its own terrain tokens.
   - 75% territory wins: the game freezes, and the admin's app writes a trophy (final owners) and the next game, which starts at the next dawn.
 - **The dev-only scenario stepper** on the Kingdom page replaces the Move / Dawn buttons. Its scenarios are the same list the tests use (`derived/kingdom/scenarios.ts`).
@@ -46,4 +47,4 @@ Make the Kingdom cheap to replay, fair, and hard to corrupt, and add strategies,
 ## Tests
 
 - The owner's scenario list ends with as many marks held as there are soldiers.
-- Strategies, roads, forts, two-sided fights and swaps, a checkpoint round trip equal to a full replay, late orders, order validation, the winner freeze, upkeep (first game, one checkpoint per dawn, trophy + next season).
+- Strategies, roads, forts, two-sided fights and swaps, a checkpoint round trip equal to a full replay, late orders, order validation, the winner freeze, upkeep (first game, first game from old campaigns, one checkpoint per dawn, trophy + next season).

@@ -10,7 +10,7 @@ import {
   type KingdomOrderKind,
   type Strategy,
 } from "../../rules/rules";
-import { boardOf } from "./Board";
+import { kingdomBoard } from "./Board";
 import { mapFromCheckpointRows } from "./checkpointCodec";
 import { HourMarch } from "./HourMarch";
 import { KingdomMap, type KingdomGameInfo } from "./KingdomMap";
@@ -111,11 +111,10 @@ export function latestCheckpointDawnMs(game: KingdomGame, checkpoints: readonly 
 }
 
 function startingMapOf({ game, checkpoints }: KingdomInputs, checkpointDawnMs: number | undefined): KingdomMap {
-  const board = boardOf(game.side, game.game);
   const gameInfo = gameInfoOf(game);
-  if (checkpointDawnMs === undefined) return new KingdomMap(board, gameInfo);
+  if (checkpointDawnMs === undefined) return new KingdomMap(kingdomBoard, gameInfo);
   const rows = checkpoints.filter((checkpoint) => checkpoint.game === game.game && Date.parse(checkpoint.dawn) === checkpointDawnMs);
-  return mapFromCheckpointRows(board, gameInfo, rows);
+  return mapFromCheckpointRows(kingdomBoard, gameInfo, rows);
 }
 
 function ordersToPlay(orders: readonly KingdomOrder[], map: KingdomMap, clockMs: number, nowMs: number) {

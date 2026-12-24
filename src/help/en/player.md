@@ -119,7 +119,7 @@ The coins move once the admin's app settles the payment, usually within seconds 
 
 ### Kingdom
 
-A square map that you share with the other players. Each game's map is new, sized for the number of players (16 × 16 up to 32 × 32), and drawn in the colors of its season: spring, summer, autumn or winter. Pick a free square for your **home**, or let chance decide.
+A square map that you share with the other players. It is always 32 × 32 with the same landscape, and each game draws it in the colors of its season: spring, summer, autumn or winter. Pick a free square for your **home**, or let chance decide.
 
 - At each **dawn**, every coin you earned the day before becomes a **soldier** of that coin, and every coin taken back is lost.
 - **Targets:** mark squares on the map and press **March**, or **Hold** to keep your soldiers in place. Armies move once an hour.

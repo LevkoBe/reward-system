@@ -4,14 +4,17 @@ import type { BoardPoint } from "../Board";
 import { checkpointRowsOf } from "../checkpointCodec";
 import type { KingdomMap } from "../KingdomMap";
 import type { KingdomInputs } from "../playKingdom";
-import { scenarioBoard, scenarioBoardSide, scenarioMapOf, scenarioStartMs, type ArmySetup, type WorldSetup } from "../scenarios";
+import { scenarioMapOf, scenarioStartMs, type ArmySetup, type WorldSetup } from "../scenarios";
 
-export { marchScenarioHours, scenarioBoard } from "../scenarios";
+export { marchScenarioHours } from "../scenarios";
+import { kingdomBoard } from "../Board";
 
-export const game: KingdomGame = { id: "game-1", game: 1, season: "spring", side: scenarioBoardSide, startsAt: new Date(scenarioStartMs).toISOString() };
+export { kingdomBoard };
+
+export const game: KingdomGame = { id: "game-1", game: 1, season: "spring", startsAt: new Date(scenarioStartMs).toISOString() };
 
 export function at(point: BoardPoint): number {
-  return scenarioBoard.squareAt(point);
+  return kingdomBoard.squareAt(point);
 }
 
 export function mapWith(armies: readonly ArmySetup[], world: WorldSetup = {}): KingdomMap {
@@ -19,7 +22,7 @@ export function mapWith(armies: readonly ArmySetup[], world: WorldSetup = {}): K
 }
 
 export function pointsOf(map: KingdomMap, memberId: string): BoardPoint[] {
-  return map.squaresOf(memberId).map((square) => scenarioBoard.pointOf(square));
+  return map.squaresOf(memberId).map((square) => kingdomBoard.pointOf(square));
 }
 
 let nextId = 0;
