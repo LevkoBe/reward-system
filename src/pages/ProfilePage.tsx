@@ -10,7 +10,6 @@ import { AchievementShowcase } from "./AchievementShowcase";
 import { CompletionJar } from "./CompletionJar";
 import { OverdueLoans } from "./OverdueLoans";
 import { ProfileStatsStrip } from "./ProfileStatsStrip";
-import { TrophyShelf, useTrophiesOf } from "./TrophyShelf";
 
 const profileFields = ["displayName", "avatar", warriorSymbolFields, "color"] as const;
 
@@ -41,7 +40,6 @@ export function ProfilePage() {
   const { t } = useI18n();
   const member = useCurrentMember();
   const profiles = useRows("profiles");
-  const trophies = useTrophiesOf(member?.id ?? "");
   if (!member) return null;
   const profile = profileOf(member.id, profiles);
   return (
@@ -54,11 +52,6 @@ export function ProfilePage() {
         </Box>
         {profile && <AvatarEditor profile={profile} />}
       </Surface>
-      {trophies.length > 0 && (
-        <Surface elevated width="fill<40rem" title={t("profile.trophies")}>
-          <TrophyShelf trophies={trophies} />
-        </Surface>
-      )}
       <Surface elevated width="fill<40rem" title={t("profile.jar")}>
         <CompletionJar memberId={member.id} />
       </Surface>

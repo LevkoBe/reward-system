@@ -113,4 +113,3 @@ The admin's app writes these by itself, so open the app now and then in a shared
 - **Transfers:** accepted gifts, trades, loans, repayments and judged bets.
 - **Player payments:** what players pay for their own deeds and get for their own rewards.
 - **Exchanges:** coins players swap in their wallets.
-- **Kingdom:** starts the first game, saves the map once a day at dawn so every app replays only one day, awards the trophy when someone wins, and starts the next game.

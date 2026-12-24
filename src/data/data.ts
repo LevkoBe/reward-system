@@ -34,10 +34,7 @@ export type {
   Acceptance,
   Publication,
   ItemEdit,
-  KingdomGame,
-  KingdomOrder,
-  KingdomCheckpoint,
-  Trophy,
+  Campaign,
   SponsorReview,
   Exchange,
 } from "./rows";

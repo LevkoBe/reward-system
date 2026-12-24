@@ -3,37 +3,19 @@ import type { PeriodOptions } from "@levkobe/c7one-dev/progression";
 export { coinKinds, coinRankOf, deedCoins, multipliedPrice, noCoins, copperValueOf, copperValueOfPrice, defaultExchangeFee, exchangeYield, highestCoinFirst, nearestCoinOf, priceOfCopper, priceOfShare } from "./coins";
 export type { CoinKind, DeedCoin, Price } from "./coins";
 export {
-  terrainKinds,
-  seasons,
-  kingdomOrderKinds,
-  buildingKinds,
-  goalKinds,
-  contactKinds,
-  garrisonSizes,
-  defaultStrategy,
+  campaignKinds,
+  forcedEventKinds,
+  mapColumns,
+  mapRows,
   tickMs,
   dayMs,
   defaultWarriorSymbolByCoin,
   warriorSymbolFieldOf,
   warriorSymbolFields,
   defendingMultiplier,
-  structureStrength,
   soldiersPerFusion,
-  winningTerritoryShare,
-  boardSideFor,
-  roadSpeedOf,
-  seasonAfter,
 } from "./kingdom";
-export type {
-  TerrainKind,
-  Season,
-  KingdomOrderKind,
-  BuildingKind,
-  GoalKind,
-  ContactKind,
-  GarrisonSize,
-  Strategy,
-} from "./kingdom";
+export type { TerrainKind, CampaignKind, ForcedEventKind } from "./kingdom";
 
 export const roles = ["admin", "player", "npc"] as const;
 export type Role = (typeof roles)[number];

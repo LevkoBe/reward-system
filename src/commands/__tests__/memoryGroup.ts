@@ -1,22 +1,4 @@
-import type {
-  Acceptance,
-  Claim,
-  Deed,
-  Exchange,
-  KingdomCheckpoint,
-  KingdomGame,
-  KingdomOrder,
-  LedgerEntry,
-  Offer,
-  Order,
-  Publication,
-  Review,
-  Reward,
-  Roll,
-  StepTick,
-  Submission,
-  Trophy,
-} from "../../data/data";
+import type { Acceptance, Campaign, Claim, Deed, Exchange, LedgerEntry, Offer, Order, Publication, Review, Reward, Roll, StepTick, Submission } from "../../data/data";
 import {
   EarnRecords,
   ExchangeRecords,
@@ -24,7 +6,7 @@ import {
   rewardPriceOf,
   SpendRecords,
 } from "../../derived/derived";
-import { reviewSubmission, submit, type EarnTables, type ReviewDetails, type KingdomTables, type KingdomUpkeepTables, type OfferTables, type SpendTables, type Verdict, type WalletTables } from "../commands";
+import { reviewSubmission, submit, type EarnTables, type ReviewDetails, type KingdomTables, type OfferTables, type SpendTables, type Verdict, type WalletTables } from "../commands";
 
 let nextId = 0;
 let clock = Date.parse("2026-01-01T00:00:00Z");
@@ -97,10 +79,7 @@ export function memoryGroup(rewards: readonly Reward[] = []) {
   const acceptances: Acceptance[] = [];
   const publications: Publication[] = [];
   const rolls: Roll[] = [];
-  const kingdomGames: KingdomGame[] = [];
-  const kingdomOrders: KingdomOrder[] = [];
-  const kingdomCheckpoints: KingdomCheckpoint[] = [];
-  const trophies: Trophy[] = [];
+  const campaigns: Campaign[] = [];
   const exchanges: Exchange[] = [];
   const stepTicks: StepTick[] = [];
   const submissions: Submission[] = [];
@@ -113,14 +92,11 @@ export function memoryGroup(rewards: readonly Reward[] = []) {
     acceptances: memoryTable(acceptances),
     publications: memoryTable(publications),
     rolls: memoryTable(rolls),
-    kingdomGames: memoryTable(kingdomGames),
-    kingdomOrders: memoryTable(kingdomOrders),
-    kingdomCheckpoints: memoryTable(kingdomCheckpoints),
-    trophies: memoryTable(trophies),
+    campaigns: memoryTable(campaigns),
     exchanges: memoryTable(exchanges),
     stepTicks: memoryTable(stepTicks),
     submissions: memoryTable(submissions),
-  } as unknown as EarnTables & SpendTables & OfferTables & KingdomTables & KingdomUpkeepTables & WalletTables;
+  } as unknown as EarnTables & SpendTables & OfferTables & KingdomTables & WalletTables;
   const priceOf = (rewardId: string) => {
     const reward = rewards.find((candidate) => candidate.id === rewardId);
     return reward ? rewardPriceOf(reward) : { count: 0, coin: "bronze" as const };
@@ -141,10 +117,7 @@ export function memoryGroup(rewards: readonly Reward[] = []) {
     offers,
     publications,
     rolls,
-    kingdomGames,
-    kingdomOrders,
-    kingdomCheckpoints,
-    trophies,
+    campaigns,
     exchanges,
     stepTicks,
     submissions,

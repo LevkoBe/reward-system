@@ -1,9 +1,9 @@
 import { useMemo } from "react";
 import type { CellGridState, GridCell, GridPiece } from "@levkobe/c7one-dev/drawing";
-import type { KingdomMap, Soldier } from "../derived/derived";
+import { allSquares, terrainOf, type KingdomMap, type Soldier } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import { kingdomSquareBackground } from "../look/look";
-import { roadSpeedOf, type CoinKind, type TerrainKind } from "../rules/rules";
+import type { CoinKind, TerrainKind } from "../rules/rules";
 import { useKingdomOwnerById, type KingdomOwner } from "./useKingdomOwnerById";
 
 type Translate = ReturnType<typeof useI18n>["t"];
@@ -23,7 +23,6 @@ const homeMark = "⌂";
 const draftMark = "•";
 const targetMark = "◦";
 const heldTargetMark = "◉";
-const structureMark = "▣";
 
 const symbolLookByCoin: Record<CoinKind, SymbolLook> = {
   copper: { isCapital: false, isBold: false, isUnderlined: false },
@@ -66,8 +65,7 @@ class KingdomViewBuilder {
   }
 
   view(): CellGridState {
-    const { squares } = this.map.board;
-    return { items: squares.map((square) => this.cellOf(square)), pieces: squares.flatMap((square) => this.piecesOn(square)) };
+    return { items: allSquares.map((square) => this.cellOf(square)), pieces: allSquares.flatMap((square) => this.piecesOn(square)) };
   }
 
   private ownerOf(memberId: string | undefined): KingdomOwner | undefined {
@@ -81,18 +79,11 @@ class KingdomViewBuilder {
   }
 
   private cellOf(square: number): GridCell {
-    const terrain = this.map.board.terrainOf(square);
+    const terrain = terrainOf(square);
     const territoryOwner = this.ownerOf(this.map.territoryOwnerOf(square));
     const facts = this.factsOf(square, terrain, territoryOwner);
-    const background = kingdomSquareBackground({
-      season: this.map.gameInfo.season,
-      terrain,
-      territoryColor: territoryOwner?.color,
-      roadCoin: this.map.roadCoinOn(square),
-      structureColor: this.ownerOf(this.map.structureOn(square)?.memberId)?.color,
-    });
     return {
-      background,
+      background: kingdomSquareBackground(terrain, territoryOwner?.color),
       label: facts.map((fact) => fact.label).join("; "),
       mark: facts.find((fact) => fact.mark !== undefined)?.mark,
     };
@@ -103,9 +94,6 @@ class KingdomViewBuilder {
     const terrain = t(`choice.terrain.${terrainKind}`);
     const soldier = this.map.soldierOn(square);
     const homeOwner = this.ownerOf(this.map.homeOwnerOf(square));
-    const roadCoin = this.map.roadCoinOn(square);
-    const structure = this.map.structureOn(square);
-    const structureOwner = this.ownerOf(structure?.memberId);
     const facts: (SquareFact | false | undefined)[] = [
       { label: territoryOwner ? t("kingdom.cell.owned", { terrain, owner: territoryOwner.name }) : t("kingdom.cell.free", { terrain }) },
       soldier && { label: t("kingdom.cell.soldier", { coin: t(`choice.coin.${soldier.coin}`) }) },
@@ -114,19 +102,14 @@ class KingdomViewBuilder {
       this.drafts.has(square) && { label: t("kingdom.cell.draft"), mark: draftMark },
       this.openTargets.has(square) && { label: t("kingdom.cell.target"), mark: targetMark },
       this.heldTargets.has(square) && { label: t("kingdom.cell.heldTarget"), mark: heldTargetMark },
-      roadCoin && { label: t("kingdom.cell.road", { coin: t(`choice.coin.${roadCoin}`), steps: roadSpeedOf(roadCoin) }) },
-      structure &&
-        structureOwner && { label: t("kingdom.cell.structure", { coin: t(`choice.coin.${structure.coin}`), owner: structureOwner.name }), mark: structureMark },
     ];
     return facts.filter((fact): fact is SquareFact => Boolean(fact));
   }
 }
 
-const noDraftTargets: readonly number[] = [];
-
-export function useKingdomView(map: KingdomMap, viewerId: string, draftTargets?: readonly number[]): CellGridState;
-export function useKingdomView(map: KingdomMap | undefined, viewerId: string, draftTargets?: readonly number[]): CellGridState | undefined;
-export function useKingdomView(map: KingdomMap | undefined, viewerId: string, draftTargets = noDraftTargets) {
+export function useKingdomView(map: KingdomMap, viewerId: string, draftTargets: readonly number[]): CellGridState;
+export function useKingdomView(map: KingdomMap | undefined, viewerId: string, draftTargets: readonly number[]): CellGridState | undefined;
+export function useKingdomView(map: KingdomMap | undefined, viewerId: string, draftTargets: readonly number[]) {
   const { t } = useI18n();
   const ownerById = useKingdomOwnerById();
   return useMemo(

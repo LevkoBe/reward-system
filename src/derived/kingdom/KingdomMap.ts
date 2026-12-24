@@ -1,27 +1,13 @@
-import {
-  coinKinds,
-  coinRankOf,
-  roadSpeedOf,
-  soldiersPerFusion,
-  winningTerritoryShare,
-  type BuildingKind,
-  type CoinKind,
-  type Season,
-  type Strategy,
-} from "../../rules/rules";
+import { coinKinds, coinRankOf, copperValueOf, soldiersPerFusion, type CoinKind } from "../../rules/rules";
 import { groupedBy } from "../rowMath";
-import type { Board } from "./Board";
-import { pathDistancesTo } from "./pathDistances";
+import { distanceField } from "./distanceField";
+import { isWonByAttacker } from "./duel";
 import { emptySoldierChange, type SoldierChange, type SoldierChangeByMember } from "./soldierChanges";
+import { allSquares, manhattanDistance, neighboursOf, squaresByDistanceFrom } from "./squares";
 import { valueOrInserted } from "./valueOrInserted";
 
 export interface Soldier {
   id: string;
-  memberId: string;
-  coin: CoinKind;
-}
-
-export interface Structure {
   memberId: string;
   coin: CoinKind;
 }
@@ -31,31 +17,17 @@ export interface Territory {
   size: number;
 }
 
-export interface Winner {
-  memberId: string;
-  atMs: number;
-}
-
-export type PlanAudience = CoinKind | "all";
-
-export interface Plan {
-  targets: readonly number[];
-  strategy: Strategy;
-}
-
-export interface Realm {
+interface Realm {
   home: number;
-  planByAudience: ReadonlyMap<PlanAudience, Plan>;
-}
-
-export interface KingdomGameInfo {
-  game: number;
-  season: Season;
-  startsAtMs: number;
+  targets: ReadonlySet<number>;
 }
 
 type DistanceOf = (square: number) => number;
 type SquareOrder = (a: number, b: number) => number;
+
+function nearestFirst(distanceOf: DistanceOf): SquareOrder {
+  return (a, b) => distanceOf(a) - distanceOf(b) || a - b;
+}
 
 function rearmostFirst(distanceOf: DistanceOf): SquareOrder {
   return (a, b) => distanceOf(b) - distanceOf(a) || a - b;
@@ -71,52 +43,18 @@ function strongestFirst(coins: readonly CoinKind[]): CoinKind[] {
   return [...coins].sort((a, b) => coinRankOf(b) - coinRankOf(a));
 }
 
-const noPlans: ReadonlyMap<PlanAudience, Plan> = new Map();
-
 export class KingdomMap {
-  private readonly soldierBySquare: (Soldier | undefined)[];
+  private readonly soldierBySquare = allSquares.map((): Soldier | undefined => undefined);
   private readonly squaresByMember = new Map<string, Set<number>>();
   private readonly realmByMember = new Map<string, Realm>();
   private readonly homeOwnerBySquare = new Map<number, string>();
-  private readonly roadCoinBySquare = new Map<number, CoinKind>();
-  private readonly structureBySquare = new Map<number, Structure>();
+  private readonly targetDistancesByMember = new Map<string, readonly number[] | undefined>();
   private readonly recruitCountByMember = new Map<string, number>();
-  private readonly pathDistancesByGoal = new Map<number, readonly number[]>();
-  private readonly appliedOrderIdSet = new Set<string>();
-  private stillSoldierIds = new Set<string>();
+  private readonly movedSoldierIds = new Set<string>();
   private upcomingChangeByMember: SoldierChangeByMember = new Map();
-  private winnerOrUndefined: Winner | undefined;
-
-  constructor(
-    readonly board: Board,
-    readonly gameInfo: KingdomGameInfo,
-  ) {
-    this.soldierBySquare = board.squares.map(() => undefined);
-  }
-
-  get winner(): Winner | undefined {
-    return this.winnerOrUndefined;
-  }
-
-  hasApplied(orderId: string): boolean {
-    return this.appliedOrderIdSet.has(orderId);
-  }
 
   soldierOn(square: number): Soldier | undefined {
     return this.soldierBySquare[square];
-  }
-
-  roadCoinOn(square: number): CoinKind | undefined {
-    return this.roadCoinBySquare.get(square);
-  }
-
-  structureOn(square: number): Structure | undefined {
-    return this.structureBySquare.get(square);
-  }
-
-  speedOn(square: number): number {
-    const roadCoin = this.roadCoinOn(square);
-    return roadCoin ? roadSpeedOf(roadCoin) : 1;
   }
 
   homeOf(memberId: string): number | undefined {
@@ -136,15 +74,7 @@ export class KingdomMap {
   }
 
   soldierCoinsOf(memberId: string): CoinKind[] {
-    return this.squaresOf(memberId).map((square) => this.soldierOn(square)!.coin);
-  }
-
-  allSoldierSquares(): number[] {
-    return this.board.squares.filter((square) => this.soldierOn(square) !== undefined);
-  }
-
-  roadSquares(): number[] {
-    return [...this.roadCoinBySquare.keys()].sort((a, b) => a - b);
+    return this.squaresOf(memberId).map((square) => this.coinOn(square));
   }
 
   upcomingChangeOf(memberId: string): SoldierChange {
@@ -155,18 +85,8 @@ export class KingdomMap {
     this.upcomingChangeByMember = changeByMember;
   }
 
-  planByAudienceOf(memberId: string): ReadonlyMap<PlanAudience, Plan> {
-    return this.realmByMember.get(memberId)?.planByAudience ?? noPlans;
-  }
-
-  planFor(soldier: Soldier): Plan | undefined {
-    const planByAudience = this.planByAudienceOf(soldier.memberId);
-    return planByAudience.get(soldier.coin) ?? planByAudience.get("all");
-  }
-
   targetsOf(memberId: string): number[] {
-    const targets = [...this.planByAudienceOf(memberId).values()].flatMap((plan) => plan.targets);
-    return [...new Set(targets)].sort((a, b) => a - b);
+    return [...(this.realmByMember.get(memberId)?.targets ?? [])];
   }
 
   openTargetsOf(memberId: string): number[] {
@@ -178,12 +98,12 @@ export class KingdomMap {
   }
 
   isDefending(memberId: string): boolean {
-    return this.openTargetsOf(memberId).length === 0;
+    return this.targetDistancesOf(memberId) === undefined;
   }
 
   isStandingStill(square: number): boolean {
     const soldier = this.soldierOn(square);
-    return soldier !== undefined && this.stillSoldierIds.has(soldier.id);
+    return soldier !== undefined && !this.movedSoldierIds.has(soldier.id);
   }
 
   needsHome(memberId: string): boolean {
@@ -197,84 +117,42 @@ export class KingdomMap {
     return soldierAtHome !== undefined && soldierAtHome.memberId !== memberId;
   }
 
-  isHeldBy(memberId: string, square: number): boolean {
-    return this.soldierOn(square)?.memberId === memberId;
-  }
-
-  isEnemyStructure(memberId: string, square: number): boolean {
-    const structure = this.structureOn(square);
-    return structure !== undefined && structure.memberId !== memberId;
-  }
-
-  isEnemyOccupied(memberId: string, square: number): boolean {
-    const soldier = this.soldierOn(square);
-    return (soldier !== undefined && soldier.memberId !== memberId) || this.isEnemyStructure(memberId, square);
-  }
-
   vacantSquares(): number[] {
-    return this.board.squares.filter((square) => this.isVacant(square));
+    return allSquares.filter((square) => this.isVacant(square));
   }
 
   territoryOwnerOf(square: number): string | undefined {
-    const owner = this.soldierOn(square)?.memberId ?? this.structureOn(square)?.memberId ?? this.homeOwnerOf(square);
-    if (owner) return owner;
-    const neighbourOwnerIds = new Set(this.board.neighboursOf(square).flatMap((neighbour) => this.soldierOn(neighbour)?.memberId ?? []));
+    const soldier = this.soldierOn(square);
+    if (soldier) return soldier.memberId;
+    const homeOwner = this.homeOwnerOf(square);
+    if (homeOwner) return homeOwner;
+    const neighbourOwnerIds = new Set(neighboursOf(square).flatMap((neighbour) => this.soldierOn(neighbour)?.memberId ?? []));
     return neighbourOwnerIds.size === 1 ? [...neighbourOwnerIds][0] : undefined;
   }
 
   territories(): Territory[] {
-    const squaresByOwner = groupedBy([...this.board.squares], (square) => this.territoryOwnerOf(square));
+    const squaresByOwner = groupedBy(allSquares, (square) => this.territoryOwnerOf(square));
     return this.memberIds()
       .map((memberId) => ({ memberId, size: squaresByOwner.get(memberId)?.length ?? 0 }))
-      .sort((a, b) => b.size - a.size || (a.memberId < b.memberId ? -1 : 1));
-  }
-
-  pathDistancesTo(goal: number): readonly number[] {
-    return valueOrInserted(this.pathDistancesByGoal, goal, () =>
-      pathDistancesTo(this.board, goal, { speedOf: (square) => this.speedOn(square), isWall: () => false }),
-    );
-  }
-
-  pathDistancesAvoiding(goal: number, isWall: (square: number) => boolean): readonly number[] {
-    return pathDistancesTo(this.board, goal, { speedOf: (square) => this.speedOn(square), isWall });
-  }
-
-  rememberAppliedOrder(orderId: string): void {
-    this.appliedOrderIdSet.add(orderId);
-  }
-
-  keepAppliedOrdersAmong(storedOrderIds: ReadonlySet<string>): void {
-    for (const orderId of this.appliedOrderIdSet) if (!storedOrderIds.has(orderId)) this.appliedOrderIdSet.delete(orderId);
+      .sort((a, b) => b.size - a.size);
   }
 
   settleHome(memberId: string, wantedSquare: number): void {
     if (!this.needsHome(memberId)) return;
-    const home = this.board.squaresByDistanceFrom(wantedSquare).find((square) => this.isVacant(square));
+    const home = squaresByDistanceFrom(wantedSquare).find((square) => this.isVacant(square));
     if (home === undefined) return;
     const previousHome = this.homeOf(memberId);
     if (previousHome !== undefined) this.homeOwnerBySquare.delete(previousHome);
     this.homeOwnerBySquare.set(home, memberId);
-    this.realmByMember.set(memberId, { home, planByAudience: noPlans });
+    this.realmByMember.set(memberId, { home, targets: new Set() });
+    this.targetDistancesByMember.delete(memberId);
   }
 
-  setPlan(memberId: string, audience: PlanAudience, plan: Plan): void {
+  setTargets(memberId: string, targets: readonly number[]): void {
     const realm = this.realmByMember.get(memberId);
     if (!realm) return;
-    const planByAudience = audience === "all" ? new Map() : new Map(realm.planByAudience);
-    planByAudience.set(audience, plan);
-    this.realmByMember.set(memberId, { ...realm, planByAudience });
-  }
-
-  build(memberId: string, square: number, building: BuildingKind): void {
-    const soldier = this.soldierOn(square);
-    if (soldier?.memberId !== memberId || this.hasBuilding(square)) return;
-    this.removeSoldier(square);
-    if (building === "road") {
-      this.roadCoinBySquare.set(square, soldier.coin);
-      this.pathDistancesByGoal.clear();
-    } else {
-      this.structureBySquare.set(square, { memberId, coin: soldier.coin });
-    }
+    this.realmByMember.set(memberId, { ...realm, targets: new Set(targets) });
+    this.targetDistancesByMember.delete(memberId);
   }
 
   reinforce(memberId: string, coins: readonly CoinKind[]): void {
@@ -289,68 +167,22 @@ export class KingdomMap {
     const rearmost = rearmostFirst(this.objectiveDistanceOf(memberId));
     const candidates = [...this.ownSquares(memberId)].filter((square) => this.rankOn(square) >= coinRankOf(coin));
     const victim = firstInOrder(candidates, (a, b) => this.rankOn(a) - this.rankOn(b) || rearmost(a, b));
-    if (victim !== undefined) this.removeSoldier(victim);
+    if (victim !== undefined) this.placeSoldier(victim, undefined);
   }
 
-  moveSoldier(from: number, to: number): void {
-    const soldier = this.soldierBySquare[from]!;
-    this.removeSoldier(from);
-    this.placeSoldier(to, soldier);
+  march(memberId: string, moveMs: number): boolean {
+    this.standStill(memberId);
+    const targetDistances = this.targetDistancesOf(memberId);
+    if (!targetDistances) return false;
+    const distanceOf: DistanceOf = (square) => targetDistances[square];
+    const heldTargets = new Set(this.heldTargetsOf(memberId));
+    const walkerSquares = [...this.ownSquares(memberId)].filter((square) => !heldTargets.has(square)).sort(nearestFirst(distanceOf));
+    const stepResults = walkerSquares.map((square) => this.stepCloser(square, distanceOf, moveMs));
+    return stepResults.includes(true);
   }
 
-  removeSoldier(square: number): void {
-    this.placeSoldier(square, undefined);
-  }
-
-  removeStructure(square: number): void {
-    this.structureBySquare.delete(square);
-  }
-
-  setStillSoldiers(soldierIds: Iterable<string>): void {
-    this.stillSoldierIds = new Set(soldierIds);
-  }
-
-  declareWinnerIfAny(atMs: number): void {
-    if (this.winnerOrUndefined) return;
-    const [leader] = this.territories();
-    if (leader && leader.size >= winningTerritoryShare * this.board.squareCount) this.winnerOrUndefined = { memberId: leader.memberId, atMs };
-  }
-
-  toSnapshot(): KingdomSnapshot {
-    return {
-      realms: this.memberIds().map((memberId) => ({
-        memberId,
-        realm: this.realmByMember.get(memberId)!,
-        recruitCount: this.recruitCountByMember.get(memberId) ?? 0,
-        soldiers: this.squaresOf(memberId).map((square) => ({ square, soldier: this.soldierOn(square)!, isStill: this.isStandingStill(square) })),
-      })),
-      roads: this.roadSquares().map((square) => ({ square, coin: this.roadCoinOn(square)! })),
-      structures: [...this.structureBySquare].map(([square, structure]) => ({ square, ...structure })),
-      winner: this.winnerOrUndefined,
-      appliedOrderIds: [...this.appliedOrderIdSet],
-    };
-  }
-
-  static fromSnapshot(board: Board, gameInfo: KingdomGameInfo, snapshot: KingdomSnapshot): KingdomMap {
-    const map = new KingdomMap(board, gameInfo);
-    for (const { memberId, realm, recruitCount, soldiers } of snapshot.realms) {
-      map.realmByMember.set(memberId, realm);
-      map.homeOwnerBySquare.set(realm.home, memberId);
-      map.recruitCountByMember.set(memberId, recruitCount);
-      for (const { square, soldier, isStill } of soldiers) {
-        map.placeSoldier(square, soldier);
-        if (isStill) map.stillSoldierIds.add(soldier.id);
-      }
-    }
-    for (const { square, coin } of snapshot.roads) map.roadCoinBySquare.set(square, coin);
-    for (const { square, memberId, coin } of snapshot.structures) map.structureBySquare.set(square, { memberId, coin });
-    map.winnerOrUndefined = snapshot.winner;
-    for (const orderId of snapshot.appliedOrderIds) map.appliedOrderIdSet.add(orderId);
-    return map;
-  }
-
-  private hasBuilding(square: number): boolean {
-    return this.roadCoinBySquare.has(square) || this.structureBySquare.has(square);
+  private standStill(memberId: string): void {
+    for (const square of this.ownSquares(memberId)) this.movedSoldierIds.delete(this.soldierOn(square)!.id);
   }
 
   private nextRecruitId(memberId: string): string {
@@ -371,11 +203,18 @@ export class KingdomMap {
     return this.squaresByMember.get(memberId)?.size ?? 0;
   }
 
+  private targetDistancesOf(memberId: string): readonly number[] | undefined {
+    return valueOrInserted(this.targetDistancesByMember, memberId, () => {
+      const openTargets = this.openTargetsOf(memberId);
+      return openTargets.length > 0 ? distanceField(openTargets) : undefined;
+    });
+  }
+
   private objectiveDistanceOf(memberId: string): DistanceOf {
-    const openTargets = this.openTargetsOf(memberId);
+    const targetDistances = this.targetDistancesOf(memberId);
+    if (targetDistances) return (square) => targetDistances[square];
     const { home } = this.realmOf(memberId);
-    if (openTargets.length === 0) return (square) => this.board.manhattanDistance(square, home);
-    return (square) => Math.min(...openTargets.map((target) => this.board.manhattanDistance(square, target)));
+    return (square) => manhattanDistance(square, home);
   }
 
   private placeSoldier(square: number, soldier: Soldier | undefined): void {
@@ -383,14 +222,23 @@ export class KingdomMap {
     if (previous) this.ownSquares(previous.memberId).delete(square);
     this.soldierBySquare[square] = soldier;
     if (soldier) this.ownSquares(soldier.memberId).add(square);
+    for (const owner of [previous, soldier]) if (owner) this.forgetTargetDistancesIfTargeted(owner.memberId, square);
+  }
+
+  private forgetTargetDistancesIfTargeted(memberId: string, changedSquare: number): void {
+    if (this.realmByMember.get(memberId)?.targets.has(changedSquare)) this.targetDistancesByMember.delete(memberId);
   }
 
   private isVacant(square: number): boolean {
-    return this.soldierOn(square) === undefined && this.homeOwnerOf(square) === undefined && !this.structureBySquare.has(square);
+    return this.soldierOn(square) === undefined && this.homeOwnerOf(square) === undefined;
   }
 
   private rankOn(square: number): number {
-    return coinRankOf(this.soldierOn(square)!.coin);
+    return coinRankOf(this.coinOn(square));
+  }
+
+  private coinOn(square: number): CoinKind {
+    return this.soldierBySquare[square]!.coin;
   }
 
   private spawnSquareOf(memberId: string): number | undefined {
@@ -399,9 +247,9 @@ export class KingdomMap {
     const queue = [home];
     for (let head = 0; head < queue.length; head++) {
       const square = queue[head];
-      if (this.soldierOn(square) === undefined && !this.isEnemyStructure(memberId, square)) return square;
-      for (const neighbour of this.board.neighboursOf(square)) {
-        const isPassable = !this.isEnemyOccupied(memberId, neighbour);
+      if (this.soldierOn(square) === undefined) return square;
+      for (const neighbour of neighboursOf(square)) {
+        const isPassable = this.soldierOn(neighbour) === undefined || this.isHeldBy(memberId, neighbour);
         if (isPassable && !reached.has(neighbour)) {
           reached.add(neighbour);
           queue.push(neighbour);
@@ -412,27 +260,54 @@ export class KingdomMap {
   }
 
   private fuse(memberId: string): boolean {
-    const squaresByCoin = groupedBy([...this.ownSquares(memberId)], (square) => this.soldierOn(square)!.coin);
+    const squaresByCoin = groupedBy([...this.ownSquares(memberId)], (square) => this.coinOn(square));
     const fusedCoin = coinKinds.slice(0, -1).find((coin) => (squaresByCoin.get(coin)?.length ?? 0) >= soldiersPerFusion);
     if (!fusedCoin) return false;
     const rearmostOfKind = squaresByCoin.get(fusedCoin)!.sort(rearmostFirst(this.objectiveDistanceOf(memberId)));
     const [foremost, ...rest] = rearmostOfKind.slice(0, soldiersPerFusion).reverse();
-    for (const square of rest) this.removeSoldier(square);
+    for (const square of rest) this.placeSoldier(square, undefined);
     this.placeSoldier(foremost, { ...this.soldierBySquare[foremost]!, coin: coinKinds[coinRankOf(fusedCoin) + 1] });
     return true;
   }
-}
 
-export interface KingdomSnapshot {
-  realms: {
-    memberId: string;
-    realm: Realm;
-    recruitCount: number;
-    soldiers: { square: number; soldier: Soldier; isStill: boolean }[];
-  }[];
-  roads: { square: number; coin: CoinKind }[];
-  structures: { square: number; memberId: string; coin: CoinKind }[];
-  winner: Winner | undefined;
-  appliedOrderIds: string[];
-}
+  private isHeldBy(memberId: string, square: number): boolean {
+    return this.soldierOn(square)?.memberId === memberId;
+  }
 
+  private stepCloser(from: number, distanceOf: DistanceOf, moveMs: number): boolean {
+    const memberId = this.soldierOn(from)!.memberId;
+    const closerSquares = neighboursOf(from)
+      .filter((neighbour) => distanceOf(neighbour) < distanceOf(from))
+      .sort((a, b) => a - b);
+    const freeSquare = closerSquares.find((square) => this.soldierOn(square) === undefined);
+    if (freeSquare !== undefined) {
+      this.moveSoldier(from, freeSquare);
+      return true;
+    }
+    const enemySquare = closerSquares.find((square) => !this.isHeldBy(memberId, square));
+    if (enemySquare === undefined) return false;
+    this.attack(from, enemySquare, moveMs);
+    return true;
+  }
+
+  private attack(from: number, to: number, moveMs: number): void {
+    const attacker = this.soldierBySquare[from]!;
+    const defender = this.soldierBySquare[to]!;
+    const isWon = isWonByAttacker(
+      { memberId: attacker.memberId, value: copperValueOf(attacker.coin) },
+      { memberId: defender.memberId, value: copperValueOf(defender.coin) },
+      this.isStandingStill(to),
+      { moveMs, from, to },
+    );
+    this.placeSoldier(from, undefined);
+    if (isWon) this.placeSoldier(to, attacker);
+    this.movedSoldierIds.add(attacker.id);
+  }
+
+  private moveSoldier(from: number, to: number): void {
+    const soldier = this.soldierBySquare[from]!;
+    this.placeSoldier(from, undefined);
+    this.placeSoldier(to, soldier);
+    this.movedSoldierIds.add(soldier.id);
+  }
+}

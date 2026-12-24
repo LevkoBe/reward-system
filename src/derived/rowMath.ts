@@ -7,11 +7,11 @@ export function latestByAt<Row extends { at: string }>(
   );
 }
 
-export function groupedBy<Row, Key = string>(
+export function groupedBy<Row>(
   rows: readonly Row[],
-  keyOf: (row: Row) => Key | undefined,
-): Map<Key, Row[]> {
-  const rowsByKey = new Map<Key, Row[]>();
+  keyOf: (row: Row) => string | undefined,
+): Map<string, Row[]> {
+  const rowsByKey = new Map<string, Row[]>();
   for (const row of rows) {
     const key = keyOf(row);
     if (key === undefined) continue;
