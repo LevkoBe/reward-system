@@ -74,13 +74,26 @@ function targetsFromHomeOutward(assignment: Assignment, targets: readonly number
   return [...targets].sort((a, b) => distanceOf(a) - distanceOf(b) || a - b);
 }
 
+function oneWalkerPerTargetInOrder(assignment: Assignment, orderedTargets: readonly number[]): GoalBySquare {
+  const freeWalkers = new Set(walkersOf(assignment));
+  const goalBySquare: GoalBySquare = new Map();
+  for (const target of orderedTargets) {
+    const distanceOf = (square: number) => assignment.distanceBetween(square, target);
+    const reachable = [...freeWalkers].filter((square) => distanceOf(square) !== Infinity);
+    const nearest = reachable.sort((a, b) => distanceOf(a) - distanceOf(b) || a - b)[0];
+    if (nearest === undefined) continue;
+    goalBySquare.set(nearest, target);
+    freeWalkers.delete(nearest);
+  }
+  return goalBySquare;
+}
+
 function nearHomeGoals(assignment: Assignment): GoalBySquare {
-  return sameGoalForAll(walkersOf(assignment), targetsFromHomeOutward(assignment, assignment.openTargets)[0]);
+  return oneWalkerPerTargetInOrder(assignment, targetsFromHomeOutward(assignment, assignment.openTargets));
 }
 
 function farFromHomeGoals(assignment: Assignment): GoalBySquare {
-  const fromHomeOutward = targetsFromHomeOutward(assignment, assignment.openTargets);
-  return sameGoalForAll(walkersOf(assignment), fromHomeOutward[fromHomeOutward.length - 1]);
+  return oneWalkerPerTargetInOrder(assignment, targetsFromHomeOutward(assignment, assignment.openTargets).reverse());
 }
 
 function pathGoals(assignment: Assignment): GoalBySquare {

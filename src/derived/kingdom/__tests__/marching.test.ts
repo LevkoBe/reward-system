@@ -61,6 +61,17 @@ describe("kingdom strategies", () => {
     expect(pointsOf(map, ann)).toEqual([{ x: 4, y: 8 }]);
   });
 
+  it.each([
+    { goal: "nearHome", heldMarks: [{ x: 2, y: 8 }, { x: 8, y: 14 }] },
+    { goal: "farFromHome", heldMarks: [{ x: 2, y: 8 }, { x: 14, y: 8 }] },
+  ] as const)("$goal gives each soldier its own mark, taking marks in order of distance from home", ({ goal, heldMarks }) => {
+    const threeMarks = [{ x: 2, y: 8 }, { x: 14, y: 8 }, { x: 8, y: 14 }];
+    const soldiers = [{ at: { x: 6, y: 8 } }, { at: { x: 10, y: 8 } }];
+    const map = mapWith([{ memberId: ann, home: { x: 8, y: 12 }, soldiers, targets: threeMarks, strategy: { goal } }]);
+    marchScenarioHours(map, 30);
+    expect(map.heldTargetsOf(ann).sort((a, b) => a - b)).toEqual(heldMarks.map(at).sort((a, b) => a - b));
+  });
+
   const pathMarks = [
     ...Array.from({ length: 7 }, (_, index) => ({ x: 4, y: 4 + index })),
     ...Array.from({ length: 6 }, (_, index) => ({ x: 5 + index, y: 10 })),
