@@ -119,27 +119,48 @@ The coins move once the admin's app settles the payment, usually within seconds 
 
 ### Kingdom
 
-A 32 × 32 map that you share with the other players. Pick a free square for your **home**, or let chance decide.
+A square map that you share with the other players. Each game's map is new, sized for the number of players (16 × 16 up to 32 × 32), and drawn in the colors of its season: spring, summer, autumn or winter. Pick a free square for your **home**, or let chance decide.
 
 - At each **dawn**, every coin you earned the day before becomes a **soldier** of that coin, and every coin taken back is lost.
-- Mark targets on the map and **March**, or **Hold** to keep the whole army in place. Armies move once an hour.
+- **Targets:** mark squares on the map and press **March**, or **Hold** to keep your soldiers in place. Armies move once an hour.
+- Orders need a connection: while you're offline, the map says so and its order buttons are hidden until you're back.
 - If an enemy holds your home, you get no new soldiers until you win it back. If you also lose your whole army, pick a new home and start again.
 - **Kingdoms** beside the map ranks everyone by territory. On a phone it is folded under the map: tap it to open.
+- **Winning:** the first player to hold **75% of the map** wins. The final map becomes a framed **trophy** on their profile, and a new game in the next season starts at the next dawn.
+
+#### Strategy
+
+Beside **March** you choose how your soldiers march:
+
+| Choice | Options |
+| --- | --- |
+| **Who** | **All soldiers**, or one coin only. A plan for one coin overrides the plan for all; a new plan for all soldiers replaces every plan. |
+| **Goal** | **Nearest mark** (each soldier goes to its own nearest mark), **One per mark** (each mark gets its own soldier, nearest pairs first), **All to one mark**, **Closest to home first** |
+| **On contact** | **Attack**, **Hold the line** (never steps onto an enemy), **Go around** (walks around enemies) |
+| **Garrison** | Keep 0, 1 or 3 of the strongest soldiers at home |
 
 #### How warriors move and fight
 
-- **Each hour**, every soldier that isn't standing on a target you've reached takes one step toward the nearest target you haven't reached. The soldiers nearest the front step first, so the ones behind can follow.
-- **A step onto an enemy is an attack.** The attacker wins with a chance of its value against the defender's: a gold soldier is worth 27 copper, so it beats a copper one almost every time. A winner takes the square. A loser is gone.
-- **A soldier that stands still defends at double value**, and the map draws its square as a crossed box, like a crate. It stands still when it holds a reached target, when its own soldiers block every step closer, or when you **Hold**. A soldier that moved this hour has no box.
+- **Each hour**, every soldier with a goal takes one step closer to it, and all soldiers on the map move **at the same time**. A soldier standing on a target holds it. Once every target is held, the army stands.
+- **When warriors of different players meet, they fight**: a step onto an enemy, two enemies swapping squares, or two stepping into the same square. Each side's chance of death is the other side's value divided by its own, at most 100%. A soldier that stood still for the past hour counts double. So a copper attacking a standing silver always dies, and the silver dies 1 time in 18 (1 ÷ (2 × 9)). Equal soldiers both die. A survivor takes the square.
+- **A soldier that stood still for a whole hour** is drawn as a crossed box, like a crate, and counts double in fights.
 - **New soldiers** appear at dawn on the free square nearest your home, strongest first.
 - **Merging.** A soldier is a single piece and never changes on its own. Only when there's no free square left near your home for a new soldier do three of your weakest kind merge into one of the next coin, to make room: three copper become one bronze, worth the same.
 - **Coins taken back** remove a soldier: the weakest one worth at least that coin, farthest from your targets.
+
+#### Building
+
+Pick **Road** or **Fort** in the tool switch, mark your own soldiers and press **Build**. Each one becomes that building on its square for good; a building never turns back into a soldier, and a square holds one building.
+
+- **Road:** every soldier, yours or an enemy's, takes extra steps per hour while it walks along it: a copper road 2, bronze 4, silver 8, gold 16, unique 32. Each square of the road is built separately, so a fast road is expensive.
+- **Fort** (marked ▣): your soldiers walk over it like land, and it counts as your territory. An enemy can't stand on it: an attack on the square fights the fort instead of the soldier on it, and the fort counts four times its coin. Only once the fort falls is the soldier on it attacked.
 
 ### Profile
 
 - **Avatar:** draw one on the pad, or upload a picture.
 - **Display name, warriors and kingdom color.** Each coin's warrior gets its own symbol on the map; empty ones are shapes that gain corners with the coin (● ▲ ■ ◆ ★). If all five are the same, the map tells the coins apart by case, bold and underline.
 - **Your numbers:** balance, lifetime earned, best streak, and how many achievements you've reached.
+- **Trophies:** every Kingdom game you won, as a framed picture of the final map.
 - **Jar of completion:** every deed you get paid for drops a coin in it. Bonuses don't, so your balance can be more than the jar.
 - **Achievements:** every badge with its level and the progress to the next one. Click a badge to see what it counts, your count now, every level with its target and bonus, and the coins it has paid you.
 - **Overdue loans:** shown at the top if you owe someone past the due date.

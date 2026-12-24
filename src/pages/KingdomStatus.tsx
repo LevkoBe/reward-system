@@ -1,8 +1,7 @@
-import { Clock, Skull, Sunrise, Swords } from "lucide-react";
-import { Box, Button, Icon, Unit, useNow } from "@levkobe/c7one-dev";
+import { Skull, Sunrise, Swords } from "lucide-react";
+import { Box, Unit, useNow } from "@levkobe/c7one-dev";
 import { msUntilNextTick, type KingdomMap } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
-import type { ForcedEventKind } from "../rules/rules";
 import { LabelledStat } from "./LabelledStat";
 import { SoldierBadges } from "./SoldierBadges";
 
@@ -12,22 +11,6 @@ function minutesAndSeconds(durationMs: number): string {
   const totalSeconds = Math.max(0, Math.ceil(durationMs / secondMs));
   const seconds = String(totalSeconds % 60).padStart(2, "0");
   return `${String(Math.floor(totalSeconds / 60)).padStart(2, "0")}:${seconds}`;
-}
-
-function TestTimeButtons({ onForceEvent }: { onForceEvent: (kind: ForcedEventKind) => void }) {
-  const { t } = useI18n();
-  return (
-    <Box flow="row" className="inline-flex c7-align gap-2">
-      <Button variant="secondary" size="sm" onClick={() => onForceEvent("move")}>
-        <Icon icon={Clock} />
-        {t("kingdom.testNextMove")}
-      </Button>
-      <Button variant="secondary" size="sm" onClick={() => onForceEvent("dawn")}>
-        <Icon icon={Sunrise} />
-        {t("kingdom.testNextDawn")}
-      </Button>
-    </Box>
-  );
 }
 
 function NextMoveCountdown() {
@@ -43,10 +26,9 @@ function NextMoveCountdown() {
 interface KingdomStatusProps {
   map: KingdomMap;
   memberId: string;
-  onForceEvent: (kind: ForcedEventKind) => void;
 }
 
-export function KingdomStatus({ map, memberId, onForceEvent }: KingdomStatusProps) {
+export function KingdomStatus({ map, memberId }: KingdomStatusProps) {
   const { t } = useI18n();
   const upcoming = map.upcomingChangeOf(memberId);
   return (
@@ -60,7 +42,6 @@ export function KingdomStatus({ map, memberId, onForceEvent }: KingdomStatusProp
         <LabelledStat icon={Skull} label={t("kingdom.losses")} value={<SoldierBadges coins={upcoming.lost} />} />
       )}
       <NextMoveCountdown />
-      {import.meta.env.DEV && <TestTimeButtons onForceEvent={onForceEvent} />}
       <Unit as="span" className="text-fg-muted">
         {map.isDefending(memberId) ? t("kingdom.defending") : t("kingdom.marching")}
       </Unit>

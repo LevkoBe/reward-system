@@ -30,6 +30,7 @@ Each brief is one focused implementation session. To start one in a fresh sessio
 | 20 | [Charts](20-lib-charts.md) | lib | v4 | — |
 | 21 | [Drawing pad](21-lib-drawing-pad.md) | lib | v4 | — |
 | 22 | [App v4](22-app-v4.md) | app | v4 | 19–21 |
+| 23 | [Kingdom v2](23-app-kingdom-v2.md) | app | v4 | 22 |
 
 Library steps with no dependency between them can run in any order or in parallel sessions.
 
