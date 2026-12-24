@@ -33,13 +33,16 @@ function startFirstGame(tables: KingdomUpkeepTables, now: Date): void {
   tables.kingdomGames.insert({ game: 1, season: seasons[0], startsAt: now.toISOString() });
 }
 
-function startFirstGameFromCampaigns(tables: KingdomUpkeepTables, rows: KingdomUpkeepRows, now: Date): void {
+function awaitsCampaignMigration(game: KingdomGame, rows: KingdomUpkeepRows): boolean {
+  return game.game === 1 && rows.campaigns.length > 0 && !rows.checkpoints.some((checkpoint) => checkpoint.game === 1);
+}
+
+function writeMigratedCheckpoint(tables: KingdomUpkeepTables, game: KingdomGame, rows: KingdomUpkeepRows, now: Date): void {
   const dawnMs = startOfDayMs(now.getTime());
   const dawn = new Date(dawnMs).toISOString();
-  const gameInfo = { game: 1, season: seasons[0], startsAtMs: dawnMs };
+  const gameInfo = { game: game.game, season: game.season, startsAtMs: Date.parse(game.startsAt) };
   const map = migratedKingdomMap(kingdomBoard, gameInfo, rows.campaigns, rows.ledger, dawnMs);
-  tables.kingdomGames.insert({ game: 1, season: seasons[0], startsAt: dawn });
-  for (const row of checkpointRowsOf(map)) tables.kingdomCheckpoints.insert({ game: 1, dawn, ...row });
+  for (const row of checkpointRowsOf(map)) tables.kingdomCheckpoints.insert({ game: game.game, dawn, ...row });
 }
 
 function inputsOf(game: KingdomGame, rows: KingdomUpkeepRows): KingdomInputs {
@@ -71,7 +74,8 @@ function crownWinnerIfAny(tables: KingdomUpkeepTables, game: KingdomGame, rows: 
 
 export function keepKingdom(tables: KingdomUpkeepTables, rows: KingdomUpkeepRows, now = new Date()): void {
   const game = currentGameOf(rows.games);
-  if (!game) return rows.campaigns.length > 0 ? startFirstGameFromCampaigns(tables, rows, now) : startFirstGame(tables, now);
+  if (!game) return startFirstGame(tables, now);
+  if (awaitsCampaignMigration(game, rows)) return writeMigratedCheckpoint(tables, game, rows, now);
   if (now.getTime() < Date.parse(game.startsAt)) return;
   writeCheckpointIfDawnPassed(tables, game, rows, now);
   crownWinnerIfAny(tables, game, rows, now);

@@ -95,7 +95,7 @@ describe("kingdom upkeep", () => {
     expect(group.kingdomCheckpoints).toEqual([]);
   });
 
-  it("start the first game from the earlier kingdom's homes, soldiers and marks as of the last dawn", () => {
+  it("start the first game from the earlier kingdom's homes, soldiers and marks as of the last dawn, even when its row already exists", () => {
     const dawnMs = Date.parse("2026-12-02T00:00:00Z");
     const hoursBeforeDawn = (hours: number) => new Date(dawnMs - hours * 3_600_000).toISOString();
     const home = kingdomBoard.squareAt({ x: 5, y: 5 });
@@ -106,8 +106,10 @@ describe("kingdom upkeep", () => {
     ] as Campaign[];
     const group = memoryGroup();
     group.tables.ledger.insert({ memberId: ann, type: "earn", coin: "silver", amount: 1, at: hoursBeforeDawn(4) });
+    group.tables.kingdomGames.insert({ game: 1, season: "spring", startsAt: hoursBeforeDawn(-0.2) });
     keepKingdom(group.tables, upkeepRowsOf(group, campaigns), new Date(dawnMs + 1_800_000));
-    expect(group.kingdomGames).toEqual([expect.objectContaining({ game: 1, startsAt: new Date(dawnMs).toISOString() })]);
+    keepKingdom(group.tables, upkeepRowsOf(group, campaigns), new Date(dawnMs + 1_800_000));
+    expect(group.kingdomCheckpoints.map((row) => row.memberId)).toEqual([undefined, ann]);
     const map = mapOf(group, new Date(dawnMs + 1_800_000).toISOString());
     expect(map.homeOf(ann)).toBe(home);
     expect(map.soldierCoinsOf(ann)).toEqual(["silver"]);
