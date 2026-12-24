@@ -665,6 +665,8 @@ export const en = {
   "kingdom.mode.structure": "Fort",
   "kingdom.buildHint": "Mark your own soldiers, then build. Each one becomes the building for good.",
   "kingdom.build": "Build",
+  "kingdom.strategy": "Strategy",
+  "kingdom.strategyHint": "Optional. By default all soldiers go to the nearest mark and attack whatever stands in the way. Your choice applies at your next March or Hold.",
   "kingdom.who": "Who",
   "kingdom.goal": "Goal",
   "kingdom.contact": "On contact",

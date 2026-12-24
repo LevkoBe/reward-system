@@ -10,7 +10,7 @@ import { KingdomBanner } from "./KingdomBanner";
 import { KingdomLeaderboard } from "./KingdomLeaderboard";
 import { KingdomScenarioPanel } from "./KingdomScenarioPanel";
 import { KingdomStatus } from "./KingdomStatus";
-import { KingdomStrategyBar } from "./KingdomStrategyBar";
+import { KingdomStrategyDialog } from "./KingdomStrategyDialog";
 import { KingdomToolbar, type KingdomTool } from "./KingdomToolbar";
 import { Loading } from "./Loading";
 import { useKingdomView } from "./useKingdomView";
@@ -69,14 +69,14 @@ function KingdomBoard({ map, memberId }: { map: KingdomMap; memberId: string }) 
           onHold={() => commands.hold({ audience, strategy })}
           onBuild={build}
           onClearDraft={clearDraft}
-        />
-      )}
-      {isPlayable && !needsHome && tool === "targets" && (
-        <KingdomStrategyBar
-          audience={audience}
-          strategy={strategy}
-          onAudienceSelect={marchStrategy.selectAudience}
-          onStrategyChange={marchStrategy.changeStrategy}
+          strategyButton={
+            <KingdomStrategyDialog
+              audience={audience}
+              strategy={strategy}
+              onAudienceSelect={marchStrategy.selectAudience}
+              onStrategyChange={marchStrategy.changeStrategy}
+            />
+          }
         />
       )}
       <Box flow={isMobile ? "column" : "row"} width="fill" height="fill">

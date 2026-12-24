@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Dices, Eraser, Hammer, Shield, Swords } from "lucide-react";
 import { Body, Box, Button, SegmentedControl } from "@levkobe/c7one-dev";
 import { useI18n } from "../i18n/i18n";
@@ -19,6 +20,7 @@ interface KingdomToolbarProps {
   onHold: () => void;
   onBuild: () => void;
   onClearDraft: () => void;
+  strategyButton: ReactNode;
 }
 
 const toolbarClassName = "c7-align flex-wrap gap-3 px-4 py-2 sm:px-6";
@@ -37,7 +39,7 @@ function HomeToolbar({ hasLostHome, onRandomHome }: Pick<KingdomToolbarProps, "h
 
 export function KingdomToolbar(props: KingdomToolbarProps) {
   const { t } = useI18n();
-  const { tool, hasDraft, canMarch, onToolSelect, onMarch, onHold, onBuild, onClearDraft } = props;
+  const { tool, hasDraft, canMarch, onToolSelect, onMarch, onHold, onBuild, onClearDraft, strategyButton } = props;
   if (props.needsHome) return <HomeToolbar {...props} />;
   const toolItems = kingdomTools.map((value) => ({ value, label: t(`kingdom.mode.${value}`) }));
   const isBuilding = tool !== "targets";
@@ -62,6 +64,7 @@ export function KingdomToolbar(props: KingdomToolbarProps) {
           {t("kingdom.hold")}
         </Button>
       )}
+      {!isBuilding && strategyButton}
     </Box>
   );
 }

@@ -696,6 +696,8 @@ export const uk: Translation<typeof en, "uk"> = {
   "kingdom.mode.structure": "Форт",
   "kingdom.buildHint": "Позначте своїх воїнів і будуйте. Кожен назавжди стає будівлею.",
   "kingdom.build": "Будувати",
+  "kingdom.strategy": "Стратегія",
+  "kingdom.strategyHint": "Необов'язково. Типово всі солдати йдуть до найближчої позначки й атакують усе на шляху. Вибір діє з наступним «Вперед» чи «Стояти».",
   "kingdom.who": "Хто",
   "kingdom.goal": "Мета",
   "kingdom.contact": "При зустрічі",

@@ -1,30 +1,6 @@
 # Plans
 
 - [ ] icon picker has no scroller (add if it should)
-- [ ] consider implementing simple-strategy engine, like a simpler version of "Scratch" for warrior movement
-  - [x] What is the default strategy? Move to the closest available target (mark), then stop once reached (any) point.
-  - [x] Am I right at thinking that there is no "collective" "conscious" or anything similar? Only strategy-per-character?
-  - [ ] The strategy builder could probably account for the next rules:
-    - [x] work with [individual soldier | grouped soldiers (connected clusters) | all]
-    - [x] move towards [marks]
-    - [x] prioritize marks with formula, e.g., {distance(home, mark) - 3\*distance(mover, mark)} (I tried recreating idea of the current logic)
-    - [ ] move on [anything | only marks]
-    - [ ] move with [straightforward path | dfs | dijkstra]
-    - [ ] attack in mood [any | angry] (needs adding "mood"/"relationships"/"war" or similar mechanism)
-  - [x] Test with scenarios:
-    - [x] 1 soldier - 1 mark
-    - [x] 3 dispersed soldiers - no mark
-    - [x] 3 dispersed soldiers - 1 mark
-    - [x] 3 dispersed soldiers - 2 dispersed marks
-    - [x] 3 dispersed soldiers - 3 dispersed marks
-    - [x] 3 soldiers near home on opposite sides
-      - [x] 2 marks on opposite sides (one close, one far)
-      - [x] 2 far marks in one direction, 1 close in another
-      - [x] 1 far mark in one direction, 2 close in another
-- [x] rewrite rules to be clearer and more intuitive:
-  - [x] "A soldier that stands still defends at double value, and the map draws its square as a crossed box, like a crate. It stands still when it holds a reached target, when its own soldiers block every step closer, or when you Hold. A soldier that moved this hour has no box." -> "A soldier that stands still defends at double value, and the map draws its square as a crossed box. Appears 1 hour (1 move) after warrior made moved if it stopped"
-  - [x] "A step onto an enemy is an attack. The attacker wins with a chance of its value against the defender's: a gold soldier is worth 27 copper, so it beats a copper one almost every time. A winner takes the square. A loser is gone." -> "When different warriors move into the same cell, they fight. For each one, the chance of death is `1/([2 if defense else 1]*[its value in copper])`, e.g., for silver warrior in defending position his chance of death is `1/(2\*9)` (around 5.5% chance of death). Hence stronger warriors may defend for longer periods of time."
-- [ ]
 
 # Ideation
 

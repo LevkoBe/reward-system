@@ -130,7 +130,7 @@ A square map that you share with the other players. It is always 32 × 32 with t
 
 #### Strategy
 
-Beside **March** you choose how your soldiers march:
+Optional. Without it, all your soldiers go to the nearest mark and attack whatever stands in the way. For more control, tap the **Strategy** button (sliders icon) beside **Hold**; your choice applies at your next **March** or **Hold**:
 
 | Choice | Options |
 | --- | --- |
