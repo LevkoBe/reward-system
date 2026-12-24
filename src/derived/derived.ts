@@ -106,13 +106,22 @@ export { inboxOf } from "./inbox";
 export type { InboxEntry, InboxSources } from "./inbox";
 export type { DeclinedLine, SubmissionLine } from "./submissionLines";
 export {
-  replayKingdom,
-  replayKingdomAsOf,
+  playKingdom,
+  playKingdomAsOf,
+  latestCheckpointDawnMs,
   msUntilNextTick,
-  terrainOf,
-  allSquares,
+  checkpointRowsOf,
+  boardOf,
+  currentGameOf,
+  trophyBoardOf,
+  trophyOwnerIdAt,
+  startOfDayMs,
+  kingdomScenarios,
+  scenarioMapOf,
+  marchScenarioHours,
+  scenarioWithMemberIds,
 } from "./kingdom/kingdom";
-export type { KingdomInputs, KingdomMap, Soldier, Territory } from "./kingdom/kingdom";
+export type { KingdomInputs, KingdomMap, Soldier, PlanAudience } from "./kingdom/kingdom";
 export { owedSponsorPayments } from "./sponsorship";
 export { earnRecordsOf, spendRecordsOf } from "./recordsOf";
 export { logRowsOf } from "./logRows";

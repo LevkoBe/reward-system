@@ -1,0 +1,159 @@
+import { describe, expect, it } from "vitest";
+import { kingdomScenarios, scenarioMapOf, type ArmySetup } from "../scenarios";
+import { at, mapWith, marchScenarioHours, pointsOf } from "./kingdomFixtures";
+
+const ann = "ann";
+const home = { x: 8, y: 8 };
+
+function heldTargetCount(army: ArmySetup, hours: number): number {
+  const map = mapWith([army]);
+  marchScenarioHours(map, hours);
+  return map.heldTargetsOf(army.memberId).length;
+}
+
+const ownersListScenarios = kingdomScenarios.filter(({ armies }) => armies.length === 1);
+
+describe("kingdom scenarios", () => {
+  it.each(ownersListScenarios)("$name: ends with as many marks held as there are soldiers to hold them", (scenario) => {
+    const [army] = scenario.armies;
+    const map = scenarioMapOf(scenario);
+    marchScenarioHours(map, 30);
+    const targetCount = army.targets?.length ?? 0;
+    expect(map.heldTargetsOf(army.memberId)).toHaveLength(Math.min(targetCount, army.soldiers?.length ?? 0));
+  });
+
+  it("1 soldier, 1 mark: the soldier walks one square an hour and stands still on the mark", () => {
+    const map = mapWith([{ memberId: ann, home, soldiers: [{ at: { x: 2, y: 2 } }], targets: [{ x: 5, y: 2 }] }]);
+    marchScenarioHours(map, 2);
+    expect(pointsOf(map, ann)).toEqual([{ x: 4, y: 2 }]);
+    marchScenarioHours(map, 3, 2);
+    expect(pointsOf(map, ann)).toEqual([{ x: 5, y: 2 }]);
+    expect(map.isStandingStill(at({ x: 5, y: 2 }))).toBe(true);
+  });
+
+  it("3 dispersed soldiers, 1 mark: once the mark is held, the others stop where they are", () => {
+    const map = scenarioMapOf(kingdomScenarios.find(({ name }) => name === "3 dispersed soldiers, 1 mark")!);
+    marchScenarioHours(map, 30);
+    const stoppedSquares = map.squaresOf("first");
+    marchScenarioHours(map, 5, 40);
+    expect(map.squaresOf("first")).toEqual(stoppedSquares);
+    expect(map.isDefending("first")).toBe(true);
+  });
+});
+
+describe("kingdom strategies", () => {
+  const marks = [{ x: 2, y: 8 }, { x: 14, y: 8 }];
+
+  it("nearest sends each soldier to its own nearest mark", () => {
+    const army = { memberId: ann, home, soldiers: [{ at: { x: 6, y: 8 } }, { at: { x: 10, y: 8 } }], targets: marks };
+    expect(heldTargetCount(army, 10)).toBe(2);
+  });
+
+  it("all to one mark sends every soldier to the same mark first", () => {
+    const map = mapWith([{ memberId: ann, home, soldiers: [{ at: { x: 6, y: 8 } }, { at: { x: 10, y: 8 } }], targets: marks, strategy: { goal: "together" } }]);
+    marchScenarioHours(map, 3);
+    const [left, right] = pointsOf(map, ann).sort((a, b) => a.x - b.x);
+    expect(Math.sign(left.x - 8)).toBe(Math.sign(right.x - 8));
+  });
+
+  it("near home takes the mark closest to home first", () => {
+    const map = mapWith([{ memberId: ann, home: { x: 12, y: 8 }, soldiers: [{ at: { x: 6, y: 8 } }], targets: marks, strategy: { goal: "nearHome" } }]);
+    marchScenarioHours(map, 2);
+    expect(pointsOf(map, ann)).toEqual([{ x: 8, y: 8 }]);
+  });
+
+  it("a plan for one coin overrides the plan for all, and a plan for all replaces it again", () => {
+    const map = mapWith([
+      {
+        memberId: ann,
+        home,
+        soldiers: [{ at: { x: 8, y: 2 }, coin: "gold" }, { at: { x: 8, y: 14 } }],
+        targets: [{ x: 15, y: 15 }],
+        planByCoin: { gold: { targets: [] } },
+      },
+    ]);
+    marchScenarioHours(map, 2);
+    expect(map.soldierOn(at({ x: 8, y: 2 }))?.coin).toBe("gold");
+    map.setPlan(ann, "all", { targets: [at({ x: 15, y: 15 })], strategy: map.planByAudienceOf(ann).get("all")!.strategy });
+    marchScenarioHours(map, 1, 10);
+    expect(map.soldierOn(at({ x: 8, y: 2 }))).toBeUndefined();
+  });
+
+  it("a garrison keeps the strongest soldiers at home while the rest march", () => {
+    const map = mapWith([
+      {
+        memberId: ann,
+        home,
+        soldiers: [{ at: home, coin: "silver" }, { at: { x: 8, y: 9 } }],
+        targets: [{ x: 8, y: 14 }],
+        strategy: { garrison: 1 },
+      },
+    ]);
+    marchScenarioHours(map, 8);
+    expect(map.soldierOn(at(home))?.coin).toBe("silver");
+    expect(map.heldTargetsOf(ann)).toEqual([at({ x: 8, y: 14 })]);
+  });
+
+  it("hold the line never steps onto an enemy, attack does, and switching back attacks again", () => {
+    const enemy = { memberId: "bob", home: { x: 15, y: 15 }, soldiers: [{ at: { x: 3, y: 0 }, coin: "copper" as const }] };
+    const lineArmy = (contact: "attack" | "holdLine") => ({
+      memberId: ann,
+      home,
+      soldiers: [{ at: { x: 2, y: 0 }, coin: "gold" as const }],
+      targets: [{ x: 3, y: 0 }],
+      strategy: { contact },
+    });
+    const holding = mapWith([lineArmy("holdLine"), enemy]);
+    marchScenarioHours(holding, 3);
+    expect(holding.soldierOn(at({ x: 3, y: 0 }))?.memberId).toBe("bob");
+    const attacking = mapWith([lineArmy("attack"), enemy]);
+    marchScenarioHours(attacking, 1);
+    expect(attacking.soldierOn(at({ x: 3, y: 0 }))?.memberId).not.toBe("bob");
+    holding.setPlan(ann, "all", { targets: [at({ x: 3, y: 0 })], strategy: { goal: "nearest", contact: "attack", garrison: 0 } });
+    marchScenarioHours(holding, 1, 20);
+    expect(holding.soldierOn(at({ x: 3, y: 0 }))?.memberId).not.toBe("bob");
+  });
+
+  it("go around walks past enemies instead of through them", () => {
+    const wall = [0, 1, 2, 3].map((y) => ({ at: { x: 5, y }, coin: "gold" as const }));
+    const map = mapWith([
+      { memberId: ann, home, soldiers: [{ at: { x: 4, y: 0 } }], targets: [{ x: 6, y: 0 }], strategy: { contact: "goAround" } },
+      { memberId: "bob", home: { x: 15, y: 15 }, soldiers: wall },
+    ]);
+    marchScenarioHours(map, 12);
+    expect(map.heldTargetsOf(ann)).toEqual([at({ x: 6, y: 0 })]);
+    expect(map.squaresOf("bob")).toHaveLength(4);
+  });
+});
+
+describe("kingdom roads", () => {
+  const roadRow = (coin: "copper" | "bronze") => Array.from({ length: 16 }, (_, x) => ({ at: { x, y: 0 }, coin }));
+
+  it.each([
+    { coin: "copper" as const, steps: 2 },
+    { coin: "bronze" as const, steps: 4 },
+  ])("a $coin road carries a soldier $steps squares an hour", ({ coin, steps }) => {
+    const map = mapWith([{ memberId: ann, home, soldiers: [{ at: { x: 0, y: 0 } }], targets: [{ x: 15, y: 0 }] }], { roads: roadRow(coin) });
+    marchScenarioHours(map, 1);
+    expect(pointsOf(map, ann)).toEqual([{ x: steps, y: 0 }]);
+  });
+
+  it("gives its speed only while the soldier stays on it", () => {
+    const shortRoad = [0, 1].map((x) => ({ at: { x, y: 0 }, coin: "bronze" as const }));
+    const map = mapWith([{ memberId: ann, home, soldiers: [{ at: { x: 0, y: 0 } }], targets: [{ x: 15, y: 0 }] }], { roads: shortRoad });
+    marchScenarioHours(map, 1);
+    expect(pointsOf(map, ann)).toEqual([{ x: 2, y: 0 }]);
+  });
+
+  it("is used by any army, not only its builder's", () => {
+    const map = mapWith(
+      [
+        { memberId: ann, home, soldiers: [] },
+        { memberId: "bob", home: { x: 15, y: 15 }, soldiers: [{ at: { x: 0, y: 0 } }], targets: [{ x: 15, y: 0 }] },
+      ],
+      { roads: roadRow("copper") },
+    );
+    marchScenarioHours(map, 1);
+    expect(pointsOf(map, "bob")).toEqual([{ x: 2, y: 0 }]);
+  });
+});
