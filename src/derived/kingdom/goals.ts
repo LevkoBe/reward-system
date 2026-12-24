@@ -1,5 +1,5 @@
 import { coinRankOf, type GoalKind } from "../../rules/rules";
-import { groupedBy, sum } from "../rowMath";
+import { groupedBy } from "../rowMath";
 import type { KingdomMap, Plan } from "./KingdomMap";
 
 export type PathDistancesOf = (plan: Plan, goal: number) => readonly number[];
@@ -12,12 +12,23 @@ interface PlanSquad {
 interface Assignment {
   map: KingdomMap;
   memberId: string;
-  walkers: readonly number[];
+  soldiers: readonly number[];
+  targets: readonly number[];
   openTargets: readonly number[];
   distanceBetween: (square: number, target: number) => number;
 }
 
 type GoalBySquare = Map<number, number>;
+
+function walkersOf({ soldiers, targets }: Assignment): number[] {
+  const targetSet = new Set(targets);
+  return soldiers.filter((square) => !targetSet.has(square));
+}
+
+function homeDistanceOf({ map, memberId }: Assignment): (square: number) => number {
+  const home = map.homeOf(memberId)!;
+  return (square) => map.board.manhattanDistance(home, square);
+}
 
 function nearestTargetOf(square: number, { openTargets, distanceBetween }: Assignment): number | undefined {
   let nearest: number | undefined;
@@ -35,15 +46,16 @@ function sameGoalForAll(walkers: readonly number[], goal: number | undefined): G
 
 function nearestGoals(assignment: Assignment): GoalBySquare {
   const goalBySquare: GoalBySquare = new Map();
-  for (const square of assignment.walkers) {
+  for (const square of walkersOf(assignment)) {
     const goal = nearestTargetOf(square, assignment);
     if (goal !== undefined) goalBySquare.set(square, goal);
   }
   return goalBySquare;
 }
 
-function spreadGoals({ walkers, openTargets, distanceBetween }: Assignment): GoalBySquare {
-  const pairs = walkers
+function spreadGoals(assignment: Assignment): GoalBySquare {
+  const { openTargets, distanceBetween } = assignment;
+  const pairs = walkersOf(assignment)
     .flatMap((square) => openTargets.map((target) => ({ square, target, distance: distanceBetween(square, target) })))
     .filter(({ distance }) => distance !== Infinity)
     .sort((a, b) => a.distance - b.distance || a.target - b.target || a.square - b.square);
@@ -57,25 +69,38 @@ function spreadGoals({ walkers, openTargets, distanceBetween }: Assignment): Goa
   return goalBySquare;
 }
 
-function togetherGoals({ walkers, openTargets, distanceBetween }: Assignment): GoalBySquare {
-  const totalDistanceByTarget = new Map(openTargets.map((target) => [target, sum(walkers.map((square) => distanceBetween(square, target)))]));
-  const reachable = openTargets.filter((target) => totalDistanceByTarget.get(target) !== Infinity);
-  const goal = reachable.sort((a, b) => totalDistanceByTarget.get(a)! - totalDistanceByTarget.get(b)! || a - b)[0];
-  return sameGoalForAll(walkers, goal);
+function targetsFromHomeOutward(assignment: Assignment, targets: readonly number[]): number[] {
+  const distanceOf = homeDistanceOf(assignment);
+  return [...targets].sort((a, b) => distanceOf(a) - distanceOf(b) || a - b);
 }
 
-function nearHomeGoals({ map, memberId, walkers, openTargets }: Assignment): GoalBySquare {
-  const home = map.homeOf(memberId)!;
-  const homeDistanceOf = (target: number) => map.board.manhattanDistance(home, target);
-  const goal = [...openTargets].sort((a, b) => homeDistanceOf(a) - homeDistanceOf(b) || a - b)[0];
+function nearHomeGoals(assignment: Assignment): GoalBySquare {
+  return sameGoalForAll(walkersOf(assignment), targetsFromHomeOutward(assignment, assignment.openTargets)[0]);
+}
+
+function farFromHomeGoals(assignment: Assignment): GoalBySquare {
+  const fromHomeOutward = targetsFromHomeOutward(assignment, assignment.openTargets);
+  return sameGoalForAll(walkersOf(assignment), fromHomeOutward[fromHomeOutward.length - 1]);
+}
+
+function pathGoals(assignment: Assignment): GoalBySquare {
+  const pathMarks = targetsFromHomeOutward(assignment, assignment.targets);
+  const open = new Set(assignment.openTargets);
+  let goalIndex = pathMarks.length - 1;
+  while (goalIndex >= 0 && !open.has(pathMarks[goalIndex])) goalIndex--;
+  if (goalIndex < 0) return new Map();
+  const goal = pathMarks[goalIndex];
+  const holdingMarks = new Set(pathMarks.slice(goalIndex + 1));
+  const walkers = assignment.soldiers.filter((square) => !holdingMarks.has(square) && assignment.distanceBetween(square, goal) !== Infinity);
   return sameGoalForAll(walkers, goal);
 }
 
 const goalsByKind: Record<GoalKind, (assignment: Assignment) => GoalBySquare> = {
   nearest: nearestGoals,
   spread: spreadGoals,
-  together: togetherGoals,
+  path: pathGoals,
   nearHome: nearHomeGoals,
+  farFromHome: farFromHomeGoals,
 };
 
 function squadsOf(map: KingdomMap, memberId: string): PlanSquad[] {
@@ -95,14 +120,14 @@ function garrisonOf(map: KingdomMap, memberId: string, { plan, squares }: PlanSq
 function squadGoals(map: KingdomMap, memberId: string, squad: PlanSquad, pathDistancesOf: PathDistancesOf): GoalBySquare {
   const { plan } = squad;
   const garrison = garrisonOf(map, memberId, squad);
-  const targets = new Set(plan.targets);
-  const walkers = squad.squares.filter((square) => !garrison.includes(square) && !targets.has(square));
+  const soldiers = squad.squares.filter((square) => !garrison.includes(square));
   const openTargets = plan.targets.filter((target) => !map.isHeldBy(memberId, target));
   const pathDistancesByTarget = new Map(openTargets.map((target) => [target, pathDistancesOf(plan, target)]));
   const assignment: Assignment = {
     map,
     memberId,
-    walkers,
+    soldiers,
+    targets: plan.targets,
     openTargets,
     distanceBetween: (square, target) => pathDistancesByTarget.get(target)![square],
   };

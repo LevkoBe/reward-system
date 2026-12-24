@@ -49,17 +49,36 @@ describe("kingdom strategies", () => {
     expect(heldTargetCount(army, 10)).toBe(2);
   });
 
-  it("all to one mark sends every soldier to the same mark first", () => {
-    const map = mapWith([{ memberId: ann, home, soldiers: [{ at: { x: 6, y: 8 } }, { at: { x: 10, y: 8 } }], targets: marks, strategy: { goal: "together" } }]);
-    marchScenarioHours(map, 3);
-    const [left, right] = pointsOf(map, ann).sort((a, b) => a.x - b.x);
-    expect(Math.sign(left.x - 8)).toBe(Math.sign(right.x - 8));
-  });
-
   it("near home takes the mark closest to home first", () => {
     const map = mapWith([{ memberId: ann, home: { x: 12, y: 8 }, soldiers: [{ at: { x: 6, y: 8 } }], targets: marks, strategy: { goal: "nearHome" } }]);
     marchScenarioHours(map, 2);
     expect(pointsOf(map, ann)).toEqual([{ x: 8, y: 8 }]);
+  });
+
+  it("far from home takes the mark farthest from home first", () => {
+    const map = mapWith([{ memberId: ann, home: { x: 12, y: 8 }, soldiers: [{ at: { x: 6, y: 8 } }], targets: marks, strategy: { goal: "farFromHome" } }]);
+    marchScenarioHours(map, 2);
+    expect(pointsOf(map, ann)).toEqual([{ x: 4, y: 8 }]);
+  });
+
+  const pathMarks = [
+    ...Array.from({ length: 7 }, (_, index) => ({ x: 4, y: 4 + index })),
+    ...Array.from({ length: 6 }, (_, index) => ({ x: 5 + index, y: 10 })),
+  ];
+
+  it("marks as path walks along the marks to the farthest one instead of cutting the corner", () => {
+    const map = mapWith([{ memberId: ann, home: { x: 4, y: 2 }, soldiers: [{ at: { x: 4, y: 3 } }], targets: pathMarks, strategy: { goal: "path" } }]);
+    marchScenarioHours(map, 7);
+    expect(pointsOf(map, ann)).toEqual([{ x: 4, y: 10 }]);
+    marchScenarioHours(map, 6);
+    expect(pointsOf(map, ann)).toEqual([{ x: 10, y: 10 }]);
+  });
+
+  it("marks as path fills the path from its far end", () => {
+    const soldiers = [{ at: { x: 4, y: 3 } }, { at: { x: 3, y: 3 } }];
+    const map = mapWith([{ memberId: ann, home: { x: 4, y: 2 }, soldiers, targets: pathMarks, strategy: { goal: "path" } }]);
+    marchScenarioHours(map, 30);
+    expect(pointsOf(map, ann).sort((a, b) => a.x - b.x)).toEqual([{ x: 9, y: 10 }, { x: 10, y: 10 }]);
   });
 
   it("a plan for one coin overrides the plan for all, and a plan for all replaces it again", () => {

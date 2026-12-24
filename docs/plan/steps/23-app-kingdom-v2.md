@@ -34,7 +34,7 @@ Make the Kingdom cheap to replay, fair, and hard to corrupt, and add strategies,
   - A **fort** (structure) belongs to its builder, counts as territory, and takes attacks instead of the soldier on it, at its copper value × 4.
 - **Strategies** live in a `plan` order:
   - **Who:** all soldiers, or one coin. A plan for all replaces every plan.
-  - **Goal:** nearest / one per mark / all to one / closest to home first.
+  - **Goal:** nearest (default) / one per mark / marks as path / nearest mark to home / farthest mark from home. Marks as path finds paths where every unmarked square costs as much as the whole board, so soldiers keep to the marks.
   - **On contact:** attack / hold the line / go around.
   - **Garrison:** 0 / 1 / 3.
 - **Games:**

@@ -12,6 +12,7 @@ interface Intent {
   to: number;
 }
 
+const noSquares: ReadonlySet<number> = new Set();
 const attackSalt = 1;
 const arrivalSalt = 2;
 
@@ -45,14 +46,18 @@ export class HourMarch {
   }
 
   private pathDistancesOf(memberId: string, plan: Plan, goal: number): readonly number[] {
-    const heldTargets = this.heldTargetsOf(memberId);
+    const followsMarks = plan.strategy.goal === "path";
+    const ownWalls = followsMarks ? noSquares : this.heldTargetsOf(memberId);
     const avoidsEnemies = plan.strategy.contact === "goAround";
-    if (!avoidsEnemies && heldTargets.size === 0) return this.map.pathDistancesTo(goal);
-    const key = `${memberId}:${goal}:${avoidsEnemies}`;
+    if (!avoidsEnemies && !followsMarks && ownWalls.size === 0) return this.map.pathDistancesTo(goal);
+    const marks = new Set(plan.targets);
+    const offMarkSlowdown = this.map.board.squareCount;
+    const key = `${memberId}:${goal}:${avoidsEnemies}:${followsMarks ? plan.targets.join(",") : ""}`;
     return valueOrInserted(this.pathDistancesByDetourKey, key, () =>
-      this.map.pathDistancesAvoiding(
+      this.map.pathDistancesThrough(
         goal,
-        (square) => square !== goal && (heldTargets.has(square) || (avoidsEnemies && this.map.isEnemyOccupied(memberId, square))),
+        (square) => square !== goal && (ownWalls.has(square) || (avoidsEnemies && this.map.isEnemyOccupied(memberId, square))),
+        (square) => (followsMarks && !marks.has(square) ? offMarkSlowdown : 1),
       ),
     );
   }

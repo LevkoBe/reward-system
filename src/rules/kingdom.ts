@@ -15,7 +15,7 @@ export type CampaignKind = (typeof campaignKinds)[number];
 export const buildingKinds = ["road", "structure"] as const;
 export type BuildingKind = (typeof buildingKinds)[number];
 
-export const goalKinds = ["nearest", "spread", "together", "nearHome"] as const;
+export const goalKinds = ["nearest", "spread", "path", "nearHome", "farFromHome"] as const;
 export type GoalKind = (typeof goalKinds)[number];
 
 export const contactKinds = ["attack", "holdLine", "goAround"] as const;

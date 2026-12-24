@@ -235,8 +235,8 @@ export class KingdomMap {
     );
   }
 
-  pathDistancesAvoiding(goal: number, isWall: (square: number) => boolean): readonly number[] {
-    return pathDistancesTo(this.board, goal, { speedOf: (square) => this.speedOn(square), isWall });
+  pathDistancesThrough(goal: number, isWall: (square: number) => boolean, slowdownOf: (square: number) => number): readonly number[] {
+    return pathDistancesTo(this.board, goal, { speedOf: (square) => this.speedOn(square) / slowdownOf(square), isWall });
   }
 
   rememberAppliedOrder(orderId: string): void {

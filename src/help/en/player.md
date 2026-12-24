@@ -135,7 +135,7 @@ Optional. Without it, all your soldiers go to the nearest mark and attack whatev
 | Choice | Options |
 | --- | --- |
 | **Who** | **All soldiers**, or one coin only. A plan for one coin overrides the plan for all; a new plan for all soldiers replaces every plan. |
-| **Goal** | **Nearest mark** (each soldier goes to its own nearest mark), **One per mark** (each mark gets its own soldier, nearest pairs first), **All to one mark**, **Closest to home first** |
+| **Goal** | **Nearest mark** (each soldier goes to its own nearest mark), **One per mark** (each mark gets its own soldier, nearest pairs first), **Marks as path** (everyone walks along your marks, from one to the next, to the one farthest from home; the path fills from its far end), **Nearest mark to home** and **Farthest mark from home** (everyone heads for that mark; once a soldier holds it, the rest go on to the next one) |
 | **On contact** | **Attack**, **Hold the line** (never steps onto an enemy), **Go around** (walks around enemies) |
 | **Garrison** | Keep 0, 1 or 3 of the strongest soldiers at home |
 
