@@ -27,9 +27,13 @@ export function useSettle(isSettling: boolean): void {
   const ledger = useRows("ledger");
   const ledgerTable = useTable("ledger");
   const writtenKeys = useRef(new Set<string>());
+  const lastLedgerLength = useRef(0);
 
   useEffect(() => {
     if (!isSettling || status !== "ready") return;
+    const hasLostEntries = ledger.length < lastLedgerLength.current;
+    if (hasLostEntries) writtenKeys.current.clear();
+    lastLedgerLength.current = ledger.length;
     const catalog = { deeds, achievements };
     const owed = [
       ...owedBonuses({ members, catalog, records, offers, ledger }, new Date()),

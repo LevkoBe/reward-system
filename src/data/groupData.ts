@@ -8,6 +8,7 @@ export const {
   useRow,
   useTable,
   useReadEveryTable,
+  useTableCopies,
   useDataStatus,
   NewRecordForm,
   RecordEditForm,

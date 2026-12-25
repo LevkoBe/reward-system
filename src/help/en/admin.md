@@ -33,12 +33,13 @@ Their email must also be on the owner's list of Google test users (see `docs/set
 
 The header's group menu switches between groups on this device, creates a new one, and renames or deletes the current one. Deleting a local group erases its data. On the admin's device, deleting a shared group deletes its spreadsheet from Google Drive for good, for everyone; on other devices it only removes the group from that device. When a group's spreadsheet is gone, every device removes the group by itself and says so. If the spreadsheet comes back, its join link adds the group again.
 
-It also has **Export…** and **Import…** for deeds, rewards and achievements:
+### Export and import
 
-- **Export** saves a file with **everything I can see** (your deeds, the store and the rewards), **only mine**, or **the whole group, as a backup** (every table). A file never says who pays for a deed.
-- **Import** reads an export and adds **everything in the file** or **only what its author made**. A player's imports arrive as their own draft deeds and draft rewards. The admin's imports go straight into the store and the catalog. Deeds and achievements that don't fit the current format are skipped. An achievement whose name the group already has updates that achievement instead of adding a second one.
-- The admin can also pick **Replace the store with the file**: the store's deeds, the group rewards and the group achievements missing from the file are removed first, then the file is imported. A reward someone ordered is archived instead, so its order stays in the Inbox. Players' own deeds and rewards stay.
-- Categories are matched by name. The admin's import creates missing ones; a player's import puts items in the nearest existing category.
+The group menu's **Export** and **Import** open a list of checkboxes: deeds and rewards by category, achievements, and progress. Uncheck what you don't want. Unchecking a part hides everything under it, and a dash means that only some of it is checked. **Settings** has the same two buttons for the look. **Ctrl+S** exports and **Ctrl+O** imports both together.
+
+- **Deeds, rewards and achievements:** one with the same name and category as in the file is updated, and the rest are added. Nothing is ever deleted. The admin's import goes straight into the store and the catalog and creates missing categories. A player's import arrives as their own drafts in the nearest existing category, and changes only their own items, never the group's. A deed that doesn't fit the current format is skipped. A file never says who pays for a deed.
+- **Progress** is the whole group's: deeds done with their pay, achievements earned, coins and orders, and the kingdom. Anyone can export it, but only the admin can bring it back, and only into the group it came from. Each checked part **replaces** the group's current one, so export first if you may want today's progress again.
+- **Look** is this device's theme, shape and other look settings, with the themes and presets you saved.
 
 ## Your pages
 

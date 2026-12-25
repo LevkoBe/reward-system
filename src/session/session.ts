@@ -4,6 +4,8 @@ export { useCurrentMember, useIsMentorView } from "./useCurrentMember";
 export { useGroupRenaming } from "./useGroupRenaming";
 export { useGroupNameFromSettings } from "./useGroupNameFromSettings";
 export { GroupHeaderActions, GroupHeaderControls } from "./GroupHeaderActions";
+export { GroupTransferShortcuts } from "./GroupTransfer";
+export { useLookTitles } from "./useLookTitles";
 export { MemberGate } from "./MemberGate";
 export { MemberAvatar } from "./MemberAvatar";
 export { useSheetsSource, joinLinkOf } from "./groupSource";

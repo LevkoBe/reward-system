@@ -18,10 +18,12 @@ import {
   GroupHeaderActions,
   GroupHeaderControls,
   GroupSession,
+  GroupTransferShortcuts,
   MemberGate,
   useCurrentMember,
   useGroupNameFromSettings,
   useIsAdminDevice,
+  useLookTitles,
 } from "./session/session";
 
 function ignoreUnknownRoute() {}
@@ -73,11 +75,18 @@ function MemberPages({ member }: { member: Member }) {
 
 function CurrentMemberPages() {
   const member = useCurrentMember();
-  return member ? <MemberPages key={member.id} member={member} /> : null;
+  if (!member) return null;
+  return (
+    <>
+      <MemberPages key={member.id} member={member} />
+      <GroupTransferShortcuts member={member} />
+    </>
+  );
 }
 
 function GroupApp() {
   const { t } = useI18n();
+  const lookTitles = useLookTitles();
   const isAdminDevice = useIsAdminDevice();
   useSettle(isAdminDevice);
   useKingdomUpkeep(isAdminDevice);
@@ -97,7 +106,7 @@ function GroupApp() {
       headerActions={<GroupHeaderActions />}
       showThemeSwitcher
       showSettings
-      settingsTitleByCollection={{ look: t("settings.look") }}
+      settingsTitleByCollection={lookTitles}
     >
       <MemberGate loading={<Loading />}>
         <CurrentMemberPages />

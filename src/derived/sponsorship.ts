@@ -12,8 +12,14 @@ interface Request {
   memberId: string;
 }
 
+const sponsorPaymentPrefix = "sponsor:";
+
 export function sponsorPaymentKey(requestId: string): string {
-  return `sponsor:${requestId}`;
+  return `${sponsorPaymentPrefix}${requestId}`;
+}
+
+export function sponsoredRequestIdOf(paymentKey: string): string {
+  return paymentKey.startsWith(sponsorPaymentPrefix) ? paymentKey.slice(sponsorPaymentPrefix.length) : paymentKey;
 }
 
 export function sponsorIdByRequest<Item, Asked extends Request>(

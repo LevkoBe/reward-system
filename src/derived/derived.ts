@@ -24,7 +24,7 @@ export { deedEvents } from "./deedEvents";
 export {
   categoriesOfSideInTreeOrder,
   categoryChain,
-  pathByCategoryId,
+  placedCategoryIds,
   pickedCategoryFilter,
   uncategorizedId,
   isUnderCategory,
@@ -124,7 +124,7 @@ export {
   scenarioWithMemberIds,
 } from "./kingdom/kingdom";
 export type { KingdomInputs, KingdomMap, Soldier, PlanAudience } from "./kingdom/kingdom";
-export { owedSponsorPayments } from "./sponsorship";
+export { owedSponsorPayments, sponsoredRequestIdOf } from "./sponsorship";
 export { earnRecordsOf, spendRecordsOf } from "./recordsOf";
 export { logRowsOf } from "./logRows";
 export type { LogRow, LogSources } from "./logRows";
