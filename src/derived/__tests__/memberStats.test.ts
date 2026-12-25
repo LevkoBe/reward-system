@@ -29,7 +29,7 @@ describe("member stats", () => {
   });
 
   it("add the price of each approved completion up under the top-level category", () => {
-    expect(stats.earnedByTopCategory(window)).toEqual([{ category: "Chores", earned: 18 }]);
+    expect(stats.earnedByTopCategory(window)).toEqual([{ categoryId: chores.id, category: "Chores", earned: 18 }]);
   });
 });
 
@@ -52,7 +52,7 @@ describe("member stats dated by completion", () => {
   });
 
   it("add completions under their category in the window of their completion", () => {
-    expect(approvedLater.earnedByTopCategory(completionWeek)).toEqual([{ category: "Chores", earned: 18 }]);
+    expect(approvedLater.earnedByTopCategory(completionWeek)).toEqual([{ categoryId: chores.id, category: "Chores", earned: 18 }]);
   });
 
   it("show each completion on its own day in the completed-per-day heatmap", () => {

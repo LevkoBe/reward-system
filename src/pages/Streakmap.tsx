@@ -1,8 +1,9 @@
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef, type CSSProperties } from "react";
 import { Minus, X } from "lucide-react";
-import { Box, Icon, cn } from "@levkobe/c7one-dev";
+import { Box, Icon, cn, toneStripeStyleOf } from "@levkobe/c7one-dev";
 import type { StreakmapCell, StreakmapMark, StreakmapRow } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
+import { useCategoryColors } from "../look/look";
 import { StreakBadge } from "./StreakMarks";
 
 const deedColumnClassName = "sticky left-0 z-10 bg-bg-elevated p-0 text-left font-normal";
@@ -30,13 +31,17 @@ function DayCell({ cell, label }: { cell: StreakmapCell; label: string }) {
         aria-label={label}
         className={cn(
           "flex size-5.5 c7-center c7-round-sm text-[10px] leading-none tracking-tight text-fg-muted",
-          cell.mark === "done" && "c7-fill-accent text-bg-base",
+          cell.mark === "done" && "bg-(--tone)/45 text-fg-primary",
         )}
       >
         {cell.mark && <CellContent mark={cell.mark} streak={cell.streak} />}
       </span>
     </td>
   );
+}
+
+function rowToneStyleOf(categoryColor: string | undefined): CSSProperties {
+  return { "--tone": categoryColor ?? "var(--color-accent)" } as CSSProperties;
 }
 
 function useScrolledToEnd() {
@@ -52,6 +57,7 @@ export function Streakmap({ rows }: { rows: readonly StreakmapRow[] }) {
   const { t } = useI18n();
   const labelOf = useCellLabel();
   const scrollerRef = useScrolledToEnd();
+  const categoryColors = useCategoryColors();
   return (
     <Box ref={scrollerRef} width="fill" className="overflow-x-auto">
       <table className="border-separate border-spacing-0 text-sm">
@@ -69,9 +75,9 @@ export function Streakmap({ rows }: { rows: readonly StreakmapRow[] }) {
         </thead>
         <tbody>
           {rows.map(({ deed, currentStreak, cells }) => (
-            <tr key={deed.id}>
-              <th scope="row" className={deedColumnClassName}>
-                <span className="flex w-36 items-center gap-2 pr-2 sm:w-56">
+            <tr key={deed.id} style={rowToneStyleOf(categoryColors.colorOf(deed.categoryId))}>
+              <th scope="row" className={deedColumnClassName} style={toneStripeStyleOf("var(--tone)")}>
+                <span className="flex w-36 items-center gap-2 pr-2 pl-3 sm:w-56">
                   <span title={deed.name} className="min-w-0 flex-1 truncate">
                     {deed.name}
                   </span>

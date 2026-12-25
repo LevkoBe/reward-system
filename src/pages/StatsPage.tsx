@@ -5,6 +5,7 @@ import { periodWindow } from "@levkobe/c7one-dev/progression";
 import { useMemberStats, useStreakmap } from "../commands/commands";
 import { useRows } from "../data/data";
 import { useI18n } from "../i18n/i18n";
+import { useCategoryColors } from "../look/look";
 import {
   periodOptions,
   reportPeriods,
@@ -44,7 +45,10 @@ function MemberStatsView({
   const stats = useMemberStats(memberId);
   const window = periodWindow(period, new Date(), periodOptions);
   const dailyEarnings = stats.dailyEarnings(window);
-  const categoryEarnings = stats.earnedByTopCategory(window);
+  const categoryColors = useCategoryColors();
+  const categoryEarnings = stats
+    .earnedByTopCategory(window)
+    .map((earning) => ({ ...earning, color: categoryColors.colorOf(earning.categoryId) }));
   const completedDays = stats.completedPerDay();
   const streakmapRows = useStreakmap(memberId);
   return (
@@ -59,7 +63,7 @@ function MemberStatsView({
         title={t("stats.byCategory")}
         isEmpty={categoryEarnings.length === 0}
       >
-        <BarChart items={categoryEarnings} x="category" y="earned" />
+        <BarChart items={categoryEarnings} x="category" y="earned" color="color" />
       </StatsCard>
       <StatsCard
         title={t("stats.completedPerDay")}

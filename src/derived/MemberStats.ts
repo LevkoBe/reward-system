@@ -27,6 +27,7 @@ export interface DailyEarning {
 }
 
 export interface CategoryEarning {
+  categoryId: string | undefined;
   category: string;
   earned: number;
 }
@@ -97,6 +98,7 @@ export class MemberStats {
     const claimsInWindow = this.approvedClaims.filter((claim) => isWithin(claim.at, window));
     const claimsByCategory = groupedBy(claimsInWindow, (claim) => this.topCategoryOf(claim));
     return [...claimsByCategory].map(([categoryId, claims]) => ({
+      categoryId,
       category:
         this.catalog.categories.find((category) => category.id === categoryId)
           ?.name ?? "",
