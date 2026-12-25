@@ -15,8 +15,9 @@ const helpFileNamesByRole: Record<Role, readonly string[]> = {
 
 async function loadHelp(role: Role, locale: SeedLocale) {
   const textLoads = helpFileNamesByRole[role].map((fileName) => helpTextLoaderByPath[`../help/${locale}/${fileName}.md`]());
-  const [{ Markdown }, ...texts] = await Promise.all([import("@levkobe/c7one-dev/markdown"), ...textLoads]);
-  return { Markdown, text: texts.join("\n\n") };
+  const [{ Markdown, presets }, ...texts] = await Promise.all([import("@levkobe/c7one-dev/markdown"), ...textLoads]);
+  const helpPreset = { ...presets.document, tokens: { ...presets.document.tokens, "--md-measure": "100%" } };
+  return { Markdown, helpPreset, text: texts.join("\n\n") };
 }
 
 const helpLoadByKey = new Map<string, ReturnType<typeof loadHelp>>();
@@ -29,8 +30,12 @@ function helpLoadOf(role: Role, locale: SeedLocale): ReturnType<typeof loadHelp>
 
 function HelpContent({ role }: { role: Role }) {
   const { locale } = useI18n();
-  const { Markdown, text } = use(helpLoadOf(role, seedLocaleOf(locale)));
-  return <Markdown>{text}</Markdown>;
+  const { Markdown, helpPreset, text } = use(helpLoadOf(role, seedLocaleOf(locale)));
+  return (
+    <Markdown showContents preset={helpPreset}>
+      {text}
+    </Markdown>
+  );
 }
 
 export function HelpButton() {
@@ -41,7 +46,7 @@ export function HelpButton() {
   return (
     <>
       <IconButton icon={CircleHelp} label={t("help.title")} onClick={() => setIsOpen(true)} />
-      <Modal open={isOpen} onOpenChange={setIsOpen} title={t("help.title")} maxHeight="90vh" className="overflow-y-auto">
+      <Modal open={isOpen} onOpenChange={setIsOpen} title={t("help.title")} maxWidth="56rem" maxHeight="90vh">
         {isOpen && (
           <Suspense fallback={<Spinner />}>
             <HelpContent role={member.role} />

@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from "react";
-import { Box, Collection, Item, Select, Surface } from "@levkobe/c7one-dev";
+import { Box, Select, Surface, type LayoutProps } from "@levkobe/c7one-dev";
 import { BarChart, Heatmap, LineChart } from "@levkobe/c7one-dev/charts";
 import { periodWindow } from "@levkobe/c7one-dev/progression";
-import { useMemberStats } from "../commands/commands";
+import { useMemberStats, useStreakmap } from "../commands/commands";
 import { useRows } from "../data/data";
 import { useI18n } from "../i18n/i18n";
 import {
@@ -11,20 +11,23 @@ import {
   type ReportPeriod,
 } from "../rules/rules";
 import { useCurrentMember } from "../session/session";
+import { Streakmap } from "./Streakmap";
 import { useMemberNameById } from "./useMemberNameById";
 
 function StatsCard({
   title,
   isEmpty,
+  width = "fill<48rem",
   children,
 }: {
   title: string;
   isEmpty: boolean;
+  width?: LayoutProps["width"];
   children: ReactNode;
 }) {
   const { t } = useI18n();
   return (
-    <Surface elevated width="fill<48rem" title={title}>
+    <Surface elevated width={width} title={title}>
       {isEmpty ? <p className="text-fg-muted">{t("stats.empty")}</p> : children}
     </Surface>
   );
@@ -37,13 +40,13 @@ function MemberStatsView({
   memberId: string;
   period: ReportPeriod;
 }) {
-  const { t, tn } = useI18n();
+  const { t } = useI18n();
   const stats = useMemberStats(memberId);
   const window = periodWindow(period, new Date(), periodOptions);
   const dailyEarnings = stats.dailyEarnings(window);
   const categoryEarnings = stats.earnedByTopCategory(window);
   const completedDays = stats.completedPerDay();
-  const streaks = stats.streaks();
+  const streakmapRows = useStreakmap(memberId);
   return (
     <>
       <StatsCard
@@ -64,20 +67,8 @@ function MemberStatsView({
       >
         <Heatmap items={completedDays} />
       </StatsCard>
-      <StatsCard title={t("stats.streaks")} isEmpty={streaks.length === 0}>
-        <Collection
-          items={streaks}
-          keyExtractor={(deedStreak) => deedStreak.deed.id}
-          renderItem={({ deed, current, best }) => (
-            <Item
-              width="fill"
-              description={tn("stats.bestStreak", best)}
-              trailing={tn("stats.streakDays", current)}
-            >
-              {deed.name}
-            </Item>
-          )}
-        />
+      <StatsCard title={t("stats.streakmap")} width="fill<64rem" isEmpty={streakmapRows.length === 0}>
+        <Streakmap rows={streakmapRows} />
       </StatsCard>
     </>
   );

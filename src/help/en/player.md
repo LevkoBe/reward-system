@@ -137,7 +137,7 @@ Optional. Without it, all your soldiers go to the nearest mark and attack whatev
 | **Who** | **All soldiers**, or one coin only. A plan for one coin overrides the plan for all; a new plan for all soldiers replaces every plan. |
 | **Goal** | **Nearest marks** (each soldier goes to its own nearest mark), **One per mark** (each mark gets its own soldier, nearest pairs first), **Marks as path** (everyone walks along your marks, from one to the next, to the one farthest from home; the path fills from its far end), **Marks nearest home** and **Marks farthest from home** (each soldier gets its own mark; marks are taken in order of distance from home, each by its nearest free soldier) |
 | **On contact** | **Attack**, **Hold the line** (never steps onto an enemy), **Go around** (walks around enemies) |
-| **Garrison** | Keep 0, 1 or 3 of the strongest soldiers at home |
+| **Garrison** | How many of the strongest soldiers stay at home: any number from 0 |
 
 #### How warriors move and fight
 
@@ -186,5 +186,5 @@ The coins move once the admin's app settles the offer.
 ### Leaderboard, Stats, Log
 
 - **Leaderboard:** players ranked by **lifetime earned**, for all time, this month or this week. Spending and transfers don't lower it.
-- **Stats:** earnings per day, earnings by category, deeds completed per day, and current and best streaks.
+- **Stats:** earnings per day, earnings by category, deeds completed per day, and the **Streakmap**: your repeating deeds against the last 30 days, with the current streak beside each deed. A filled cell is a day you did it, with the length of the streak that day; **✕** is missed and **−** is skipped. A deed counts once it is approved.
 - **Log:** every coin that moved, filterable by member and type (earn, spend, bonus, transfer, adjustment, exchange, game, edit). A payout for a day says what it was for: each deed with its count, missed deeds, and deeds the admin didn't pay for. Click the row to see them with the admin's notes. **Edit** rows show the admin's changes to your deeds and rewards. A deed you delete after it was paid is only archived, so the log can still name it. **Advanced** shows it as plain text lines, filtered by any text or, with **Regex**, by a regular expression.

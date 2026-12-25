@@ -148,6 +148,10 @@ export class EarnRecords {
     return this.claimsInState("approved", memberId).filter(isStep);
   }
 
+  skipsAndMisses(memberId: string): Claim[] {
+    return this.claims.filter((claim) => claim.memberId === memberId && !isStep(claim) && this.isStanding(claim));
+  }
+
   completedAtByRequestId(memberId: string): Map<string, string> {
     const claimEntries = this.approvedSteps(memberId).map((claim): [string, string] => [claim.id, claim.at]);
     const submissionEntries = this.batches.submissionsOf(memberId).map((submission): [string, string] => [submission.id, submission.at]);
@@ -256,7 +260,11 @@ export class EarnRecords {
   }
 
   private standingClaimsOf(memberId: string, deedId: string, since?: Date): Claim[] {
-    return rowsSince(this.claimsOfMemberDeed(memberId, deedId), since).filter((claim) => this.claimState(claim) !== "rejected");
+    return rowsSince(this.claimsOfMemberDeed(memberId, deedId), since).filter((claim) => this.isStanding(claim));
+  }
+
+  private isStanding(claim: Claim): boolean {
+    return this.claimState(claim) !== "rejected";
   }
 
   private isRevocable(claim: Claim): boolean {

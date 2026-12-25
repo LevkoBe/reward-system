@@ -2,7 +2,6 @@ import {
   coinKinds,
   coinRankOf,
   contactKinds,
-  garrisonSizes,
   goalKinds,
   type Strategy,
 } from "../../rules/rules";
@@ -32,11 +31,11 @@ interface EncodedRealm {
 }
 
 function encodedPlan(audience: PlanAudience, { targets, strategy }: Plan): EncodedPlan {
-  return [audience, targets, goalKinds.indexOf(strategy.goal), contactKinds.indexOf(strategy.contact), garrisonSizes.indexOf(strategy.garrison)];
+  return [audience, targets, goalKinds.indexOf(strategy.goal), contactKinds.indexOf(strategy.contact), strategy.garrison];
 }
 
 function decodedPlan([audience, targets, goal, contact, garrison]: EncodedPlan): [PlanAudience, Plan] {
-  const strategy: Strategy = { goal: goalKinds[goal], contact: contactKinds[contact], garrison: garrisonSizes[garrison] };
+  const strategy: Strategy = { goal: goalKinds[goal], contact: contactKinds[contact], garrison };
   return [audience, { targets, strategy }];
 }
 

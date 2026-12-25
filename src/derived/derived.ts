@@ -95,6 +95,7 @@ export { catalogItemFilter } from "./catalogItemFilter";
 export { deedTodoSectionsOf, noDeedProgress } from "./deedTodoList";
 export type { DeedProgress } from "./deedTodoList";
 export type { CatalogItem, CatalogItemQuery } from "./catalogItemFilter";
+export type { StreakmapCell, StreakmapMark, StreakmapRow } from "./streakmap";
 export { MemberStats } from "./MemberStats";
 export type {
   DailyEarning,

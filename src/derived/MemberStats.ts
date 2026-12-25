@@ -2,7 +2,6 @@ import {
   addDays,
   dateRangeOf,
   dayKeyOf,
-  startOfDay,
   totalByDayKey,
 } from "@levkobe/c7one-dev";
 import {
@@ -15,10 +14,12 @@ import type { Claim, Deed, LedgerEntry } from "../data/data";
 import { copperValueOfPrice, missedDaysAllowed } from "../rules/rules";
 import { copperValueOfEntry, lifetimeEntries } from "./balance";
 import { categoryChain } from "./categoryChain";
+import { daysFrom } from "./daysFrom";
 import { deedEvents, type EarnCatalog } from "./deedEvents";
 import { isRepeatable } from "./deedKind";
 import { claimPriceOf } from "./itemPrices";
 import { groupedBy, rowById, sum } from "./rowMath";
+import { streakmapRowsOf, type StreakmapRow } from "./streakmap";
 
 export interface DailyEarning {
   day: Date;
@@ -39,13 +40,6 @@ export interface DeedStreak {
   deed: Deed;
   current: number;
   best: number;
-}
-
-function daysFrom(first: Date, last: Date): Date[] {
-  const days: Date[] = [];
-  for (let day = startOfDay(first); day <= last; day = addDays(day, 1))
-    days.push(day);
-  return days;
 }
 
 function datedByCompletion(
@@ -121,9 +115,11 @@ export class MemberStats {
           maxMissedDays: missedDaysAllowed,
           now: this.now,
         }),
-      }))
-      .filter((deedStreak) => deedStreak.best > 0)
-      .sort((first, second) => second.current - first.current);
+      }));
+  }
+
+  streakmap(skipsAndMisses: readonly Claim[]): StreakmapRow[] {
+    return streakmapRowsOf({ deeds: this.catalog.deeds, completions: this.events, skipsAndMisses, now: this.now });
   }
 
   bestStreak(): number {

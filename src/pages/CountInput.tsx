@@ -1,0 +1,27 @@
+import { Input } from "@levkobe/c7one-dev";
+
+interface CountInputProps {
+  id?: string;
+  "aria-label"?: string;
+  count: number;
+  onCountChange: (count: number) => void;
+}
+
+function wholeCountOf(text: string): number {
+  return Math.max(0, Math.floor(Number(text)));
+}
+
+export function CountInput({ count, onCountChange, ...labelling }: CountInputProps) {
+  return (
+    <Input
+      {...labelling}
+      type="number"
+      min={0}
+      step={1}
+      width={20}
+      value={count}
+      onFocus={(event) => event.target.select()}
+      onChange={(event) => onCountChange(wholeCountOf(event.target.value))}
+    />
+  );
+}

@@ -120,6 +120,16 @@ describe("kingdom checkpoints", () => {
     expect(atCheckpoint.targetsOf(ann)).toEqual([at({ x: 3, y: 12 })]);
   });
 
+  it("keep a garrison of any whole size, and drop one that isn't a whole count", () => {
+    const garrisonAfterCheckpoint = (garrison: number) => {
+      const strategy = { goal: "nearest", contact: "attack", garrison } as const;
+      const inputs = inputsWith({ orders: [settleOrder(ann, annHome), planOrder(ann, [bobHome], 1, { strategy })] });
+      const checkpoints = checkpointsOf(playAt(firstDawn, inputs), firstDawn);
+      return playAt(firstDawn, inputsWith({ checkpoints })).planByAudienceOf(ann).get("all")!.strategy.garrison;
+    };
+    expect([5, 120, -1, 2.5].map(garrisonAfterCheckpoint)).toEqual([5, 120, 0, 0]);
+  });
+
   it("can't show a time before the latest checkpoint", () => {
     const dawnMap = playAt(2 * firstDawn, inputsWith({ orders, ledger }));
     const checkpoints = checkpointsOf(dawnMap, 2 * firstDawn);

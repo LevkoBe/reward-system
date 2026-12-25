@@ -9,7 +9,6 @@ export {
   buildingKinds,
   goalKinds,
   contactKinds,
-  garrisonSizes,
   defaultStrategy,
   tickMs,
   dayMs,
@@ -33,7 +32,6 @@ export type {
   BuildingKind,
   GoalKind,
   ContactKind,
-  GarrisonSize,
   Strategy,
 } from "./kingdom";
 
@@ -153,6 +151,8 @@ export type ColorBy = (typeof colorBys)[number];
 export function missedDaysAllowed(streakLength: number): number {
   return String(streakLength).length;
 }
+
+export const streakmapDayCount = 30;
 
 export const streakBonusRate = 5;
 

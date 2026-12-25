@@ -21,13 +21,10 @@ export type GoalKind = (typeof goalKinds)[number];
 export const contactKinds = ["attack", "holdLine", "goAround"] as const;
 export type ContactKind = (typeof contactKinds)[number];
 
-export const garrisonSizes = [0, 1, 3] as const;
-export type GarrisonSize = (typeof garrisonSizes)[number];
-
 export interface Strategy {
   goal: GoalKind;
   contact: ContactKind;
-  garrison: GarrisonSize;
+  garrison: number;
 }
 
 export const defaultStrategy: Strategy = { goal: "nearest", contact: "attack", garrison: 0 };

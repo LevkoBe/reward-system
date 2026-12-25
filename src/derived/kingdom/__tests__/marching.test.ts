@@ -124,6 +124,13 @@ describe("kingdom strategies", () => {
     expect(map.heldTargetsOf(ann)).toEqual([at({ x: 8, y: 14 })]);
   });
 
+  it("a garrison of 5 keeps five soldiers from the mark, and one larger than the army keeps everyone", () => {
+    const soldiers = [6, 7, 8, 9, 10, 11].map((x) => ({ at: { x, y: 8 } }));
+    const targets = [6, 7, 8, 9, 10, 11].map((x) => ({ x, y: 14 }));
+    const heldWith = (garrison: number) => heldTargetCount({ memberId: ann, home, soldiers, targets, strategy: { garrison } }, 20);
+    expect([0, 5, 50].map(heldWith)).toEqual([6, 1, 0]);
+  });
+
   it("hold the line never steps onto an enemy, attack does, and switching back attacks again", () => {
     const enemy = { memberId: "bob", home: { x: 15, y: 15 }, soldiers: [{ at: { x: 3, y: 0 }, coin: "copper" as const }] };
     const lineArmy = (contact: "attack" | "holdLine") => ({

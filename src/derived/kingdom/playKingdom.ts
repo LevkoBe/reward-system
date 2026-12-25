@@ -4,7 +4,6 @@ import {
   contactKinds,
   dayMs,
   defaultStrategy,
-  garrisonSizes,
   goalKinds,
   tickMs,
   type KingdomOrderKind,
@@ -33,11 +32,15 @@ function choiceOr<Choice>(choices: readonly Choice[], value: unknown, fallback: 
   return choices.includes(value as Choice) ? (value as Choice) : fallback;
 }
 
+function wholeCountOr(value: unknown, fallback: number): number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : fallback;
+}
+
 function validStrategy(stored: Partial<Strategy> | undefined): Strategy {
   return {
     goal: choiceOr(goalKinds, stored?.goal, defaultStrategy.goal),
     contact: choiceOr(contactKinds, stored?.contact, defaultStrategy.contact),
-    garrison: choiceOr(garrisonSizes, stored?.garrison, defaultStrategy.garrison),
+    garrison: wholeCountOr(stored?.garrison, defaultStrategy.garrison),
   };
 }
 
