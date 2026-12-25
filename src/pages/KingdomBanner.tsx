@@ -3,24 +3,31 @@ import type { KingdomMap } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import { useKingdomOwnerById } from "./useKingdomOwnerById";
 
+function BannerText({ text }: { text: string }) {
+  return <Body className="px-4 py-2 font-medium sm:px-6">{text}</Body>;
+}
+
+interface KingdomWinnerBannerProps {
+  map: KingdomMap;
+  textOf: (winner: { name: string; share: number }) => string;
+}
+
+export function KingdomWinnerBanner({ map, textOf }: KingdomWinnerBannerProps) {
+  const ownerById = useKingdomOwnerById();
+  if (!map.winner) return null;
+  const { memberId } = map.winner;
+  return <BannerText text={textOf({ name: ownerById.get(memberId)?.name ?? "", share: map.sharePercentOf(memberId) })} />;
+}
+
 interface KingdomBannerProps {
   map: KingdomMap;
   hasStarted: boolean;
   isOnline: boolean;
 }
 
-function useBannerText({ map, hasStarted, isOnline }: KingdomBannerProps): string | undefined {
+export function KingdomBanner({ map, hasStarted, isOnline }: KingdomBannerProps) {
   const { t, locale } = useI18n();
-  const ownerById = useKingdomOwnerById();
-  const { winner } = map;
-  if (winner) {
-    return t("kingdom.winner", { name: ownerById.get(winner.memberId)?.name ?? "", share: map.sharePercentOf(winner.memberId) });
-  }
-  if (!hasStarted) return t("kingdom.startsAt", { time: new Date(map.gameInfo.startsAtMs).toLocaleString(locale) });
-  return isOnline ? undefined : t("kingdom.offline");
-}
-
-export function KingdomBanner(props: KingdomBannerProps) {
-  const text = useBannerText(props);
-  return text ? <Body className="px-4 py-2 font-medium sm:px-6">{text}</Body> : null;
+  if (map.winner) return <KingdomWinnerBanner map={map} textOf={(winner) => t("kingdom.winner", winner)} />;
+  if (!hasStarted) return <BannerText text={t("kingdom.startsAt", { time: new Date(map.gameInfo.startsAtMs).toLocaleString(locale) })} />;
+  return isOnline ? null : <BannerText text={t("kingdom.offline")} />;
 }

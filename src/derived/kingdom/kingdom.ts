@@ -7,4 +7,6 @@ export { kingdomBoard } from "./Board";
 export { migratedKingdomMap } from "./legacyMigration";
 export { currentGameOf, trophyBoardOf, trophyOwnerIdAt } from "./games";
 export { startOfDayMs } from "./soldierChanges";
-export { kingdomScenarios, scenarioMapOf, marchScenarioHours, scenarioWithMemberIds } from "./scenarios";
+export { kingdomScenarios, sandboxArmyIds } from "./scenarios";
+export type { KingdomScenarioName, SandboxArmyId } from "./scenarios";
+export { KingdomSandbox } from "./KingdomSandbox";

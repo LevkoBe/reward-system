@@ -120,11 +120,10 @@ export {
   trophyOwnerIdAt,
   startOfDayMs,
   kingdomScenarios,
-  scenarioMapOf,
-  marchScenarioHours,
-  scenarioWithMemberIds,
+  KingdomSandbox,
+  sandboxArmyIds,
 } from "./kingdom/kingdom";
-export type { KingdomInputs, KingdomMap, MarchOrder, Soldier, PlanAudience } from "./kingdom/kingdom";
+export type { KingdomInputs, KingdomMap, MarchOrder, Soldier, PlanAudience, KingdomScenarioName, SandboxArmyId } from "./kingdom/kingdom";
 export { owedSponsorPayments, sponsoredRequestIdOf } from "./sponsorship";
 export { earnRecordsOf, spendRecordsOf } from "./recordsOf";
 export { logRowsOf } from "./logRows";

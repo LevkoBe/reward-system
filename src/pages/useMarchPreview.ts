@@ -12,10 +12,10 @@ function playbackAnHourLater({ hourlyMaps, hour }: Playback): Playback | undefin
   return hour < hourlyMaps.length ? { hourlyMaps, hour: hour + 1 } : undefined;
 }
 
-export function useMarchPreview(map: KingdomMap, memberId: string, unsentOrder: MarchOrder | undefined) {
+export function useMarchPreview(map: KingdomMap, memberId: string, unsentOrder: MarchOrder | undefined, currentTime: () => Date) {
   const [playback, setPlayback] = useState<Playback>();
   const stop = () => setPlayback(undefined);
-  const play = () => setPlayback({ hourlyMaps: marchPreviewOf(map, memberId, new Date(), unsentOrder), hour: 1 });
+  const play = () => setPlayback({ hourlyMaps: marchPreviewOf(map, memberId, currentTime(), unsentOrder), hour: 1 });
 
   useEffect(stop, [map, memberId, unsentOrder]);
   useEffect(() => {

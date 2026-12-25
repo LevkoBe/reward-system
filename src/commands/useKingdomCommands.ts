@@ -1,14 +1,7 @@
 import { useTable } from "../data/data";
-import type { KingdomMap, MarchOrder } from "../derived/derived";
-import type { BuildingKind } from "../rules/rules";
-import { build, hold, march, settleHome, type KingdomTables } from "./kingdomCommands";
+import type { KingdomMap } from "../derived/derived";
+import { kingdomCommandsOf, type KingdomCommands } from "./kingdomCommands";
 
-export function useKingdomCommands(memberId: string, map: KingdomMap) {
-  const tables: KingdomTables = { kingdomOrders: useTable("kingdomOrders") };
-  return {
-    march: (order: MarchOrder) => march(tables, map, memberId, order),
-    hold: (order: Omit<MarchOrder, "targets">) => hold(tables, map, memberId, order),
-    build: (squares: readonly number[], building: BuildingKind) => build(tables, map, memberId, squares, building),
-    settleHome: (square?: number) => settleHome(tables, map, memberId, square),
-  };
+export function useKingdomCommands(memberId: string, map: KingdomMap): KingdomCommands {
+  return kingdomCommandsOf({ kingdomOrders: useTable("kingdomOrders") }, map, memberId);
 }

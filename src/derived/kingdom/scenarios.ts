@@ -1,6 +1,6 @@
 import { defaultStrategy, tickMs, type CoinKind, type Strategy } from "../../rules/rules";
 import { kingdomBoard, type BoardPoint } from "./Board";
-import { HourMarch } from "./HourMarch";
+import { marchHour } from "./kingdomHours";
 import { KingdomMap, type KingdomGameInfo, type KingdomSnapshot, type Plan, type PlanAudience } from "./KingdomMap";
 
 interface SoldierSetup {
@@ -9,8 +9,8 @@ interface SoldierSetup {
   isStill?: boolean;
 }
 
-export interface ArmySetup {
-  memberId: string;
+export interface ArmySetup<MemberId extends string = string> {
+  memberId: MemberId;
   home: BoardPoint;
   soldiers?: readonly SoldierSetup[];
   targets?: readonly BoardPoint[];
@@ -18,15 +18,32 @@ export interface ArmySetup {
   planByCoin?: Partial<Record<CoinKind, { targets: readonly BoardPoint[]; strategy?: Partial<Strategy> }>>;
 }
 
-export interface WorldSetup {
+export interface WorldSetup<MemberId extends string = string> {
   roads?: readonly { at: BoardPoint; coin: CoinKind }[];
-  structures?: readonly { at: BoardPoint; memberId: string; coin: CoinKind }[];
+  structures?: readonly { at: BoardPoint; memberId: MemberId; coin: CoinKind }[];
 }
 
-export interface KingdomScenario {
-  name: string;
-  armies: readonly ArmySetup[];
-  world?: WorldSetup;
+export type KingdomScenarioName =
+  | "oneSoldierOneMark"
+  | "dispersedNoMark"
+  | "dispersedOneMark"
+  | "dispersedTwoMarks"
+  | "dispersedThreeMarks"
+  | "nearHomeOppositeMarks"
+  | "nearHomeTwoFarOneClose"
+  | "nearHomeOneFarTwoClose"
+  | "roadAndFort";
+
+export interface ScenarioSetup<MemberId extends string = string> {
+  armies: readonly ArmySetup<MemberId>[];
+  world?: WorldSetup<MemberId>;
+}
+
+export const sandboxArmyIds = ["first", "second", "third", "fourth"] as const;
+export type SandboxArmyId = (typeof sandboxArmyIds)[number];
+
+export interface KingdomScenario extends ScenarioSetup<SandboxArmyId> {
+  name: KingdomScenarioName;
 }
 
 export const scenarioStartMs = Date.parse("2026-01-01T00:00:00Z");
@@ -56,7 +73,7 @@ function realmSnapshotOf(army: ArmySetup): KingdomSnapshot["realms"][number] {
   return { memberId: army.memberId, realm: { home: squareOf(army.home), planByAudience: planByAudienceOf(army) }, recruitCount: soldiers.length, soldiers };
 }
 
-export function scenarioMapOf({ armies, world = {} }: Pick<KingdomScenario, "armies" | "world">): KingdomMap {
+export function scenarioMapOf({ armies, world = {} }: ScenarioSetup): KingdomMap {
   return KingdomMap.fromSnapshot(kingdomBoard, scenarioGameInfo, {
     realms: armies.map(realmSnapshotOf),
     roads: (world.roads ?? []).map((road) => ({ square: squareOf(road.at), coin: road.coin })),
@@ -69,23 +86,7 @@ export function scenarioMapOf({ armies, world = {} }: Pick<KingdomScenario, "arm
 const firstScenarioHour = scenarioStartMs / tickMs + 1;
 
 export function marchScenarioHours(map: KingdomMap, hours: number, startHour = firstScenarioHour): void {
-  for (let hour = startHour; hour < startHour + hours; hour++) {
-    new HourMarch(map, hour).run();
-    map.declareWinnerIfAny(hour * tickMs);
-  }
-}
-
-export function scenarioWithMemberIds(scenario: KingdomScenario, memberIds: readonly string[]): KingdomScenario {
-  const memberIdOf = (index: number) => memberIds[index] ?? `member-${index}`;
-  const memberIdByPlaceholder = new Map(scenario.armies.map((army, index) => [army.memberId, memberIdOf(index)]));
-  return {
-    ...scenario,
-    armies: scenario.armies.map((army) => ({ ...army, memberId: memberIdByPlaceholder.get(army.memberId)! })),
-    world: {
-      ...scenario.world,
-      structures: scenario.world?.structures?.map((structure) => ({ ...structure, memberId: memberIdByPlaceholder.get(structure.memberId)! })),
-    },
-  };
+  for (let hour = startHour; hour < startHour + hours; hour++) marchHour(map, hour);
 }
 
 const scenarioHome = { x: 8, y: 8 };
@@ -93,36 +94,36 @@ const enemyHome = { x: 15, y: 15 };
 const dispersedSoldiers: SoldierSetup[] = [{ at: { x: 1, y: 1 } }, { at: { x: 14, y: 2 } }, { at: { x: 3, y: 13 } }];
 const soldiersNearHome: SoldierSetup[] = [{ at: { x: 6, y: 8 } }, { at: { x: 10, y: 8 } }, { at: { x: 8, y: 6 } }];
 
-function oneArmy(soldiers: readonly SoldierSetup[], targets: readonly BoardPoint[], strategy: Partial<Strategy> = {}): ArmySetup[] {
+function oneArmy(soldiers: readonly SoldierSetup[], targets: readonly BoardPoint[], strategy: Partial<Strategy> = {}): ArmySetup<SandboxArmyId>[] {
   return [{ memberId: "first", home: scenarioHome, soldiers, targets, strategy }];
 }
 
 export const kingdomScenarios: readonly KingdomScenario[] = [
-  { name: "1 soldier, 1 mark", armies: oneArmy([{ at: { x: 2, y: 2 } }], [{ x: 5, y: 2 }]) },
-  { name: "3 dispersed soldiers, no mark", armies: oneArmy(dispersedSoldiers, []) },
-  { name: "3 dispersed soldiers, 1 mark", armies: oneArmy(dispersedSoldiers, [{ x: 8, y: 4 }]) },
+  { name: "oneSoldierOneMark", armies: oneArmy([{ at: { x: 2, y: 2 } }], [{ x: 5, y: 2 }]) },
+  { name: "dispersedNoMark", armies: oneArmy(dispersedSoldiers, []) },
+  { name: "dispersedOneMark", armies: oneArmy(dispersedSoldiers, [{ x: 8, y: 4 }]) },
   {
-    name: "3 dispersed soldiers, 2 dispersed marks",
+    name: "dispersedTwoMarks",
     armies: oneArmy(dispersedSoldiers, [{ x: 2, y: 4 }, { x: 12, y: 4 }], { goal: "spread" }),
   },
   {
-    name: "3 dispersed soldiers, 3 dispersed marks",
+    name: "dispersedThreeMarks",
     armies: oneArmy(dispersedSoldiers, [{ x: 2, y: 4 }, { x: 12, y: 4 }, { x: 4, y: 11 }], { goal: "spread" }),
   },
   {
-    name: "Near home, 2 marks on opposite sides (one close, one far)",
+    name: "nearHomeOppositeMarks",
     armies: oneArmy(soldiersNearHome, [{ x: 4, y: 8 }, { x: 15, y: 8 }], { goal: "spread" }),
   },
   {
-    name: "Near home, 2 far marks in one direction, 1 close in another",
+    name: "nearHomeTwoFarOneClose",
     armies: oneArmy(soldiersNearHome, [{ x: 15, y: 6 }, { x: 15, y: 10 }, { x: 5, y: 8 }], { goal: "spread" }),
   },
   {
-    name: "Near home, 1 far mark in one direction, 2 close in another",
+    name: "nearHomeOneFarTwoClose",
     armies: oneArmy(soldiersNearHome, [{ x: 15, y: 8 }, { x: 5, y: 7 }, { x: 5, y: 9 }], { goal: "spread" }),
   },
   {
-    name: "Copper road and a fort",
+    name: "roadAndFort",
     armies: [
       { memberId: "first", home: { x: 0, y: 8 }, soldiers: [{ at: { x: 0, y: 8 }, coin: "silver" }], targets: [{ x: 12, y: 8 }] },
       { memberId: "second", home: enemyHome, soldiers: [{ at: { x: 12, y: 8 } }] },

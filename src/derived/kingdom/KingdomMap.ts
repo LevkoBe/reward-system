@@ -330,6 +330,10 @@ export class KingdomMap {
     if (leader && leader.size >= winningTerritoryShare * this.board.squareCount) this.winnerOrUndefined = { memberId: leader.memberId, atMs };
   }
 
+  copy(): KingdomMap {
+    return KingdomMap.fromSnapshot(this.board, this.gameInfo, this.toSnapshot());
+  }
+
   toSnapshot(): KingdomSnapshot {
     return {
       realms: this.memberIds().map((memberId) => ({

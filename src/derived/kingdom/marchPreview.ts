@@ -12,10 +12,6 @@ function realmWithoutAttacks(realm: Realm): Realm {
   return { ...realm, planByAudience: new Map(plans) };
 }
 
-function copyOf(map: KingdomMap): KingdomMap {
-  return KingdomMap.fromSnapshot(map.board, map.gameInfo, map.toSnapshot());
-}
-
 function copyWhereOnlyMemberMoves(map: KingdomMap, memberId: string): KingdomMap {
   const snapshot = map.toSnapshot();
   const realms = snapshot.realms.map((entry) => ({
@@ -31,6 +27,6 @@ export function marchPreviewOf(map: KingdomMap, memberId: string, now: Date, ord
   const nextHour = nextHourAfter(now.getTime());
   return Array.from({ length: previewHourCount }, (_, hoursLater) => {
     new HourMarch(marchingMap, nextHour + hoursLater).run();
-    return copyOf(marchingMap);
+    return marchingMap.copy();
   });
 }

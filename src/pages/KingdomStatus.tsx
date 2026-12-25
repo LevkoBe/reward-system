@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Skull, Sunrise, Swords } from "lucide-react";
 import { Box, Unit, useNow } from "@levkobe/c7one-dev";
 import { msUntilNextTick, type KingdomMap } from "../derived/derived";
@@ -14,7 +15,7 @@ function minutesAndSeconds(durationMs: number): string {
   return `${String(Math.floor(totalSeconds / 60)).padStart(2, "0")}:${seconds}`;
 }
 
-function NextMoveCountdown() {
+export function NextMoveCountdown() {
   const { t } = useI18n();
   const now = useNow(secondMs);
   return (
@@ -27,9 +28,11 @@ function NextMoveCountdown() {
 interface KingdomStatusProps {
   map: KingdomMap;
   memberId: string;
+  clock: ReactNode;
+  children: ReactNode;
 }
 
-export function KingdomStatus({ map, memberId }: KingdomStatusProps) {
+export function KingdomStatus({ map, memberId, clock, children }: KingdomStatusProps) {
   const { t } = useI18n();
   const upcoming = map.upcomingChangeOf(memberId);
   return (
@@ -43,10 +46,11 @@ export function KingdomStatus({ map, memberId }: KingdomStatusProps) {
         <LabelledStat icon={Skull} label={t("kingdom.losses")} value={<SoldierBadges coins={upcoming.lost} />} />
       )}
       <KingdomWinProgress map={map} />
-      <NextMoveCountdown />
+      {clock}
       <Unit as="span" className="text-fg-muted">
         {map.isDefending(memberId) ? t("kingdom.defending") : t("kingdom.marching")}
       </Unit>
+      {children}
     </Box>
   );
 }

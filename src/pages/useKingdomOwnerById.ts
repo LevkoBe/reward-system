@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { createContext, useContext, useMemo } from "react";
 import { useRows, type Profile } from "../data/data";
 import { memberName, profileOf } from "../derived/derived";
 import { goldenAngleColor } from "../look/look";
@@ -10,12 +10,14 @@ export interface KingdomOwner {
   symbolByCoin: Record<CoinKind, string>;
 }
 
-function symbolByCoinOf(profile: Profile | undefined): Record<CoinKind, string> {
+export const KingdomOwnerByIdContext = createContext<Map<string, KingdomOwner> | undefined>(undefined);
+
+export function symbolByCoinOf(profile?: Profile): Record<CoinKind, string> {
   const symbolOf = (coin: CoinKind) => profile?.[warriorSymbolFieldOf(coin)] || defaultWarriorSymbolByCoin[coin];
   return Object.fromEntries(coinKinds.map((coin) => [coin, symbolOf(coin)])) as Record<CoinKind, string>;
 }
 
-export function useKingdomOwnerById(): Map<string, KingdomOwner> {
+function useMemberOwnerById(): Map<string, KingdomOwner> {
   const members = useRows("members");
   const profiles = useRows("profiles");
   return useMemo(
@@ -33,4 +35,9 @@ export function useKingdomOwnerById(): Map<string, KingdomOwner> {
       ),
     [members, profiles],
   );
+}
+
+export function useKingdomOwnerById(): Map<string, KingdomOwner> {
+  const memberOwnerById = useMemberOwnerById();
+  return useContext(KingdomOwnerByIdContext) ?? memberOwnerById;
 }

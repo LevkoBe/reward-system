@@ -1,8 +1,7 @@
-import type { KingdomCheckpoint, KingdomGame, KingdomOrder, LedgerEntry } from "../../data/data";
+import type { KingdomCheckpoint, KingdomGame, KingdomOrder, LedgerEntry, NewRowIn } from "../../data/data";
 import {
   coinKinds,
   contactKinds,
-  dayMs,
   defaultStrategy,
   goalKinds,
   tickMs,
@@ -11,7 +10,7 @@ import {
 } from "../../rules/rules";
 import { kingdomBoard } from "./Board";
 import { mapFromCheckpointRows } from "./checkpointCodec";
-import { HourMarch } from "./HourMarch";
+import { nextDawnHour, playHour } from "./kingdomHours";
 import { KingdomMap, type KingdomGameInfo } from "./KingdomMap";
 import { nextHourAfter } from "./nextHourAfter";
 import { SoldierChangeQueue } from "./soldierChanges";
@@ -23,11 +22,7 @@ export interface KingdomInputs {
   ledger: readonly LedgerEntry[];
 }
 
-const hoursPerDay = dayMs / tickMs;
-
-function nextDawnHour(hour: number): number {
-  return (Math.floor(hour / hoursPerDay) + 1) * hoursPerDay;
-}
+export type NewKingdomOrder = NewRowIn<"kingdomOrders">;
 
 function choiceOr<Choice>(choices: readonly Choice[], value: unknown, fallback: Choice): Choice {
   return choices.includes(value as Choice) ? (value as Choice) : fallback;
@@ -45,7 +40,7 @@ function validStrategy(stored: Partial<Strategy> | undefined): Strategy {
   };
 }
 
-const applyByOrderKind: Record<KingdomOrderKind, (map: KingdomMap, order: KingdomOrder, squares: number[]) => void> = {
+const applyByOrderKind: Record<KingdomOrderKind, (map: KingdomMap, order: NewKingdomOrder, squares: number[]) => void> = {
   settle: (map, { memberId }, [wantedHome]) => {
     if (wantedHome !== undefined) map.settleHome(memberId, wantedHome);
   },
@@ -58,10 +53,14 @@ const applyByOrderKind: Record<KingdomOrderKind, (map: KingdomMap, order: Kingdo
   },
 };
 
-function applyOrder(map: KingdomMap, order: KingdomOrder): void {
-  if (map.winner) return;
+export function carryOutOrder(map: KingdomMap, order: NewKingdomOrder): void {
   const squares = (order.squares ?? []).filter((square) => map.board.isOnBoard(square));
   applyByOrderKind[order.kind]?.(map, order, squares);
+}
+
+function applyOrder(map: KingdomMap, order: KingdomOrder): void {
+  if (map.winner) return;
+  carryOutOrder(map, order);
   map.rememberAppliedOrder(order.id);
 }
 
@@ -79,9 +78,8 @@ class KingdomReplay {
   advance(fromMs: number, toMs: number): void {
     let hour = nextHourAfter(fromMs);
     while (hour * tickMs <= toMs && !this.map.winner) {
-      if (hour % hoursPerDay === 0) this.dawn(hour * tickMs);
-      const hasActed = new HourMarch(this.map, hour).run();
-      this.map.declareWinnerIfAny(hour * tickMs);
+      const dawnMs = hour * tickMs;
+      const hasActed = playHour(this.map, hour, () => this.soldierChanges.takeBefore(dawnMs));
       hour = hasActed ? hour + 1 : nextDawnHour(hour);
     }
   }
@@ -89,16 +87,6 @@ class KingdomReplay {
   finished(): KingdomMap {
     this.map.setUpcomingChanges(this.soldierChanges.takeBefore(Infinity));
     return this.map;
-  }
-
-  private dawn(dawnMs: number): void {
-    const changeByMember = this.soldierChanges.takeBefore(dawnMs);
-    for (const memberId of this.map.memberIds()) {
-      const change = changeByMember.get(memberId);
-      if (!change) continue;
-      this.map.reinforce(memberId, change.gained);
-      for (const coin of change.lost) this.map.kill(memberId, coin);
-    }
   }
 }
 

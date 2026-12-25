@@ -32,7 +32,7 @@ describe("kingdom scenarios", () => {
   });
 
   it("3 dispersed soldiers, 1 mark: once the mark is held, the others stop where they are", () => {
-    const map = scenarioMapOf(kingdomScenarios.find(({ name }) => name === "3 dispersed soldiers, 1 mark")!);
+    const map = scenarioMapOf(kingdomScenarios.find(({ name }) => name === "dispersedOneMark")!);
     marchScenarioHours(map, 30);
     const stoppedSquares = map.squaresOf("first");
     marchScenarioHours(map, 5, 40);

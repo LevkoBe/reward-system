@@ -142,6 +142,16 @@ Optional. Without it, all your soldiers go to the nearest mark and attack whatev
 | **On contact** | **Attack**, **Hold the line** (never steps onto an enemy), **Go around** (walks around enemies) |
 | **Garrison** | How many of the strongest soldiers stay at home: any number from 0 |
 
+#### Sandbox
+
+The **Sandbox** button above the map opens a practice map where you play every side and time moves only when you say so. Nothing in it is saved, and the real game goes on untouched.
+
+1. Pick an **army** and give it a home, then do the same for its rival.
+2. Set each army's **new soldiers each dawn**, by coin.
+3. Press **Next dawn** to bring them in, mark targets and **March**, then press **Next hour** to watch every army move at once.
+
+**Start from** loads a ready-made situation, such as a road and a fort, that you can change and play on. **Reset** starts it over and clears the soldier counts.
+
 #### How warriors move and fight
 
 - **Each hour**, every soldier with a goal takes one step closer to it, and all soldiers on the map move **at the same time**. A soldier standing on a target holds it. Once every target is held, the army stands.
