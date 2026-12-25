@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Body, Box, useIsMobile } from "@levkobe/c7one-dev";
 import { CellGrid } from "@levkobe/c7one-dev/drawing";
 import { useKingdomCommands, useKingdomMap, useLastSeenKingdomMap } from "../commands/commands";
@@ -13,10 +13,13 @@ import { KingdomStatus } from "./KingdomStatus";
 import { KingdomStrategyDialog } from "./KingdomStrategyDialog";
 import { KingdomToolbar, type KingdomTool } from "./KingdomToolbar";
 import { Loading } from "./Loading";
+import { MarchPreviewButton } from "./MarchPreviewButton";
 import { useKingdomView } from "./useKingdomView";
+import { useMarchPreview } from "./useMarchPreview";
 import { useMarchStrategy } from "./useMarchStrategy";
 
 const noDraftSquares: readonly number[] = [];
+const maxPreviewChangeSeconds = 0.8;
 
 function KingdomBoard({ map, memberId }: { map: KingdomMap; memberId: string }) {
   const { t } = useI18n();
@@ -26,14 +29,22 @@ function KingdomBoard({ map, memberId }: { map: KingdomMap; memberId: string }) 
   const marchStrategy = useMarchStrategy(map, memberId);
   const [tool, setTool] = useState<KingdomTool>("targets");
   const [draftSquares, setDraftSquares] = useState<readonly number[]>(noDraftSquares);
-  const view = useKingdomView(map, memberId, draftSquares);
   const lastSeenView = useKingdomView(lastSeenMap, memberId);
   const needsHome = map.needsHome(memberId);
   const hasStarted = Date.now() >= map.gameInfo.startsAtMs;
   const isOnline = useDataStatus() !== "offline";
   const isPlayable = hasStarted && isOnline && !map.winner;
-  const { audience, strategy } = marchStrategy;
+  const { audience, strategy, isChanged: isStrategyChanged } = marchStrategy;
   const plannedTargets = map.planByAudienceOf(memberId).get(audience)?.targets ?? [];
+  const hasDraft = draftSquares.length > 0;
+  const canMarch = hasDraft || plannedTargets.length > 0;
+  const hasUnsentOrder = tool === "targets" && (hasDraft || (canMarch && isStrategyChanged));
+  const unsentOrder = useMemo(
+    () => (hasUnsentOrder ? { audience, targets: draftSquares, strategy } : undefined),
+    [hasUnsentOrder, audience, draftSquares, strategy],
+  );
+  const preview = useMarchPreview(map, memberId, unsentOrder);
+  const view = useKingdomView(preview.shownMap ?? map, memberId, draftSquares);
 
   const clearDraft = () => setDraftSquares(noDraftSquares);
   const onStroke = (squares: readonly number[]) => {
@@ -44,6 +55,7 @@ function KingdomBoard({ map, memberId }: { map: KingdomMap; memberId: string }) 
   const selectTool = (nextTool: KingdomTool) => {
     setTool(nextTool);
     clearDraft();
+    preview.stop();
   };
   const march = () => {
     if (commands.march({ audience, targets: draftSquares, strategy })) clearDraft();
@@ -61,8 +73,8 @@ function KingdomBoard({ map, memberId }: { map: KingdomMap; memberId: string }) 
           needsHome={needsHome}
           hasLostHome={needsHome && map.homeOf(memberId) !== undefined}
           tool={tool}
-          hasDraft={draftSquares.length > 0}
-          canMarch={draftSquares.length > 0 || plannedTargets.length > 0}
+          hasDraft={hasDraft}
+          canMarch={canMarch}
           onToolSelect={selectTool}
           onRandomHome={() => commands.settleHome()}
           onMarch={march}
@@ -77,6 +89,9 @@ function KingdomBoard({ map, memberId }: { map: KingdomMap; memberId: string }) 
               onStrategyChange={marchStrategy.changeStrategy}
             />
           }
+          previewButton={
+            <MarchPreviewButton hour={preview.hour} disabled={map.squaresOf(memberId).length === 0} onToggle={preview.toggle} />
+          }
         />
       )}
       <Box flow={isMobile ? "column" : "row"} width="fill" height="fill">
@@ -85,6 +100,7 @@ function KingdomBoard({ map, memberId }: { map: KingdomMap; memberId: string }) 
           items={view.items}
           pieces={view.pieces}
           animateFrom={lastSeenView}
+          maxChangeSeconds={preview.shownMap && maxPreviewChangeSeconds}
           onStroke={onStroke}
           aria-label={t("kingdom.map")}
           className="p-2 sm:p-4"

@@ -1,7 +1,7 @@
 import { useTable } from "../data/data";
-import type { KingdomMap } from "../derived/derived";
+import type { KingdomMap, MarchOrder } from "../derived/derived";
 import type { BuildingKind } from "../rules/rules";
-import { build, hold, march, settleHome, type KingdomTables, type MarchOrder } from "./kingdomCommands";
+import { build, hold, march, settleHome, type KingdomTables } from "./kingdomCommands";
 
 export function useKingdomCommands(memberId: string, map: KingdomMap) {
   const tables: KingdomTables = { kingdomOrders: useTable("kingdomOrders") };

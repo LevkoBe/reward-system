@@ -111,6 +111,7 @@ export {
   playKingdomAsOf,
   latestCheckpointDawnMs,
   msUntilNextTick,
+  marchPreviewOf,
   checkpointRowsOf,
   kingdomBoard,
   migratedKingdomMap,
@@ -123,7 +124,7 @@ export {
   marchScenarioHours,
   scenarioWithMemberIds,
 } from "./kingdom/kingdom";
-export type { KingdomInputs, KingdomMap, Soldier, PlanAudience } from "./kingdom/kingdom";
+export type { KingdomInputs, KingdomMap, MarchOrder, Soldier, PlanAudience } from "./kingdom/kingdom";
 export { owedSponsorPayments, sponsoredRequestIdOf } from "./sponsorship";
 export { earnRecordsOf, spendRecordsOf } from "./recordsOf";
 export { logRowsOf } from "./logRows";

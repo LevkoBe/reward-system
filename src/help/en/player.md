@@ -125,10 +125,11 @@ A square map that you share with the other players. It is always 32 × 32 with t
 
 - At each **dawn**, every coin you earned the day before becomes a **soldier** of that coin, and every coin taken back is lost.
 - **Targets:** mark squares on the map and press **March**, or **Hold** to keep your soldiers in place. Armies move once an hour.
+- **Preview:** the **eye** button beside **Strategy** plays the next 5 hours of your march on the map, then returns to now. It includes marks and strategy changes you haven't sent yet, so you can try a strategy before you press **March**. Other armies stand still in it, and your soldiers stop where they meet one; soldiers that arrive at dawn aren't shown.
 - Orders need a connection: while you're offline, the map says so and its order buttons are hidden until you're back.
 - If an enemy holds your home, you get no new soldiers until you win it back. If you also lose your whole army, pick a new home and start again.
 - **Kingdoms** beside the map ranks everyone by territory. On a phone it is folded under the map: tap it to open.
-- **Winning:** the first player to hold **75% of the map** wins. The final map becomes a framed **trophy** on their profile, and a new game in the next season starts at the next dawn.
+- **Winning:** the first player to hold **75% of the map** wins. The final map becomes a framed **trophy** on their profile, and a new game in the next season starts at the next dawn. The **Leader** bar above the map shows who holds the most, in their color, and how close they are: it is full at 75%.
 
 #### Strategy
 
@@ -188,7 +189,7 @@ The coins move once the admin's app settles the offer.
 ### Leaderboard, Stats, Log
 
 - **Leaderboard:** players ranked by **lifetime earned**, for all time, this month or this week. Spending and transfers don't lower it.
-- **Stats:** earnings per day, earnings by category, each bar in its category's color, deeds completed per day, and the **Streakmap**: your repeating deeds against the last 30 days, with the current streak beside each deed and each row in its category's color. A filled cell is a day you did it, with the length of the streak that day; **✕** is missed and **−** is skipped. A deed counts once it is approved.
+- **Stats:** earnings per day, earnings by category, each bar in its category's color, deeds completed per day, and the **Streakmap**: your repeating deeds against the last 30 days, with the current streak beside each deed and each row tinted in its category's color. A filled cell is a day you did it, with the length of the streak that day; **✕** is missed and **−** is skipped. A deed counts once it is approved.
 - **Log:** every coin that moved, filterable by member and type (earn, spend, bonus, transfer, adjustment, exchange, game, edit). A payout for a day says what it was for: each deed with its count, missed deeds, and deeds the admin didn't pay for. Click the row to see them with the admin's notes. **Edit** rows show the admin's changes to your deeds and rewards. A deed you delete after it was paid is only archived, so the log can still name it. **Advanced** shows it as plain text lines, filtered by any text or, with **Regex**, by a regular expression.
 
 ### Export and import

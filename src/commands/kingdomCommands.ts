@@ -1,16 +1,10 @@
 import { randomItem } from "@levkobe/c7one-dev";
-import type { KingdomMap, PlanAudience } from "../derived/derived";
-import type { BuildingKind, Strategy } from "../rules/rules";
+import type { KingdomMap, MarchOrder, PlanAudience } from "../derived/derived";
+import type { BuildingKind } from "../rules/rules";
 import { now, type WriterOf } from "./writers";
 
 export interface KingdomTables {
   kingdomOrders: Pick<WriterOf<"kingdomOrders">, "insert">;
-}
-
-export interface MarchOrder {
-  audience: PlanAudience;
-  targets: readonly number[];
-  strategy: Strategy;
 }
 
 function coinOfAudience(audience: PlanAudience) {
@@ -25,9 +19,7 @@ function writePlan(tables: KingdomTables, map: KingdomMap, memberId: string, { a
 }
 
 export function march(tables: KingdomTables, map: KingdomMap, memberId: string, order: MarchOrder, at = now()): boolean {
-  const plannedTargets = map.planByAudienceOf(memberId).get(order.audience)?.targets ?? [];
-  const targets = [...new Set([...plannedTargets, ...order.targets])];
-  return writePlan(tables, map, memberId, { ...order, targets }, at);
+  return writePlan(tables, map, memberId, { audience: order.audience, ...map.planAfterMarch(memberId, order) }, at);
 }
 
 export function hold(tables: KingdomTables, map: KingdomMap, memberId: string, order: Omit<MarchOrder, "targets">, at = now()): boolean {

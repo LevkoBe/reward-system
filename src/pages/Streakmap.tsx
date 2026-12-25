@@ -6,7 +6,9 @@ import { useI18n } from "../i18n/i18n";
 import { useCategoryColors } from "../look/look";
 import { StreakBadge } from "./StreakMarks";
 
-const deedColumnClassName = "sticky left-0 z-10 bg-bg-elevated p-0 text-left font-normal";
+const deedColumnClassName = "sticky left-0 z-10 p-0 text-left font-normal";
+
+const rowTintClassName = "bg-[color-mix(in_oklab,var(--tone)_10%,var(--color-bg-elevated))]";
 
 function CellContent({ mark, streak }: Pick<StreakmapCell, "streak"> & { mark: StreakmapMark }) {
   if (mark === "done") return streak;
@@ -25,7 +27,7 @@ function useCellLabel() {
 
 function DayCell({ cell, label }: { cell: StreakmapCell; label: string }) {
   return (
-    <td title={label} data-streakmap-mark={cell.mark} className="p-px">
+    <td title={label} data-streakmap-mark={cell.mark} className={cn("p-px", rowTintClassName)}>
       <span
         role="img"
         aria-label={label}
@@ -63,7 +65,7 @@ export function Streakmap({ rows }: { rows: readonly StreakmapRow[] }) {
       <table className="border-separate border-spacing-0 text-sm">
         <thead>
           <tr>
-            <th scope="col" className={deedColumnClassName}>
+            <th scope="col" className={cn(deedColumnClassName, "bg-bg-elevated")}>
               <span className="sr-only">{t("stats.deed")}</span>
             </th>
             {rows[0].cells.map(({ date }) => (
@@ -76,7 +78,7 @@ export function Streakmap({ rows }: { rows: readonly StreakmapRow[] }) {
         <tbody>
           {rows.map(({ deed, currentStreak, cells }) => (
             <tr key={deed.id} style={rowToneStyleOf(categoryColors.colorOf(deed.categoryId))}>
-              <th scope="row" className={deedColumnClassName} style={toneStripeStyleOf("var(--tone)")}>
+              <th scope="row" className={cn(deedColumnClassName, rowTintClassName)} style={toneStripeStyleOf("var(--tone)")}>
                 <span className="flex w-36 items-center gap-2 pr-2 pl-3 sm:w-56">
                   <span title={deed.name} className="min-w-0 flex-1 truncate">
                     {deed.name}

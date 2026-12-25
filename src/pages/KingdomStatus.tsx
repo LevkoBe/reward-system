@@ -2,6 +2,7 @@ import { Skull, Sunrise, Swords } from "lucide-react";
 import { Box, Unit, useNow } from "@levkobe/c7one-dev";
 import { msUntilNextTick, type KingdomMap } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
+import { KingdomWinProgress } from "./KingdomWinProgress";
 import { LabelledStat } from "./LabelledStat";
 import { SoldierBadges } from "./SoldierBadges";
 
@@ -41,6 +42,7 @@ export function KingdomStatus({ map, memberId }: KingdomStatusProps) {
       {upcoming.lost.length > 0 && (
         <LabelledStat icon={Skull} label={t("kingdom.losses")} value={<SoldierBadges coins={upcoming.lost} />} />
       )}
+      <KingdomWinProgress map={map} />
       <NextMoveCountdown />
       <Unit as="span" className="text-fg-muted">
         {map.isDefending(memberId) ? t("kingdom.defending") : t("kingdom.marching")}

@@ -1,5 +1,14 @@
 # Plans
 
+- [x] kingdom
+  - [x] [eye icon] - show the next few moves your warriors will take (good for better understanding of the strategy)
+  - [x] show the winning marker
+    - [x] like a progress bar with bg of the player who is winning
+    - [x] show current biggest percentage, and the target for the endgame
+    - [x] maybe all players, maybe the winner only, as you find best
+- [x] Streakmap
+  - [x] color the bg slightly accoring to the category (color) - a slight tint for better clarity
+
 # Ideation
 
 - [ ] steps count partial completion and reward

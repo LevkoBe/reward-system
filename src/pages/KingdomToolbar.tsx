@@ -21,6 +21,7 @@ interface KingdomToolbarProps {
   onBuild: () => void;
   onClearDraft: () => void;
   strategyButton: ReactNode;
+  previewButton: ReactNode;
 }
 
 const toolbarClassName = "c7-align flex-wrap gap-3 px-4 py-2 sm:px-6";
@@ -39,7 +40,7 @@ function HomeToolbar({ hasLostHome, onRandomHome }: Pick<KingdomToolbarProps, "h
 
 export function KingdomToolbar(props: KingdomToolbarProps) {
   const { t } = useI18n();
-  const { tool, hasDraft, canMarch, onToolSelect, onMarch, onHold, onBuild, onClearDraft, strategyButton } = props;
+  const { tool, hasDraft, canMarch, onToolSelect, onMarch, onHold, onBuild, onClearDraft, strategyButton, previewButton } = props;
   if (props.needsHome) return <HomeToolbar {...props} />;
   const toolItems = kingdomTools.map((value) => ({ value, label: t(`kingdom.mode.${value}`) }));
   const isBuilding = tool !== "targets";
@@ -65,6 +66,7 @@ export function KingdomToolbar(props: KingdomToolbarProps) {
         </Button>
       )}
       {!isBuilding && strategyButton}
+      {!isBuilding && previewButton}
     </Box>
   );
 }

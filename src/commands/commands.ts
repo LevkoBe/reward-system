@@ -76,7 +76,7 @@ export { pasteDeeds } from "./pasteCommands";
 export type { NewDeedTarget } from "./planCommands";
 export { usePasteDeeds } from "./usePasteDeeds";
 export { build, hold, march, settleHome } from "./kingdomCommands";
-export type { KingdomTables, MarchOrder } from "./kingdomCommands";
+export type { KingdomTables } from "./kingdomCommands";
 export { keepKingdom } from "./kingdomUpkeep";
 export type { KingdomUpkeepTables, KingdomUpkeepRows } from "./kingdomUpkeep";
 export { useKingdomCommands } from "./useKingdomCommands";

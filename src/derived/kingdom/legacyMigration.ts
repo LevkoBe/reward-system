@@ -3,6 +3,7 @@ import { dayMs, defaultStrategy, tickMs, type CampaignKind } from "../../rules/r
 import type { Board } from "./Board";
 import { KingdomMap, type KingdomGameInfo, type KingdomSnapshot, type Plan, type PlanAudience } from "./KingdomMap";
 import { LegacyKingdomMap } from "./LegacyKingdomMap";
+import { nextHourAfter } from "./nextHourAfter";
 import { SoldierChangeQueue, startOfDayMs } from "./soldierChanges";
 
 const hoursPerDay = dayMs / tickMs;
@@ -23,7 +24,7 @@ class LegacyReplay {
   }
 
   advance(fromMs: number, toMs: number): void {
-    let hour = Math.floor(fromMs / tickMs) + 1;
+    let hour = nextHourAfter(fromMs);
     while (hour * tickMs <= toMs) {
       if (hour % hoursPerDay === 0) this.dawn(hour * tickMs);
       hour = this.moveAll(hour * tickMs) ? hour + 1 : nextDawnHour(hour);

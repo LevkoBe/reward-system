@@ -29,6 +29,7 @@ export interface Structure {
 export interface Territory {
   memberId: string;
   size: number;
+  sharePercent: number;
 }
 
 export interface Winner {
@@ -41,6 +42,10 @@ export type PlanAudience = CoinKind | "all";
 export interface Plan {
   targets: readonly number[];
   strategy: Strategy;
+}
+
+export interface MarchOrder extends Plan {
+  audience: PlanAudience;
 }
 
 export interface Realm {
@@ -71,7 +76,7 @@ function strongestFirst(coins: readonly CoinKind[]): CoinKind[] {
   return [...coins].sort((a, b) => coinRankOf(b) - coinRankOf(a));
 }
 
-const noPlans: ReadonlyMap<PlanAudience, Plan> = new Map();
+export const noPlans: ReadonlyMap<PlanAudience, Plan> = new Map();
 
 export class KingdomMap {
   private readonly soldierBySquare: (Soldier | undefined)[];
@@ -164,6 +169,11 @@ export class KingdomMap {
     return planByAudience.get(soldier.coin) ?? planByAudience.get("all");
   }
 
+  planAfterMarch(memberId: string, { audience, targets, strategy }: MarchOrder): Plan {
+    const plannedTargets = this.planByAudienceOf(memberId).get(audience)?.targets ?? [];
+    return { targets: [...new Set([...plannedTargets, ...targets])], strategy };
+  }
+
   targetsOf(memberId: string): number[] {
     const targets = [...this.planByAudienceOf(memberId).values()].flatMap((plan) => plan.targets);
     return [...new Set(targets)].sort((a, b) => a - b);
@@ -225,8 +235,12 @@ export class KingdomMap {
   territories(): Territory[] {
     const squaresByOwner = groupedBy([...this.board.squares], (square) => this.territoryOwnerOf(square));
     return this.memberIds()
-      .map((memberId) => ({ memberId, size: squaresByOwner.get(memberId)?.length ?? 0 }))
+      .map((memberId) => this.territoryOfSize(memberId, squaresByOwner.get(memberId)?.length ?? 0))
       .sort((a, b) => b.size - a.size || (a.memberId < b.memberId ? -1 : 1));
+  }
+
+  sharePercentOf(memberId: string): number {
+    return this.territories().find((territory) => territory.memberId === memberId)?.sharePercent ?? 0;
   }
 
   pathDistancesTo(goal: number): readonly number[] {
@@ -347,6 +361,10 @@ export class KingdomMap {
     map.winnerOrUndefined = snapshot.winner;
     for (const orderId of snapshot.appliedOrderIds) map.appliedOrderIdSet.add(orderId);
     return map;
+  }
+
+  private territoryOfSize(memberId: string, size: number): Territory {
+    return { memberId, size, sharePercent: Math.floor((100 * size) / this.board.squareCount) };
   }
 
   private hasBuilding(square: number): boolean {

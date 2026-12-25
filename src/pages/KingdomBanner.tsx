@@ -14,9 +14,7 @@ function useBannerText({ map, hasStarted, isOnline }: KingdomBannerProps): strin
   const ownerById = useKingdomOwnerById();
   const { winner } = map;
   if (winner) {
-    const winnerSize = map.territories().find((territory) => territory.memberId === winner.memberId)?.size ?? 0;
-    const share = Math.round((100 * winnerSize) / map.board.squareCount);
-    return t("kingdom.winner", { name: ownerById.get(winner.memberId)?.name ?? "", share });
+    return t("kingdom.winner", { name: ownerById.get(winner.memberId)?.name ?? "", share: map.sharePercentOf(winner.memberId) });
   }
   if (!hasStarted) return t("kingdom.startsAt", { time: new Date(map.gameInfo.startsAtMs).toLocaleString(locale) });
   return isOnline ? undefined : t("kingdom.offline");

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { KingdomMap, PlanAudience } from "../derived/derived";
-import { defaultStrategy, type Strategy } from "../rules/rules";
+import { defaultStrategy, isSameStrategy, type Strategy } from "../rules/rules";
 
 export function useMarchStrategy(map: KingdomMap, memberId: string) {
   const plannedStrategyOf = (audience: PlanAudience) => map.planByAudienceOf(memberId).get(audience)?.strategy ?? defaultStrategy;
@@ -11,5 +11,6 @@ export function useMarchStrategy(map: KingdomMap, memberId: string) {
     setStrategy(plannedStrategyOf(nextAudience));
   };
   const changeStrategy = (change: Partial<Strategy>) => setStrategy((current) => ({ ...current, ...change }));
-  return { audience, strategy, selectAudience, changeStrategy };
+  const isChanged = !isSameStrategy(strategy, plannedStrategyOf(audience));
+  return { audience, strategy, isChanged, selectAudience, changeStrategy };
 }

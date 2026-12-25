@@ -13,6 +13,7 @@ import { kingdomBoard } from "./Board";
 import { mapFromCheckpointRows } from "./checkpointCodec";
 import { HourMarch } from "./HourMarch";
 import { KingdomMap, type KingdomGameInfo } from "./KingdomMap";
+import { nextHourAfter } from "./nextHourAfter";
 import { SoldierChangeQueue } from "./soldierChanges";
 
 export interface KingdomInputs {
@@ -76,7 +77,7 @@ class KingdomReplay {
   }
 
   advance(fromMs: number, toMs: number): void {
-    let hour = Math.floor(fromMs / tickMs) + 1;
+    let hour = nextHourAfter(fromMs);
     while (hour * tickMs <= toMs && !this.map.winner) {
       if (hour % hoursPerDay === 0) this.dawn(hour * tickMs);
       const hasActed = new HourMarch(this.map, hour).run();

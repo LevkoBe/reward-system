@@ -29,6 +29,10 @@ export interface Strategy {
 
 export const defaultStrategy: Strategy = { goal: "nearest", contact: "attack", garrison: 0 };
 
+export function isSameStrategy(first: Strategy, second: Strategy): boolean {
+  return first.goal === second.goal && first.contact === second.contact && first.garrison === second.garrison;
+}
+
 export const tickMs = 3_600_000;
 export const dayMs = 86_400_000;
 export const defaultWarriorSymbolByCoin: Record<CoinKind, string> = {
@@ -48,6 +52,7 @@ export const defendingMultiplier = 2;
 export const structureStrength = 4;
 export const soldiersPerFusion = 3;
 export const winningTerritoryShare = 0.75;
+export const previewHourCount = 5;
 
 export const kingdomBoardSide = 32;
 

@@ -19,6 +19,8 @@ export {
   structureStrength,
   soldiersPerFusion,
   winningTerritoryShare,
+  previewHourCount,
+  isSameStrategy,
   kingdomBoardSide,
   campaignKinds,
   roadSpeedOf,
