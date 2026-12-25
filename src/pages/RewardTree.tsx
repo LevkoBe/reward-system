@@ -10,16 +10,15 @@ import {
   useSpendRecords,
 } from "../commands/commands";
 import { useRows, type Reward } from "../data/data";
-import { catalogEntries, emptyCategoryFilterOf, isEditableBy, isUnlocked, rewardPriceOf, rowById, type EmptyCategories } from "../derived/derived";
+import { catalogEntries, emptyCategoryFilterOf, isEditableBy, isUnlocked, rewardPriceOf, rowById } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import { useCatalogLeafFilter, useCatalogTreeActions, useCatalogTreeAmounts, type CatalogNodeActions } from "./catalogTreeActions";
 import type { CatalogView } from "./catalogView";
 import { titledTreeNodes } from "./titledTreeNodes";
 import { useNodeTone } from "../look/look";
 import { statusLeafRimMarkers, type StatusLeaf } from "./pricedLeaf";
+import { useCatalogMoving } from "./useCatalogMoving";
 import { useCoins } from "./useCoins";
-
-const emptyCategoriesByPurpose: Record<RewardTreeProps["purpose"], EmptyCategories> = { buy: "hide", edit: "show" };
 
 interface RewardTreeProps {
   purpose: "buy" | "edit";
@@ -44,6 +43,7 @@ export function RewardTree({ purpose, memberId, view, onOpen, nodeActions }: Rew
     [memberAchievements],
   );
   const rewardById = useMemo(() => rowById(rewards), [rewards]);
+  const moving = useCatalogMoving("rewards", rewardById);
 
   const items = useMemo(() => {
     const lockedLabel = (reward: Reward) =>
@@ -72,7 +72,7 @@ export function RewardTree({ purpose, memberId, view, onOpen, nodeActions }: Rew
       return { ...pricedLeaf, label: reward.name, title };
     };
     const offered = rewards.filter((reward) => !reward.archived);
-    return catalogEntries(categories, "spend", offered, leafOf, t("category.uncategorized"), emptyCategoryFilterOf(emptyCategoriesByPurpose[purpose], memberId));
+    return catalogEntries(categories, "spend", offered, leafOf, t("category.uncategorized"), emptyCategoryFilterOf("show", memberId));
   }, [categories, rewards, achievements, levelOfAchievement, coins, t, publications, memberId, purpose]);
 
   const nodeTone = useNodeTone(rewardById, view.colorBy);
@@ -108,6 +108,7 @@ export function RewardTree({ purpose, memberId, view, onOpen, nodeActions }: Rew
       nodeTone={nodeTone}
       rimMarkers={statusLeafRimMarkers}
       {...treeActions}
+      {...moving}
       storageKey="reward-system:tree:rewards"
       slots={titledTreeNodes}
     />

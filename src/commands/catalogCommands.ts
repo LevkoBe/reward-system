@@ -1,4 +1,4 @@
-import type { Claim, Deed, Order, Reward } from "../data/data";
+import type { Achievement, Claim, Deed, Order, Reward } from "../data/data";
 import type { CategoryTreeContent } from "../derived/derived";
 import type { WriterOf } from "./writers";
 
@@ -26,6 +26,22 @@ export function removeReward(rewards: RewardRemover, reward: Reward, orders: rea
   const isOrdered = orders.some((order) => order.rewardId === reward.id);
   if (isOrdered) rewards.update(reward.id, { archived: true });
   else rewards.remove(reward.id);
+}
+
+export interface AchievementRemovalTables {
+  achievements: Pick<WriterOf<"achievements">, "remove">;
+  rewards: Pick<WriterOf<"rewards">, "update">;
+}
+
+export function removeAchievement(tables: AchievementRemovalTables, achievement: Achievement, lockedRewards: readonly Reward[]): void {
+  for (const reward of lockedRewards) tables.rewards.update(reward.id, { gateAchievementId: undefined, gateLevel: undefined });
+  tables.achievements.remove(achievement.id);
+}
+
+type CatalogItemUpdater = Pick<WriterOf<"deeds">, "update"> | Pick<WriterOf<"rewards">, "update">;
+
+export function moveToCategory(items: CatalogItemUpdater, rows: readonly (Deed | Reward)[], categoryId: string | undefined): void {
+  for (const row of rows) if (row.categoryId !== categoryId) items.update(row.id, { categoryId });
 }
 
 export function removeCategoryTree(tables: CategoryTreeTables, content: CategoryTreeContent, { orders, claims }: RemovalHistory): void {

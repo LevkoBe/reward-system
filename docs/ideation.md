@@ -1,12 +1,5 @@
 # Plans
 
-- [x] icon picker has no scroller (add if it should)
-- [x] improve the help-reference dialog
-  - [x] add navigation (first section with links to lower)
-  - [x] widen the dialog (currently it's a very thin paper in the center of the screen)
-- [x] replace the "Streaks" list with a heatmap-looking table that shows matrix of deeds vs dates. Plus the current streak. Maybe call it "streakmap" and integrate streaks into cells, so when completed it shows the corresponding streak number on a filled bg, and when missed/skipped no bg and minus/cross respectively
-- [x] in kingdoms: replace "garrison" setting with a number input since any amount should be allowed
-
 # Ideation
 
 - [ ] steps count partial completion and reward

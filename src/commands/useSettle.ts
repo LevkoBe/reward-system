@@ -21,7 +21,6 @@ export function useSettle(isSettling: boolean): void {
   const spendRecords = useSpendRecords();
   const offers = useOfferRecords();
   const members = useRows("members");
-  const categories = useRows("categories");
   const deeds = useFundedDeeds();
   const rewards = useRows("rewards");
   const achievements = useRows("achievements");
@@ -31,7 +30,7 @@ export function useSettle(isSettling: boolean): void {
 
   useEffect(() => {
     if (!isSettling || status !== "ready") return;
-    const catalog = { categories, deeds, achievements };
+    const catalog = { deeds, achievements };
     const owed = [
       ...owedBonuses({ members, catalog, records, offers, ledger }, new Date()),
       ...offers.owedTransfers(),
@@ -50,7 +49,6 @@ export function useSettle(isSettling: boolean): void {
     spendRecords,
     offers,
     members,
-    categories,
     deeds,
     rewards,
     achievements,

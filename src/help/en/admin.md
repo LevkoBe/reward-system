@@ -36,7 +36,7 @@ The header's group menu switches between groups on this device, creates a new on
 It also has **Export…** and **Import…** for deeds, rewards and achievements:
 
 - **Export** saves a file with **everything I can see** (your deeds, the store and the rewards), **only mine**, or **the whole group, as a backup** (every table). A file never says who pays for a deed.
-- **Import** reads an export and adds **everything in the file** or **only what its author made**. A player's imports arrive as their own draft deeds and draft rewards. The admin's imports go straight into the store and the catalog. Deeds that don't fit the current format are skipped. An achievement whose name the group already has updates that achievement instead of adding a second one.
+- **Import** reads an export and adds **everything in the file** or **only what its author made**. A player's imports arrive as their own draft deeds and draft rewards. The admin's imports go straight into the store and the catalog. Deeds and achievements that don't fit the current format are skipped. An achievement whose name the group already has updates that achievement instead of adding a second one.
 - The admin can also pick **Replace the store with the file**: the store's deeds, the group rewards and the group achievements missing from the file are removed first, then the file is imported. A reward someone ordered is archived instead, so its order stays in the Inbox. Players' own deeds and rewards stay.
 - Categories are matched by name. The admin's import creates missing ones; a player's import puts items in the nearest existing category.
 
@@ -52,7 +52,7 @@ Every card has a **⋮** menu. On a category: **Edit category**, **New deed** or
 
 The menu opens where you right-click. On **Total** (the top of the tree): **New category** and **New deed**. On **Common** and on a player's section: the same two (a new deed in a player's section is authored by that player) and **Delete section**, which asks first and then deletes every store deed in it (the dimmed copies stay with their players); a deed someone already claimed is only archived. Categories stay, since every section shares them.
 
-Selecting and copying deeds works as on a player's Plan (see the player help). **Ctrl+V** or **Paste here** on a store category pastes a to-do list as new bank deeds, without a coin yet, creating the categories its headings name.
+Selecting and copying deeds works as on a player's Plan (see the player help). In the Spend tree you can also cut public rewards and move them to another category; move store deeds by dragging them in the **Catalog**. **Ctrl+V** or **Paste here** on a store category pastes a to-do list as new bank deeds, without a coin yet, creating the categories its headings name.
 
 ### Inbox
 
@@ -70,7 +70,7 @@ Players' own rewards never reach you: their authors deliver them.
 
 | Tool | What you do there |
 | --- | --- |
-| **Achievements and grants** | Automatic achievements are earned by rules. Grant the manual ones to a player, one level at a time. |
+| **Achievements and grants** | Automatic achievements are earned by rules. Grant the manual ones to a player, one level at a time. **Edit** changes an achievement's name, icon, rule, levels and bonus rate; bonuses already paid stay as they were. **Delete** removes it for everyone and opens the rewards it locked. |
 | **Catalog** | Earn (the store) and Spend trees. Add and edit categories, deeds and rewards, and drag rows to reorder or move them. A category's icon is picked by typing part of its name, such as *cart*, and choosing from the matching icons; achievements pick theirs the same way. Archive what you no longer want offered. |
 | **Members** | Add members, set roles, invite by email (shared groups). **Restart** starts a player over as new: their deeds (also those approved for the store), orders, progress and coins go; their name, email, look and invite stay. |
 | **Settings** | Group name, currency name, money name (used by price caps), level scale, admin PIN, the random-deed bonus, the starred deed bonus, and the exchange fee in copper (0 makes exchanges free; a waiting exchange keeps the fee it was asked with). |

@@ -2,7 +2,7 @@ import { dayKeyOf, parseJsonOrNull } from "@levkobe/c7one-dev";
 import { contentOf, type ItemRow } from "../commands/commands";
 import type { Achievement, Category, Deed, Member, Reward } from "../data/data";
 import { isMentor, isPublic, pathByCategoryId } from "../derived/derived";
-import type { AchievementRule, Side } from "../rules/rules";
+import type { Side } from "../rules/rules";
 
 export const exportScopes = ["visible", "mine", "backup"] as const;
 export type ExportScope = (typeof exportScopes)[number];
@@ -88,11 +88,9 @@ class CatalogFileBuilder {
   }
 
   private fileAchievementOf(achievement: Achievement): FileItem {
-    const { rule, ...content } = withoutCatalogLinks(contentOf(achievement as ItemRow));
-    const { categoryId, ...ruleWithoutCategory } = rule as AchievementRule & { categoryId?: string };
     return {
-      content: { ...content, rule: ruleWithoutCategory },
-      categoryPath: this.pathOf(categoryId),
+      content: contentOf(achievement as ItemRow),
+      categoryPath: [],
       isExportersOwn: isExportersOwn(achievement, this.member),
     };
   }

@@ -21,13 +21,9 @@ function levelStateOf(level: number, reachedLevel: number): LevelState {
 
 function useRuleSentence(rule: AchievementRule): string {
   const { t } = useI18n();
-  const categories = useRows("categories");
-  const categoryName = (categoryId: string) => categories.find((category) => category.id === categoryId)?.name ?? "";
   const sentenceByRuleType: SentenceByRuleType = {
     count: ({ scope }) => t(`achievement.counts.count.${scope}`),
-    distinct: ({ of }) => t(`achievement.counts.distinct.${of}`),
-    countIn: ({ categoryId }) => t("achievement.counts.countIn", { category: categoryName(categoryId) }),
-    trials: ({ categoryId }) => t("achievement.counts.trials", { category: categoryName(categoryId) }),
+    distinct: () => t("achievement.counts.distinct"),
     parallelStreaks: ({ days }) => t("achievement.counts.parallelStreaks", { days }),
     streak: () => t("achievement.counts.streak"),
     betsWon: () => t("achievement.counts.betsWon"),

@@ -10,12 +10,12 @@ import {
   type ProgressEvent,
   type TimeWindow,
 } from "@levkobe/c7one-dev/progression";
-import type { Claim, Deed, LedgerEntry } from "../data/data";
+import type { Category, Claim, Deed, LedgerEntry } from "../data/data";
 import { copperValueOfPrice, missedDaysAllowed } from "../rules/rules";
 import { copperValueOfEntry, lifetimeEntries } from "./balance";
 import { categoryChain } from "./categoryChain";
 import { daysFrom } from "./daysFrom";
-import { deedEvents, type EarnCatalog } from "./deedEvents";
+import { deedEvents } from "./deedEvents";
 import { isRepeatable } from "./deedKind";
 import { claimPriceOf } from "./itemPrices";
 import { groupedBy, rowById, sum } from "./rowMath";
@@ -42,6 +42,11 @@ export interface DeedStreak {
   best: number;
 }
 
+interface EarnCatalog {
+  categories: readonly Category[];
+  deeds: readonly Deed[];
+}
+
 function datedByCompletion(
   entry: LedgerEntry,
   completedAtByRequestId: ReadonlyMap<string, string>,
@@ -66,7 +71,7 @@ export class MemberStats {
     this.earnings = lifetimeEntries(memberId, ledger).map((entry) =>
       datedByCompletion(entry, completedAtByRequestId),
     );
-    this.events = deedEvents(approvedClaims, catalog);
+    this.events = deedEvents(approvedClaims);
     this.deedById = rowById(catalog.deeds);
   }
 

@@ -498,6 +498,7 @@ export function InboxPage() {
         open={openTool !== undefined}
         onOpenChange={(open) => !open && setOpenTool(undefined)}
         title={openTool && t(`mentor.tool.${openTool}`)}
+        maxWidth="56rem"
         maxHeight="90vh"
         className="overflow-y-auto"
       >

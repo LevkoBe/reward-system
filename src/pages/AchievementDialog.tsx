@@ -5,37 +5,26 @@ import {
   Form,
   Modal,
   Select,
-  type FormValue,
 } from "@levkobe/c7one-dev";
-import { useRows, useTable, type Member } from "../data/data";
+import { useTable, type Achievement, type Member } from "../data/data";
 import { isMentor, ownershipFor } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
-import { useCategoryColors } from "../look/look";
-import { defaultBonusRate, type AchievementRule } from "../rules/rules";
-import { categoryItemsOfSide } from "./categoryItems";
+import {
+  achievementRuleTypes,
+  countScopes,
+  defaultBonusRate,
+  type AchievementRule,
+  type AchievementRuleType,
+  type CountScope,
+} from "../rules/rules";
 import { CreateButton } from "./CreateButton";
 
-type RuleType = AchievementRule["type"];
-type RuleField = "scope" | "categoryId" | "of" | "days";
-type RuleValues = Partial<Record<RuleField, FormValue>>;
+type RuleField = "scope" | "days";
+type RuleValues = Record<string, unknown>;
 
-const ruleTypes: readonly RuleType[] = [
-  "count",
-  "countIn",
-  "trials",
-  "distinct",
-  "streak",
-  "parallelStreaks",
-  "betsWon",
-  "achievements",
-  "manual",
-];
-
-const ruleFieldsByType: Record<RuleType, readonly RuleField[]> = {
+const ruleFieldsByType: Record<AchievementRuleType, readonly RuleField[]> = {
   count: ["scope"],
-  countIn: ["categoryId"],
-  trials: ["categoryId"],
-  distinct: ["of"],
+  distinct: [],
   streak: [],
   parallelStreaks: ["days"],
   betsWon: [],
@@ -43,40 +32,17 @@ const ruleFieldsByType: Record<RuleType, readonly RuleField[]> = {
   manual: [],
 };
 
-const scopes = ["all", "eachDeed", "eachCategory"] as const;
-const distinctTargets = ["deeds", "categories"] as const;
 const defaultAchievementIcon = "award";
+const defaultStreakDays = 2;
 
 function ruleOf(
-  type: RuleType,
+  type: AchievementRuleType,
   levels: number[],
   values: RuleValues,
 ): AchievementRule {
-  const text = (field: RuleField) => String(values[field] ?? "");
-  const ruleByType: Record<RuleType, () => AchievementRule> = {
-    count: () => ({
-      type: "count",
-      scope: text("scope") as (typeof scopes)[number],
-      levels,
-    }),
-    countIn: () => ({ type: "countIn", categoryId: text("categoryId"), levels }),
-    trials: () => ({ type: "trials", categoryId: text("categoryId"), levels }),
-    distinct: () => ({
-      type: "distinct",
-      of: text("of") as (typeof distinctTargets)[number],
-      levels,
-    }),
-    streak: () => ({ type: "streak", levels }),
-    parallelStreaks: () => ({
-      type: "parallelStreaks",
-      days: Number(values.days),
-      levels,
-    }),
-    betsWon: () => ({ type: "betsWon", levels }),
-    achievements: () => ({ type: "achievements", levels }),
-    manual: () => ({ type: "manual", levels }),
-  };
-  return ruleByType[type]();
+  if (type === "count") return { type, scope: values.scope as CountScope, levels };
+  if (type === "parallelStreaks") return { type, days: Number(values.days), levels };
+  return { type, levels };
 }
 
 function levelsOf(text: string): number[] {
@@ -92,52 +58,31 @@ function hasValidLevels(text: string): boolean {
   return levels.length > 0 && levels.every((level) => Number.isInteger(level) && level > 0);
 }
 
-function useChoiceItems() {
+function useRuleFieldItems(type: AchievementRuleType, savedRule: RuleValues) {
   const { t } = useI18n();
-  return {
-    ruleType: ruleTypes.map((value) => ({
-      value,
-      label: t(`choice.ruleType.${value}`),
-    })),
-    scope: scopes.map((value) => ({ value, label: t(`choice.scope.${value}`) })),
-    of: distinctTargets.map((value) => ({
-      value,
-      label: t(`choice.of.${value}`),
-    })),
-  };
-}
-
-function useRuleFieldItems(type: RuleType) {
-  const { t } = useI18n();
-  const choiceItems = useChoiceItems();
-  const categoryItems = categoryItemsOfSide(
-    useRows("categories"),
-    "earn",
-    useCategoryColors(),
-  );
-  const selectOf = (name: RuleField, items: { value: string; label: string }[]) => ({
-    name,
-    type: "select" as const,
-    label: t(`rule.${name}`),
-    validate: true as const,
-    props: { items, defaultValue: items[0]?.value },
-  });
   const itemByField = {
-    scope: selectOf("scope", choiceItems.scope),
-    of: selectOf("of", choiceItems.of),
-    categoryId: selectOf("categoryId", categoryItems),
+    scope: {
+      name: "scope",
+      type: "select" as const,
+      label: t("rule.scope"),
+      validate: true as const,
+      props: {
+        items: countScopes.map((value) => ({ value, label: t(`choice.scope.${value}`) })),
+        defaultValue: String(savedRule.scope ?? countScopes[0]),
+      },
+    },
     days: {
       name: "days",
       type: "number" as const,
       label: t("rule.days"),
       validate: true as const,
-      props: { min: 1, defaultValue: 2 },
+      props: { min: 1, defaultValue: Number(savedRule.days ?? defaultStreakDays) },
     },
   };
   return ruleFieldsByType[type].map((field) => itemByField[field]);
 }
 
-function useBonusItems(isMentor: boolean) {
+function useBonusItems(isMentor: boolean, savedBonusRate = defaultBonusRate) {
   const { t } = useI18n();
   const bonusRateItem = {
     name: "bonusRate",
@@ -145,34 +90,39 @@ function useBonusItems(isMentor: boolean) {
     label: t("field.achievements.bonusRate"),
     description: t("field.achievements.bonusRateHint"),
     validate: true,
-    props: { min: 0, defaultValue: defaultBonusRate },
+    props: { min: 0, defaultValue: savedBonusRate },
   } as const;
   return isMentor ? [bonusRateItem] : [];
 }
 
-function NewAchievementForm({
-  creator,
-  type,
-  onCreated,
-}: {
-  creator: Member;
-  type: RuleType;
-  onCreated: () => void;
-}) {
+type AchievementContent = Pick<Achievement, "name" | "icon" | "rule" | "bonusRate">;
+
+interface AchievementFormProps {
+  member: Member;
+  achievement?: Achievement;
+  submit: string;
+  onSubmit: (content: AchievementContent) => void;
+}
+
+function AchievementContentForm({ member, achievement, submit, onSubmit, type }: AchievementFormProps & { type: AchievementRuleType }) {
   const { t } = useI18n();
-  const achievements = useTable("achievements");
-  const ruleFieldItems = useRuleFieldItems(type);
-  const bonusItems = useBonusItems(isMentor(creator));
+  const ruleFieldItems = useRuleFieldItems(type, { ...achievement?.rule });
+  const bonusItems = useBonusItems(isMentor(member), achievement?.bonusRate);
   return (
     <Form
       items={[
-        { name: "name", label: t("field.achievements.name"), validate: true },
+        {
+          name: "name",
+          label: t("field.achievements.name"),
+          validate: true,
+          props: { defaultValue: achievement?.name },
+        },
         {
           name: "icon",
           type: "icon",
           label: t("field.achievements.icon"),
           validate: true,
-          props: { defaultValue: defaultAchievementIcon },
+          props: { defaultValue: achievement?.icon ?? defaultAchievementIcon },
         },
         ...ruleFieldItems,
         {
@@ -181,48 +131,73 @@ function NewAchievementForm({
           description: t("rule.levelsHint"),
           validate: (text: string) =>
             hasValidLevels(text) ? undefined : t("rule.levelsInvalid"),
+          props: { defaultValue: achievement?.rule.levels.join(", ") },
         },
         ...bonusItems,
       ]}
-      submit={t("create.submit")}
-      onSubmit={(values) => {
-        achievements.insert({
+      submit={submit}
+      onSubmit={(values) =>
+        onSubmit({
           name: String(values.name),
           icon: String(values.icon),
           rule: ruleOf(type, levelsOf(String(values.levels)), values),
           bonusRate: Number(values.bonusRate ?? 0),
-          ...ownershipFor(creator),
-        });
-        onCreated();
-      }}
+        })
+      }
     />
+  );
+}
+
+function AchievementForm(props: AchievementFormProps) {
+  const { t } = useI18n();
+  const [type, setType] = useState<AchievementRuleType>(props.achievement?.rule.type ?? "count");
+  return (
+    <Box flow="column" width="fill" className="gap-4">
+      <Select
+        aria-label={t("rule.type")}
+        items={achievementRuleTypes.map((value) => ({ value, label: t(`choice.ruleType.${value}`) }))}
+        value={type}
+        onSelect={(value) => setType(value as AchievementRuleType)}
+      />
+      <AchievementContentForm key={type} type={type} {...props} />
+    </Box>
   );
 }
 
 export function NewAchievementButton({ creator }: { creator: Member }) {
   const { t } = useI18n();
-  const choiceItems = useChoiceItems();
+  const achievements = useTable("achievements");
   const [isOpen, setIsOpen] = useState(false);
-  const [type, setType] = useState<RuleType>("count");
+  const create = (content: AchievementContent) => {
+    achievements.insert({ ...content, ...ownershipFor(creator) });
+    setIsOpen(false);
+  };
   return (
     <>
       <CreateButton icon={Trophy} label={t("create.achievements")} onClick={() => setIsOpen(true)} />
       <Modal open={isOpen} onOpenChange={setIsOpen} title={t("create.achievements")}>
-        <Box flow="column" width="fill" className="gap-4">
-          <Select
-            aria-label={t("rule.type")}
-            items={choiceItems.ruleType}
-            value={type}
-            onSelect={(value) => setType(value as RuleType)}
-          />
-          <NewAchievementForm
-            key={type}
-            creator={creator}
-            type={type}
-            onCreated={() => setIsOpen(false)}
-          />
-        </Box>
+        <AchievementForm member={creator} submit={t("create.submit")} onSubmit={create} />
       </Modal>
     </>
+  );
+}
+
+interface EditAchievementDialogProps {
+  achievement: Achievement;
+  editor: Member;
+  onClose: () => void;
+}
+
+export function EditAchievementDialog({ achievement, editor, onClose }: EditAchievementDialogProps) {
+  const { t } = useI18n();
+  const achievements = useTable("achievements");
+  const save = (content: AchievementContent) => {
+    achievements.update(achievement.id, content);
+    onClose();
+  };
+  return (
+    <Modal open onOpenChange={(open) => !open && onClose()} title={t("achievements.editTitle", { name: achievement.name })}>
+      <AchievementForm member={editor} achievement={achievement} submit={t("achievements.save")} onSubmit={save} />
+    </Modal>
   );
 }

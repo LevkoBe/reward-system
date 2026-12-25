@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { seedLocales } from "../../i18n/i18n";
 import { deedPacks, loadSeed, rewardPacks, type SeedTables } from "../seed";
-import { categoryScopedRuleTypes, seedAchievements, seedCategories, seedEconomy, type LocalizedText } from "../seedData";
+import { seedAchievements, seedCategories, seedEconomy, type LocalizedText } from "../seedData";
 
 type StoredRow = { id: string } & Record<string, unknown>;
 
@@ -48,14 +48,6 @@ describe.each(seedLocales)("loadSeed in %s", (locale) => {
     }
   });
 
-  it("points every category-scoped achievement rule at a category that exists", () => {
-    const categoryRules = rows.achievements
-      .map((achievement) => achievement.rule as { type: string; categoryId?: string })
-      .filter((rule) => (categoryScopedRuleTypes as readonly string[]).includes(rule.type));
-    expect(categoryRules.length).toBeGreaterThan(0);
-    for (const rule of categoryRules) expect(categoryIds).toContain(rule.categoryId);
-  });
-
   it("names every row", () => {
     for (const row of [...rows.categories, ...rows.achievements, ...rows.deeds, ...rows.rewards]) {
       expect(typeof row.name === "string" && row.name.length > 0).toBe(true);
@@ -95,23 +87,20 @@ describe("seed packs", () => {
     expect(rows.categories.find(({ name }) => name === "General")).toMatchObject({ color: "#9f5ac4" });
   });
 
-  it("loads only the picked packs, and only the categories they or the achievements use", () => {
+  it("loads only the picked packs, and only the categories they use", () => {
     const [pickedDeedPack] = deedPacks;
     const rows = seededRows("en", [pickedDeedPack.id]);
     expect(rows.deeds.map(({ name }) => name)).toEqual(pickedDeedPack.items.map(({ name }) => name.en));
     expect(rows.rewards).toEqual([]);
     expect(rows.achievements).toHaveLength(seedAchievements.length);
-    const achievementCategoryKeys = seedAchievements
-      .map(({ rule }) => rule)
-      .flatMap((rule) => ("category" in rule ? [rule.category] : []));
-    const expectedKeys = new Set([...pickedDeedPack.items.map(({ category }) => category), ...achievementCategoryKeys]);
+    const expectedKeys = new Set(pickedDeedPack.items.map(({ category }) => category));
     const expectedNames = seedCategories.filter(({ key }) => expectedKeys.has(key)).map(({ name }) => name.en);
     expect(rows.categories.map(({ name }) => name)).toEqual(expectedNames);
   });
 
-  it("loads nothing but the achievements and their categories when no pack is picked", () => {
+  it("loads nothing but the achievements when no pack is picked", () => {
     const rows = seededRows("en", []);
-    expect([rows.deeds, rows.rewards]).toEqual([[], []]);
-    expect(rows.categories.length).toBeLessThan(seedCategories.length);
+    expect([rows.categories, rows.deeds, rows.rewards]).toEqual([[], [], []]);
+    expect(rows.achievements).toHaveLength(seedAchievements.length);
   });
 });

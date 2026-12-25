@@ -2,7 +2,7 @@ import type { DragItem } from "@levkobe/c7one-dev/dnd";
 import { useRows, useTable } from "../data/data";
 import { catalogDropUpdates, type CatalogNode } from "../derived/derived";
 
-type CatalogItemTable = "deeds" | "rewards";
+export type CatalogItemTable = "deeds" | "rewards";
 
 function catalogNodeOf(dragItem: DragItem): CatalogNode | undefined {
   const { kind, id } = dragItem.data ?? {};

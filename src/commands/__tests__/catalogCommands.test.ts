@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { Category, Member, Reward } from "../../data/data";
+import type { Achievement, Category, Member, Reward } from "../../data/data";
 import { categoryTreeContent, inboxOf, Publications } from "../../derived/derived";
-import { addFromStore, addToCart, placeOrder, removeCategoryTree, removeReward } from "../commands";
+import { addFromStore, addToCart, moveToCategory, placeOrder, removeAchievement, removeCategoryTree, removeReward } from "../commands";
 import { deedRow, memoryGroup, memoryTable, nextTime, rewardRow, storeDeedRow } from "./memoryGroup";
 
 const mentor = { id: "mentor", name: "Mentor", role: "admin" } as Member;
@@ -29,6 +29,24 @@ function mentorInboxKinds(group: ReturnType<typeof memoryGroup>, rewards: readon
   return inboxOf(sources, mentor).map((entry) => entry.kind);
 }
 
+describe("moving to a category", () => {
+  it("moves every row that isn't there yet and keeps its place in the plan", () => {
+    const deeds = [
+      deedRow({ id: "dig", categoryId: "chores", order: 3 }),
+      deedRow({ id: "swim", categoryId: "sport", order: 1 }),
+      deedRow({ id: "read", categoryId: "chores", order: 2 }),
+    ];
+    moveToCategory(memoryTable(deeds), [deeds[0], deeds[1]], "sport");
+    expect(deeds.map(({ id, categoryId, order }) => [id, categoryId, order])).toEqual([["dig", "sport", 3], ["swim", "sport", 1], ["read", "chores", 2]]);
+  });
+
+  it("takes a row out of its category when given none", () => {
+    const deeds = [deedRow({ id: "dig", categoryId: "chores" })];
+    moveToCategory(memoryTable(deeds), deeds, undefined);
+    expect(deeds[0].categoryId).toBeUndefined();
+  });
+});
+
 describe("removing a reward", () => {
   it("archives an ordered reward, so it leaves the store while its order stays in the inbox", () => {
     const rewards = [rewardRow({ id: "phone" })];
@@ -47,6 +65,19 @@ describe("removing a reward", () => {
     removeReward(memoryTable(rewards), rewards[1], group.orders);
 
     expect(rewards.map((reward) => reward.id)).toEqual(["phone"]);
+  });
+});
+
+describe("removing an achievement", () => {
+  it("opens the rewards it locked", () => {
+    const hero = { id: "hero", name: "Hero" } as Achievement;
+    const achievements = [hero];
+    const rewards = [rewardRow({ id: "phone", gateAchievementId: "hero", gateLevel: 2 }), rewardRow({ id: "ball" })];
+
+    removeAchievement({ achievements: memoryTable(achievements), rewards: memoryTable(rewards) }, hero, [rewards[0]]);
+
+    expect(achievements).toEqual([]);
+    expect(rewards[0]).toMatchObject({ gateAchievementId: undefined, gateLevel: undefined });
   });
 });
 

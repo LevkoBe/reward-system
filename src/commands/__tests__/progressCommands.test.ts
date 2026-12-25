@@ -32,7 +32,7 @@ function achievementRow(id: string, rule: AchievementRule, bonusRate = 100): Ach
 }
 
 function progressOf(group: Group, deeds: Deed[], achievements: Achievement[], now: Date) {
-  const catalog = { categories: [chores], deeds, achievements };
+  const catalog = { deeds, achievements };
   return { members: [ann], catalog, records: group.records(), offers: group.offerRecords(), ledger: group.ledger, now };
 }
 
@@ -43,8 +43,8 @@ function settleNow(group: Group, deeds: Deed[], achievements: Achievement[], now
 }
 
 function achievementsOf(group: Group, deeds: Deed[], achievements: Achievement[], now: Date): MemberAchievements {
-  const catalog = { categories: [chores], deeds, achievements };
-  const events = deedEvents(group.records().claimsInState("approved", ann.id), catalog);
+  const catalog = { deeds, achievements };
+  const events = deedEvents(group.records().claimsInState("approved", ann.id));
   return new MemberAchievements(events, 0, catalog, group.ledger, now);
 }
 
@@ -110,13 +110,30 @@ describe("streaks with the freeze rule", () => {
 describe("achievement progress", () => {
   it("points at the first level while no target has started", () => {
     const group = memoryGroup();
-    const helper = achievementRow("helper", { type: "countIn", categoryId: chores.id, levels: [1, 3] });
+    const helper = achievementRow("helper", { type: "count", scope: "eachDeed", levels: [1, 3] });
     expect(achievementsOf(group, [], [helper], firstDay).progressOf(helper)).toEqual({
       level: 0,
       nextAt: 1,
       progress: 0,
       measure: 0,
     });
+  });
+
+  it("stays the same when a done deed moves to another category", () => {
+    const group = memoryGroup();
+    const exercise = deedRow({ ownerId: ann.id, categoryId: chores.id });
+    const now = approveDays(group, exercise, "xx");
+    const achievements = [
+      achievementRow("total", { type: "count", scope: "all", levels: [2] }),
+      achievementRow("repeated", { type: "count", scope: "eachDeed", levels: [2] }),
+      achievementRow("different", { type: "distinct", levels: [1] }),
+    ];
+    const levelsWith = (deed: Deed) => {
+      const memberAchievements = achievementsOf(group, [deed], achievements, now);
+      return achievements.map((achievement) => memberAchievements.progressOf(achievement).level);
+    };
+    expect(levelsWith(exercise)).toEqual([1, 1, 1]);
+    expect(levelsWith({ ...exercise, categoryId: "elsewhere" })).toEqual([1, 1, 1]);
   });
 });
 

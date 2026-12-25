@@ -2,7 +2,6 @@ import {
   levelOf,
   milestoneProgress,
   streak,
-  type EventField,
   type EventMatch,
   type MilestoneProgress,
   type MilestoneRule,
@@ -10,12 +9,10 @@ import {
 } from "@levkobe/c7one-dev/progression";
 import { isRepeatable } from "./deedKind";
 import type { Achievement, Deed, LedgerEntry } from "../data/data";
-import { missedDaysAllowed, type AchievementRule } from "../rules/rules";
-import { categoryChain } from "./categoryChain";
-import { sum } from "./rowMath";
-import type { EarnCatalog } from "./deedEvents";
+import { missedDaysAllowed, type AchievementRule, type CountScope } from "../rules/rules";
 
-export interface AchievementCatalog extends EarnCatalog {
+export interface AchievementCatalog {
+  deeds: readonly Deed[];
   achievements: readonly Achievement[];
 }
 
@@ -26,10 +23,8 @@ type RuleOfType<Type extends AchievementRule["type"]> = Extract<
 type MilestoneRuleById = Record<string, MilestoneRule>;
 type MilestoneRulesOf<Type extends AchievementRule["type"]> = (
   rule: RuleOfType<Type>,
-  catalog: EarnCatalog,
+  deeds: readonly Deed[],
 ) => MilestoneRuleById;
-type CountScope = RuleOfType<"count">["scope"];
-type DistinctOf = RuleOfType<"distinct">["of"];
 type ProgressOfRule = {
   [Type in AchievementRule["type"]]: (
     rule: RuleOfType<Type>,
@@ -43,17 +38,11 @@ function keyIs(deedId: string): EventMatch {
   return { by: "key", equals: deedId };
 }
 
-function tagIs(categoryId: string): EventMatch {
-  return { by: "tag", equals: categoryId };
-}
-
-function ruleByTarget(
-  targetIds: readonly string[],
-  ruleOf: (targetId: string) => MilestoneRule,
+function ruleByDeedId(
+  deeds: readonly Deed[],
+  ruleOf: (deedId: string) => MilestoneRule,
 ): MilestoneRuleById {
-  return Object.fromEntries(
-    targetIds.map((targetId) => [targetId, ruleOf(targetId)]),
-  );
+  return Object.fromEntries(deeds.map(({ id }) => [id, ruleOf(id)]));
 }
 
 function progressAt(
@@ -95,63 +84,33 @@ export function grantedLevelOf(
   return Math.max(0, ...grantedLevels);
 }
 
-const noProgress: MilestoneProgress = {
-  level: 0,
-  nextAt: null,
-  progress: 0,
-  measure: 0,
-};
-
 const countRulesByScope: Record<
   CountScope,
-  (levels: number[], catalog: EarnCatalog) => MilestoneRuleById
+  (levels: number[], deeds: readonly Deed[]) => MilestoneRuleById
 > = {
   all: (levels) => ({ [wholeGroup]: { type: "total", levels } }),
-  eachDeed: (levels, { deeds }) =>
-    ruleByTarget(
-      deeds.map((deed) => deed.id),
-      (deedId) => ({ type: "total", where: keyIs(deedId), levels }),
-    ),
-  eachCategory: (levels, { categories }) =>
-    ruleByTarget(
-      categories.map((category) => category.id),
-      (categoryId) => ({ type: "total", where: tagIs(categoryId), levels }),
-    ),
-};
-
-const eventFieldByDistinctOf: Record<DistinctOf, EventField> = {
-  deeds: "key",
-  categories: "tag",
+  eachDeed: (levels, deeds) =>
+    ruleByDeedId(deeds, (deedId) => ({
+      type: "total",
+      where: keyIs(deedId),
+      levels,
+    })),
 };
 
 const milestoneRulesByType: {
   [Type in AchievementRule["type"]]?: MilestoneRulesOf<Type>;
 } = {
-  count: (rule, catalog) => countRulesByScope[rule.scope](rule.levels, catalog),
-  countIn: (rule) => ({
-    [rule.categoryId]: {
-      type: "total",
-      where: tagIs(rule.categoryId),
-      levels: rule.levels,
-    },
-  }),
+  count: (rule, deeds) => countRulesByScope[rule.scope](rule.levels, deeds),
   distinct: (rule) => ({
-    [wholeGroup]: {
-      type: "distinct",
-      by: eventFieldByDistinctOf[rule.of],
-      levels: rule.levels,
-    },
+    [wholeGroup]: { type: "distinct", by: "key", levels: rule.levels },
   }),
-  streak: (rule, { deeds }) =>
-    ruleByTarget(
-      deeds.filter(isRepeatable).map((deed) => deed.id),
-      (deedId) => ({
-        type: "streak",
-        where: keyIs(deedId),
-        levels: rule.levels,
-        maxMissedDays: missedDaysAllowed,
-      }),
-    ),
+  streak: (rule, deeds) =>
+    ruleByDeedId(deeds.filter(isRepeatable), (deedId) => ({
+      type: "streak",
+      where: keyIs(deedId),
+      levels: rule.levels,
+      maxMissedDays: missedDaysAllowed,
+    })),
 };
 
 export class MemberAchievements {
@@ -162,7 +121,6 @@ export class MemberAchievements {
   >();
   private readonly progressOfRule: ProgressOfRule = {
     count: (_, achievement) => this.furthestTargetProgressOf(achievement),
-    countIn: (_, achievement) => this.furthestTargetProgressOf(achievement),
     distinct: (_, achievement) => this.furthestTargetProgressOf(achievement),
     streak: (_, achievement) => this.furthestTargetProgressOf(achievement),
     parallelStreaks: (rule) =>
@@ -170,8 +128,6 @@ export class MemberAchievements {
     achievements: (rule) =>
       progressAt(this.levelsReachedElsewhere(), rule.levels),
     betsWon: (rule) => progressAt(this.betsWon, rule.levels),
-    trials: (rule) =>
-      progressAt(this.totalTagged(rule.categoryId) + this.betsWon, rule.levels),
     manual: (_, achievement) =>
       progressAt(
         grantedLevelOf(this.memberLedger, achievement.id),
@@ -206,14 +162,7 @@ export class MemberAchievements {
     achievement: Achievement,
     deed: Deed,
   ): MilestoneProgress | undefined {
-    const progressByTarget = this.progressByTargetOf(achievement);
-    const linkedTarget = [
-      deed.id,
-      ...categoryChain(deed.categoryId, this.catalog.categories),
-    ].find((targetId) => targetId in progressByTarget);
-    return linkedTarget === undefined
-      ? undefined
-      : progressByTarget[linkedTarget];
+    return this.progressByTargetOf(achievement)[deed.id];
   }
 
   linkedTo(deed: Deed): Achievement[] {
@@ -236,7 +185,7 @@ export class MemberAchievements {
     const [firstTarget, ...otherTargets] = Object.values(
       this.progressByTargetOf(achievement),
     );
-    if (!firstTarget) return noProgress;
+    if (!firstTarget) return progressAt(0, achievement.rule.levels);
     return otherTargets.reduce(
       (furthest, progress) =>
         isFurther(progress, furthest) ? progress : furthest,
@@ -255,19 +204,11 @@ export class MemberAchievements {
     const progressByTarget = milestoneRulesOf
       ? milestoneProgress(
           this.events,
-          milestoneRulesOf(achievement.rule, this.catalog),
+          milestoneRulesOf(achievement.rule, this.catalog.deeds),
         )
       : {};
     this.progressByTargetByAchievement.set(achievement.id, progressByTarget);
     return progressByTarget;
-  }
-
-  private totalTagged(tag: string): number {
-    return sum(
-      this.events
-        .filter((event) => event.tags?.includes(tag))
-        .map((event) => event.amount),
-    );
   }
 
   private habitsOnStreakOf(dayCount: number): number {

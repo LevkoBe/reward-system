@@ -4,7 +4,7 @@ import { now, type WriterOf } from "../commands/writers";
 import { hasValidSchedule } from "../data/scheduleField";
 import { withoutFields, type Achievement, type Deed, type Member, type NewRowIn, type Order } from "../data/data";
 import { deedOwnershipFor, isMentor, isPublic, nextOrder, ownershipFor } from "../derived/derived";
-import { deedCoins, newDeedDefaults, repeats } from "../rules/rules";
+import { deedCoins, isAchievementRule, isOneOf, newDeedDefaults, repeats } from "../rules/rules";
 import type { CatalogFile, CatalogRows, FileCategory, FileItem, ImportMode, ImportScope } from "./catalogFileContent";
 
 export interface CatalogImportTables {
@@ -43,10 +43,6 @@ function itemsInScope(items: readonly FileItem[], scope: ImportScope): FileItem[
   return items.filter((item) => hasName(item) && (scope === "all" || item.isExportersOwn));
 }
 
-function isOneOf(choices: readonly string[], value: unknown): boolean {
-  return typeof value === "string" && choices.includes(value);
-}
-
 function hasDeedShape({ content }: FileItem): boolean {
   return isOneOf(deedCoins, content.coin) && isOneOf(repeats, content.repeat) && hasValidSchedule(content as Partial<Deed>);
 }
@@ -61,15 +57,11 @@ function deedContentOf(content: Record<string, unknown>) {
 }
 
 function hasAchievementShape({ content }: FileItem): boolean {
-  const rule = content.rule as { type?: unknown; levels?: unknown } | undefined;
-  return typeof content.bonusRate === "number" && typeof rule?.type === "string" && Array.isArray(rule.levels);
+  return typeof content.bonusRate === "number" && isAchievementRule(content.rule);
 }
 
-function achievementContentOf({ content, categoryPath }: FileItem, resolver: CategoryResolver) {
-  const { name, icon, rule, bonusRate } = content;
-  if (categoryPath.length === 0) return { name, icon, rule, bonusRate };
-  const categoryId = resolver.idOf("earn", categoryPath);
-  return categoryId === undefined ? undefined : { name, icon, rule: { ...(rule as object), categoryId }, bonusRate };
+function achievementContentOf({ content: { name, icon, rule, bonusRate } }: FileItem) {
+  return { name, icon, rule, bonusRate };
 }
 
 function clearStore(tables: CatalogImportTables, rows: ImportRows, file: CatalogFile): void {
@@ -86,16 +78,14 @@ function importAchievements(
   items: readonly FileItem[],
   rows: ImportRows,
   member: Member,
-  resolver: CategoryResolver,
 ): Achievement[] {
   const publicByName = new Map(rows.achievements.filter(isPublic).map((achievement) => [achievement.name, achievement]));
-  return items.filter(hasAchievementShape).flatMap((item): Achievement[] => {
-    const content = achievementContentOf(item, resolver);
-    if (!content) return [];
+  return items.filter(hasAchievementShape).map((item): Achievement => {
+    const content = achievementContentOf(item);
     const existing = publicByName.get(String(content.name));
-    if (existing === undefined) return [tables.achievements.insert({ ...content, ...ownershipFor(member) } as NewRowIn<"achievements">)];
+    if (existing === undefined) return tables.achievements.insert({ ...content, ...ownershipFor(member) } as NewRowIn<"achievements">);
     if (isMentor(member)) tables.achievements.update(existing.id, content as Partial<Achievement>);
-    return [existing];
+    return existing;
   });
 }
 
@@ -113,7 +103,7 @@ export function importCatalog(
     fileCategoryLookOf(file.categories),
   );
   const ownership = ownershipFor(member);
-  const achievements = importAchievements(tables, itemsInScope(file.achievements ?? [], scope), rows, member, resolver);
+  const achievements = importAchievements(tables, itemsInScope(file.achievements ?? [], scope), rows, member);
   const gateAchievements = [...rows.achievements.filter(isPublic), ...achievements.filter(isPublic)];
   const deeds = itemsInScope(file.deeds, scope).filter(hasDeedShape);
   const rewards = itemsInScope(file.rewards, scope).flatMap((item) => {

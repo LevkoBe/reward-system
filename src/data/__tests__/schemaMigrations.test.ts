@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { schema } from "../schema";
 
 function migrated(tableName: "deeds" | "rewards" | "achievements" | "claims" | "offers" | "ledger" | "exchanges" | "profiles", storedRow: Record<string, unknown>, storedVersion: number) {
-  return schema[tableName].options.migrate!(storedRow, storedVersion);
+  return schema[tableName].options.migrate!(storedRow, storedVersion)!;
 }
 
 const storeFunding = { origin: "written", payer: "bank", requestedPayer: "bank" };
@@ -61,7 +61,7 @@ describe("splitting deeds into the store and each player's own", () => {
 describe("migrating catalog rows to public items", () => {
   it("makes stored deeds, rewards and achievements public, dropping the sponsorship fields", () => {
     for (const tableName of ["deeds", "rewards", "achievements"] as const) {
-      const row = migrated(tableName, { id: "x", name: "X", funding: "bank", pricing: "actual", creatorId: "m1" }, 2);
+      const row = migrated(tableName, { id: "x", name: "X", rule: { type: "manual", levels: [1] }, funding: "bank", pricing: "actual", creatorId: "m1" }, 2);
       expect(row).toMatchObject({ stage: "public", revision: 0 });
       expect(row).not.toHaveProperty("funding");
       expect(row).not.toHaveProperty("creatorId");
@@ -123,10 +123,29 @@ describe("removing goals and limits", () => {
 
 describe("migrating achievement bonuses to a rate", () => {
   it("replaces an old bonus per level and its coin with the default rate", () => {
-    const achievement = migrated("achievements", { id: "a", bonusPerLevel: 2, coin: "silver" }, 4);
+    const achievement = migrated("achievements", { id: "a", rule: { type: "streak", levels: [3] }, bonusPerLevel: 2, coin: "silver" }, 4);
     expect(achievement).toMatchObject({ bonusRate: 10 });
     expect(achievement).not.toHaveProperty("bonusPerLevel");
     expect(achievement).not.toHaveProperty("coin");
+  });
+});
+
+describe("retiring achievements that count categories", () => {
+  it.each([
+    { type: "countIn", categoryId: "c", levels: [3] },
+    { type: "trials", categoryId: "c", levels: [3] },
+    { type: "count", scope: "eachCategory", levels: [3] },
+    { type: "distinct", of: "categories", levels: [3] },
+  ])("drops one with the rule $type", (rule) => {
+    expect(migrated("achievements", { id: "a", rule, bonusRate: 10 }, 5)).toBeUndefined();
+  });
+
+  it.each([
+    { type: "count", scope: "eachDeed", levels: [3] },
+    { type: "distinct", of: "deeds", levels: [3] },
+    { type: "manual", levels: [1] },
+  ])("keeps one with the rule $type", (rule) => {
+    expect(migrated("achievements", { id: "a", rule, bonusRate: 10 }, 5)).toEqual({ id: "a", rule, bonusRate: 10 });
   });
 });
 

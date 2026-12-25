@@ -4,7 +4,7 @@ import { EmptyMessage, type Entries } from "@levkobe/c7one-dev";
 import { TreeView, type TreeLayout } from "@levkobe/c7one-dev/graph";
 import { useEarnCommands, useMemberAchievements, usePublications } from "../commands/commands";
 import { useRows, type Deed } from "../data/data";
-import { catalogEntries, deedPriceOf, draftDeedFieldsFor, kindOf } from "../derived/derived";
+import { catalogEntries, deedPriceOf, draftDeedFieldsFor, emptyCategoryFilterOf, kindOf } from "../derived/derived";
 import type { DeedKind, EarnMode } from "../rules/rules";
 import { useI18n } from "../i18n/i18n";
 import { achievementBadgeOf } from "./achievementBadge";
@@ -13,6 +13,7 @@ import type { CatalogView } from "./catalogView";
 import { deedRimMarkers, type DeedLeaf } from "./deedRimMarkers";
 import { titledTreeNodes } from "./titledTreeNodes";
 import { useNodeTone } from "../look/look";
+import { useCatalogMoving } from "./useCatalogMoving";
 import { useDeedProgress, useDeedTreeClipboard } from "./deedClipboard";
 import { useCurrentStreakOf, useMemberEarnings } from "./useMemberEarnings";
 
@@ -45,6 +46,8 @@ export function DeedTree({
   const { claim } = useEarnCommands();
   const publications = usePublications();
   const clipboard = useDeedTreeClipboard(deedById, draftDeedFieldsFor(memberId), useDeedProgress(memberId, earnings));
+  const moving = useCatalogMoving("deeds", deedById);
+  const shownDeeds = useMemo(() => [...visible.open, ...visible.done], [visible]);
 
   const rolledDeedId = records.liveRoll(memberId)?.deedId;
 
@@ -74,11 +77,10 @@ export function DeedTree({
           ),
       };
     };
-    const shownDeeds = [...visible.open, ...visible.done];
-    return catalogEntries(categories, "earn", shownDeeds, leafOf, t("category.uncategorized")) as Entries<DeedLeaf>;
+    return catalogEntries(categories, "earn", shownDeeds, leafOf, t("category.uncategorized"), emptyCategoryFilterOf("show", memberId)) as Entries<DeedLeaf>;
   }, [
     categories,
-    visible,
+    shownDeeds,
     doneIds,
     metricsOf,
     achievements,
@@ -86,6 +88,7 @@ export function DeedTree({
     currentStreakOf,
     publications,
     rolledDeedId,
+    memberId,
     t,
     tn,
   ]);
@@ -110,7 +113,7 @@ export function DeedTree({
     nodeActions,
   });
 
-  if (items.length === 0)
+  if (shownDeeds.length === 0)
     return <EmptyMessage message={t("earn.nothingToClaim")} />;
   return (
     <TreeView<DeedLeaf>
@@ -125,6 +128,7 @@ export function DeedTree({
       nodeTone={nodeTone}
       {...treeActions}
       {...clipboard}
+      {...moving}
       storageKey={`reward-system:tree:${layout}:${memberId}`}
       slots={titledTreeNodes}
     />

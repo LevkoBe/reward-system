@@ -30,6 +30,7 @@ import {
   stages,
   verdicts,
   warriorSymbolFields,
+  isAchievementRule,
   type AchievementRule,
   type Strategy,
   type CoinKind,
@@ -152,7 +153,8 @@ function withDefaultBonusRate(storedRow: StoredRow): StoredRow {
   return { ...withoutFields("bonusPerLevel", "coin")(storedRow), bonusRate: defaultBonusRate };
 }
 
-function migratedAchievement(storedRow: StoredRow, storedVersion: number): StoredRow {
+function migratedAchievement(storedRow: StoredRow, storedVersion: number): StoredRow | undefined {
+  if (!isAchievementRule(storedRow.rule)) return undefined;
   const publicRow = storedVersion < 3 ? asPublic(storedRow) : storedRow;
   return storedVersion < 5 ? withDefaultBonusRate(publicRow) : publicRow;
 }
@@ -316,7 +318,7 @@ export const schema = defineSchema({
       bonusRate: field.number(),
       ...ownership,
     },
-    { labelField: "name", ownedBy: "ownerId", version: 5, migrate: migratedAchievement },
+    { labelField: "name", ownedBy: "ownerId", version: 6, migrate: migratedAchievement },
   ),
   publications: table(
     {

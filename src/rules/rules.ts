@@ -119,20 +119,38 @@ export const logTypes = [...entryTypes, "edit"] as const;
 export type LogType = (typeof logTypes)[number];
 export const verdicts = ["questioned", "rejected", "approved"] as const;
 
+export const achievementRuleTypes = [
+  "count",
+  "distinct",
+  "streak",
+  "parallelStreaks",
+  "betsWon",
+  "achievements",
+  "manual",
+] as const;
+export type AchievementRuleType = (typeof achievementRuleTypes)[number];
+export const countScopes = ["all", "eachDeed"] as const;
+export type CountScope = (typeof countScopes)[number];
+
 export type AchievementRule =
-  | {
-      type: "count";
-      scope: "all" | "eachDeed" | "eachCategory";
-      levels: number[];
-    }
-  | { type: "countIn"; categoryId: string; levels: number[] }
-  | { type: "trials"; categoryId: string; levels: number[] }
-  | { type: "betsWon"; levels: number[] }
-  | { type: "distinct"; of: "deeds" | "categories"; levels: number[] }
+  | { type: "count"; scope: CountScope; levels: number[] }
+  | { type: "distinct"; levels: number[] }
   | { type: "streak"; levels: number[] }
   | { type: "parallelStreaks"; days: number; levels: number[] }
+  | { type: "betsWon"; levels: number[] }
   | { type: "achievements"; levels: number[] }
   | { type: "manual"; levels: number[] };
+
+export function isOneOf(choices: readonly string[], value: unknown): boolean {
+  return typeof value === "string" && choices.includes(value);
+}
+
+export function isAchievementRule(value: unknown): value is AchievementRule {
+  const rule = (value ?? {}) as Record<string, unknown>;
+  const hasKnownScope = rule.type !== "count" || isOneOf(countScopes, rule.scope);
+  const countsCategories = rule.type === "distinct" && rule.of === "categories";
+  return isOneOf(achievementRuleTypes, rule.type) && Array.isArray(rule.levels) && hasKnownScope && !countsCategories;
+}
 
 export const periodOptions: PeriodOptions = { weekStartsOn: 1 };
 

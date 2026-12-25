@@ -152,16 +152,22 @@ describe("catalog file", () => {
     }
   });
 
-  it("carries an achievement with its rule's category into a new group", () => {
-    const counter = { ...hero, id: "counter", name: "Dish washer", rule: { type: "countIn", categoryId: "kitchen", levels: [5] } } as Achievement;
-    const rows = { ...sourceRows(), achievements: [counter] };
-    const file = parseCatalogFile(JSON.stringify(catalogFileOf(rows, mentor, false)))!;
+  it("skips an achievement whose rule counts categories", () => {
+    const file = roundTrip(mentor, false);
+    const categoryRules = [
+      { type: "countIn", levels: [5] },
+      { type: "trials", levels: [5] },
+      { type: "count", scope: "eachCategory", levels: [5] },
+      { type: "distinct", of: "categories", levels: [5] },
+    ];
+    const [heroItem] = file.achievements!;
+    file.achievements = [
+      heroItem,
+      ...categoryRules.map((rule, index) => ({ ...heroItem, content: { ...heroItem.content, name: `Old ${index}`, rule } })),
+    ];
     const group = emptyGroup();
     importCatalog(group.tables, file, group.rows, mentor, { scope: "all", mode: "add" });
-    const kitchen = group.rows.categories.find((category) => category.name === "Kitchen")!;
-    expect(group.rows.achievements).toEqual([
-      expect.objectContaining({ name: "Dish washer", stage: "public", rule: { type: "countIn", categoryId: kitchen.id, levels: [5] } }),
-    ]);
+    expect(group.rows.achievements.map((achievement) => achievement.name)).toEqual(["Hero"]);
   });
 
   it("replaces the store: public items go, an ordered reward is archived, a same-named achievement keeps its id", () => {

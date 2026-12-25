@@ -8,16 +8,12 @@ import { useOfferRecords } from "./useOfferRecords";
 export function useMemberAchievements(memberId: string): MemberAchievements {
   const records = useEarnRecords();
   const offers = useOfferRecords();
-  const categories = useRows("categories");
   const deeds = useRows("deeds");
   const achievements = useItemsInView("achievements", memberId);
   const ledger = useRows("ledger");
   return useMemo(() => {
-    const catalog = { categories, deeds: worksheetOf(deeds, memberId), achievements };
-    const events = deedEvents(
-      records.approvedSteps(memberId),
-      catalog,
-    );
+    const catalog = { deeds: worksheetOf(deeds, memberId), achievements };
+    const events = deedEvents(records.approvedSteps(memberId));
     const memberLedger = ledger.filter((entry) => entry.memberId === memberId);
     const betsWon = offers.betWinsOf(memberId).length;
     return new MemberAchievements(
@@ -27,5 +23,5 @@ export function useMemberAchievements(memberId: string): MemberAchievements {
       memberLedger,
       new Date(),
     );
-  }, [records, offers, categories, deeds, achievements, ledger, memberId]);
+  }, [records, offers, deeds, achievements, ledger, memberId]);
 }

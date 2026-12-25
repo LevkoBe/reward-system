@@ -15,25 +15,10 @@ interface SeedCategory {
   name: LocalizedText;
 }
 
-type CategoryScopedRule = Extract<AchievementRule, { categoryId: string }>;
-
-export const categoryScopedRuleTypes = [
-  "countIn",
-  "trials",
-] as const satisfies readonly CategoryScopedRule["type"][];
-
-export interface SeedCategoryScopedRule {
-  type: CategoryScopedRule["type"];
-  category: string;
-  levels: number[];
-}
-
-export type SeedRule = Exclude<AchievementRule, CategoryScopedRule> | SeedCategoryScopedRule;
-
 interface SeedAchievement {
   key: string;
   icon: IconName;
-  rule: SeedRule;
+  rule: AchievementRule;
   bonusRate: number;
   name: LocalizedText;
 }

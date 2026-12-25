@@ -1,19 +1,16 @@
 import { bankStoreOwnership, dueOnFor, publicOwnership } from "../derived/derived";
 import type { WriterOf } from "../commands/writers";
-import { newDeedDefaults, type AchievementRule } from "../rules/rules";
+import { newDeedDefaults } from "../rules/rules";
 import type { SeedLocale } from "../i18n/i18n";
 import {
-  categoryScopedRuleTypes,
   deedPacks,
   rewardPacks,
   seedAchievements,
   seedCategories,
   seedEconomy,
-  type SeedCategoryScopedRule,
   type SeedDeed,
   type SeedPack,
   type SeedReward,
-  type SeedRule,
 } from "./seedData";
 
 export interface SeedTables {
@@ -25,20 +22,6 @@ export interface SeedTables {
 
 type IdByKey = Record<string, string>;
 
-function isCategoryScoped(rule: SeedRule): rule is SeedCategoryScopedRule {
-  return (categoryScopedRuleTypes as readonly string[]).includes(rule.type);
-}
-
-function ruleWithIds(rule: SeedRule, categoryIdByKey: IdByKey): AchievementRule {
-  if (!isCategoryScoped(rule)) return { ...rule, levels: [...rule.levels] } as AchievementRule;
-  return { type: rule.type, categoryId: categoryIdByKey[rule.category], levels: [...rule.levels] };
-}
-
-function categoryKeysNeededBy(items: readonly { category: string }[]): Set<string> {
-  const achievementCategoryKeys = seedAchievements.map(({ rule }) => rule).filter(isCategoryScoped).map(({ category }) => category);
-  return new Set([...items.map(({ category }) => category), ...achievementCategoryKeys]);
-}
-
 function insertCategories(locale: SeedLocale, categories: SeedTables["categories"], usedKeys: ReadonlySet<string>): IdByKey {
   const usedCategories = seedCategories.filter(({ key }) => usedKeys.has(key));
   const entries = usedCategories.map(({ key, side, icon, color, name }, order) => [
@@ -48,13 +31,13 @@ function insertCategories(locale: SeedLocale, categories: SeedTables["categories
   return Object.fromEntries(entries);
 }
 
-function insertAchievements(locale: SeedLocale, achievements: SeedTables["achievements"], categoryIdByKey: IdByKey): IdByKey {
+function insertAchievements(locale: SeedLocale, achievements: SeedTables["achievements"]): IdByKey {
   const entries = seedAchievements.map(({ key, icon, rule, bonusRate, name }) => [
     key,
     achievements.insert({
       name: name[locale],
       icon,
-      rule: ruleWithIds(rule, categoryIdByKey),
+      rule,
       bonusRate,
       ...publicOwnership,
     }).id,
@@ -116,8 +99,9 @@ export function loadSeed(locale: SeedLocale, tables: SeedTables, packIds: readon
   const pickedPackIds = new Set(packIds);
   const deeds = itemsOfPickedPacks(deedPacks, pickedPackIds);
   const rewards = itemsOfPickedPacks(rewardPacks, pickedPackIds);
-  const categoryIdByKey = insertCategories(locale, tables.categories, categoryKeysNeededBy([...deeds, ...rewards]));
-  const achievementIdByKey = insertAchievements(locale, tables.achievements, categoryIdByKey);
+  const usedCategoryKeys = new Set([...deeds, ...rewards].map(({ category }) => category));
+  const categoryIdByKey = insertCategories(locale, tables.categories, usedCategoryKeys);
+  const achievementIdByKey = insertAchievements(locale, tables.achievements);
   insertDeeds(locale, deeds, tables.deeds, categoryIdByKey);
   insertRewards(locale, rewards, tables.rewards, categoryIdByKey, achievementIdByKey);
 }
