@@ -75,7 +75,7 @@ export { addSteps, createDeedIn, placeDeed } from "./planCommands";
 export { pasteDeeds } from "./pasteCommands";
 export type { NewDeedTarget } from "./planCommands";
 export { usePasteDeeds } from "./usePasteDeeds";
-export { build, followSuperiors, hold, kingdomCommandsOf, march, settleHome } from "./kingdomCommands";
+export { build, hold, kingdomCommandsOf, march, rejoinTheRest, settleHome } from "./kingdomCommands";
 export type { KingdomCommands, KingdomTables } from "./kingdomCommands";
 export { keepKingdom } from "./kingdomUpkeep";
 export type { KingdomUpkeepTables, KingdomUpkeepRows } from "./kingdomUpkeep";

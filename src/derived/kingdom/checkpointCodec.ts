@@ -1,8 +1,9 @@
 import {
   coinKinds,
   coinRankOf,
-  type CoinKind,
+  troopKinds,
   type Strategy,
+  type Troop,
 } from "../../rules/rules";
 import type { Board } from "./Board";
 import { KingdomMap, type KingdomGameInfo, type KingdomSnapshot, type Plan, type Winner } from "./KingdomMap";
@@ -13,7 +14,7 @@ export interface CheckpointRowContent {
   state: string;
 }
 
-type EncodedPlan = [coin: CoinKind, targets: readonly number[], strategy: Strategy];
+type EncodedPlan = [troop: Troop, targets: readonly number[], strategy: Strategy];
 type EncodedSoldier = [square: number, coin: number, recruitNumber: number, isStill: 0 | 1];
 
 interface EncodedWorld {
@@ -30,14 +31,14 @@ interface EncodedRealm {
   soldiers: EncodedSoldier[];
 }
 
-function encodedPlan(coin: CoinKind, { targets, strategy }: Plan): EncodedPlan {
-  return [coin, targets, strategy];
+function encodedPlan(troop: Troop, { targets, strategy }: Plan): EncodedPlan {
+  return [troop, targets, strategy];
 }
 
-function decodedPlans(plans: readonly EncodedPlan[]): [CoinKind, Plan][] {
+function decodedPlans(plans: readonly EncodedPlan[]): [Troop, Plan][] {
   return plans
-    .filter(([coin]) => coinKinds.includes(coin))
-    .map(([coin, targets, strategy]) => [coin, { targets, strategy: validStrategy(strategy) }]);
+    .filter(([troop]) => troopKinds.includes(troop))
+    .map(([troop, targets, strategy]) => [troop, { targets, strategy: validStrategy(strategy) }]);
 }
 
 function recruitNumberOf(soldierId: string): number {
@@ -56,7 +57,7 @@ export function checkpointRowsOf(map: KingdomMap): CheckpointRowContent[] {
     const encoded: EncodedRealm = {
       home: realm.home,
       recruitCount,
-      plans: [...realm.planByCoin].map(([coin, plan]) => encodedPlan(coin, plan)),
+      plans: [...realm.planByTroop].map(([troop, plan]) => encodedPlan(troop, plan)),
       soldiers: soldiers.map(({ square, soldier, isStill }) => [square, coinRankOf(soldier.coin), recruitNumberOf(soldier.id), isStill ? 1 : 0]),
     };
     return { memberId, state: JSON.stringify(encoded) };
@@ -74,7 +75,7 @@ export function mapFromCheckpointRows(board: Board, gameInfo: KingdomGameInfo, r
       return [
         {
           memberId,
-          realm: { home: realm.home, planByCoin: new Map(decodedPlans(realm.plans)) },
+          realm: { home: realm.home, planByTroop: new Map(decodedPlans(realm.plans)) },
           recruitCount: realm.recruitCount,
           soldiers: realm.soldiers.map(([square, coin, recruitNumber, isStill]) => ({
             square,

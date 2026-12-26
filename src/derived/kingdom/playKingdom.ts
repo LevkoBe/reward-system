@@ -1,9 +1,9 @@
 import type { KingdomCheckpoint, KingdomGame, KingdomOrder, LedgerEntry, NewRowIn } from "../../data/data";
 import {
-  coinKinds,
   tickMs,
-  type CoinKind,
+  troopKinds,
   type KingdomOrderKind,
+  type Troop,
 } from "../../rules/rules";
 import { kingdomBoard } from "./Board";
 import { mapFromCheckpointRows } from "./checkpointCodec";
@@ -22,8 +22,8 @@ export interface KingdomInputs {
 
 export type NewKingdomOrder = NewRowIn<"kingdomOrders">;
 
-function isCoinKind(value: unknown): value is CoinKind {
-  return coinKinds.includes(value as CoinKind);
+function isTroop(value: unknown): value is Troop {
+  return troopKinds.includes(value as Troop);
 }
 
 const applyByOrderKind: Record<KingdomOrderKind, (map: KingdomMap, order: NewKingdomOrder, squares: number[]) => void> = {
@@ -31,10 +31,13 @@ const applyByOrderKind: Record<KingdomOrderKind, (map: KingdomMap, order: NewKin
     if (wantedHome !== undefined) map.settleHome(memberId, wantedHome);
   },
   plan: (map, { memberId, coin, strategy }, squares) => {
-    if (isCoinKind(coin)) map.setPlan(memberId, coin, { targets: [...new Set(squares)], strategy: validStrategy(strategy) });
+    if (isTroop(coin)) map.setPlan(memberId, coin, { targets: [...new Set(squares)], strategy: validStrategy(strategy) });
+  },
+  hold: (map, { memberId, coin, strategy }) => {
+    if (isTroop(coin)) map.hold(memberId, coin, validStrategy(strategy));
   },
   follow: (map, { memberId, coin }) => {
-    if (isCoinKind(coin)) map.removePlan(memberId, coin);
+    if (isTroop(coin)) map.removePlan(memberId, coin);
   },
   build: (map, { memberId, building }, squares) => {
     if (building === "road" || building === "structure") for (const square of squares) map.build(memberId, square, building);

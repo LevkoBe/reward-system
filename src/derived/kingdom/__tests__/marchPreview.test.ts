@@ -29,7 +29,7 @@ describe("march preview", () => {
   it("leaves the real map as it was", () => {
     const map = mapWith([annsArmy]);
     const before = map.toSnapshot();
-    marchPreviewOf(map, ann, start, { coin: "copper", targets: [at({ x: 2, y: 12 })], strategy: defaultStrategy });
+    marchPreviewOf(map, ann, start, { troop: "copper", targets: [at({ x: 2, y: 12 })], strategy: defaultStrategy });
     expect(map.toSnapshot()).toEqual(before);
   });
 
@@ -41,9 +41,9 @@ describe("march preview", () => {
   });
 
   it("follows an unsent order, which the preview adds to the marks already sent", () => {
-    const army: ArmySetup = { ...annsArmy, targets: undefined, planByCoin: { copper: { targets: [{ x: 12, y: 2 }] } } };
+    const army: ArmySetup = { ...annsArmy, targets: undefined, planByTroop: { copper: { targets: [{ x: 12, y: 2 }] } } };
     const map = mapWith([army]);
-    const order = { coin: "copper" as const, targets: [at({ x: 2, y: 12 })], strategy: defaultStrategy };
+    const order = { troop: "copper" as const, targets: [at({ x: 2, y: 12 })], strategy: defaultStrategy };
     expect(pointsOf(lastOf(marchPreviewOf(map, ann, start)), ann)).toEqual([{ x: 7, y: 2 }]);
     expect(lastOf(marchPreviewOf(map, ann, start, order)).targetsOf(ann)).toEqual([at({ x: 12, y: 2 }), at({ x: 2, y: 12 })]);
   });

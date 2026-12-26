@@ -124,8 +124,8 @@ describe("kingdom strategies", () => {
       },
     ]);
   const setOnReached = (map: ReturnType<typeof mapWith>, onReached: "stop" | "findBetter") => {
-    const { targets, strategy } = map.planByCoinOf(ann).get("copper")!;
-    map.setPlan(ann, "copper", { targets, strategy: { ...strategy, onReached } });
+    const { targets, strategy } = map.planByTroopOf(ann).get("all")!;
+    map.setPlan(ann, "all", { targets, strategy: { ...strategy, onReached } });
   };
 
   it("stop keeps soldiers on reached marks until the order changes to find better", () => {
@@ -156,7 +156,7 @@ describe("kingdom strategies", () => {
     expect(map.soldierOn(at(home))).toBeUndefined();
   });
 
-  const fieldOfThreeCoins = (planByCoin: ArmySetup["planByCoin"]) =>
+  const fieldOfThreeCoins = (planByTroop: ArmySetup["planByTroop"]) =>
     mapWith([
       {
         memberId: ann,
@@ -166,7 +166,7 @@ describe("kingdom strategies", () => {
           { at: { x: 8, y: 14 }, coin: "silver" },
           { at: { x: 2, y: 8 }, coin: "copper" },
         ],
-        planByCoin,
+        planByTroop,
       },
     ]);
   const west = { x: 0, y: 8 };
@@ -176,8 +176,8 @@ describe("kingdom strategies", () => {
     return pointsOf(map, ann).find((point) => map.soldierOn(at(point))!.coin === "copper");
   };
 
-  it("a coin without orders follows the nearest coin above that has some, and its own orders come first", () => {
-    const map = fieldOfThreeCoins({ gold: { targets: [east] }, silver: { targets: [west] } });
+  it("a coin follows its own orders, else the orders for all, switching both ways", () => {
+    const map = fieldOfThreeCoins({ all: { targets: [west] } });
     expect(copperAfterAnHour(map)).toEqual({ x: 1, y: 8 });
     map.setPlan(ann, "copper", { targets: [at(east)], strategy: defaultStrategy });
     expect(copperAfterAnHour(map, 10)).toEqual({ x: 2, y: 8 });
@@ -185,33 +185,21 @@ describe("kingdom strategies", () => {
     expect(copperAfterAnHour(map, 20)).toEqual({ x: 1, y: 8 });
   });
 
-  it("a coin that holds stands still together with the coins below it", () => {
-    expect(copperAfterAnHour(fieldOfThreeCoins({ gold: { targets: [east] }, silver: { targets: [] } }))).toEqual({ x: 2, y: 8 });
+  it("orders for a higher coin move only that coin", () => {
+    const map = fieldOfThreeCoins({ silver: { targets: [west] } });
+    const pointsBefore = pointsOf(map, ann);
+    expect(copperAfterAnHour(map)).toEqual({ x: 2, y: 8 });
+    expect(pointsOf(map, ann)).toContainEqual({ x: 8, y: 2 });
+    expect(pointsOf(map, ann)).not.toEqual(pointsBefore);
   });
 
-  it("a coin with nobody above it to follow stands still", () => {
-    const map = fieldOfThreeCoins({ copper: { targets: [east] } });
-    const squaresBefore = map.squaresOf(ann).filter((square) => map.soldierOn(square)!.coin !== "copper");
-    marchScenarioHours(map, 3);
-    expect(map.squaresOf(ann)).toEqual(expect.arrayContaining(squaresBefore));
-  });
-
-  it("the commanded coin takes the mark even when a follower is closer", () => {
-    const soldiers = [{ at: { x: 2, y: 8 }, coin: "silver" as const }, { at: { x: 9, y: 8 } }];
-    const map = mapWith([{ memberId: ann, home, soldiers, targets: [{ x: 10, y: 8 }], strategy: { headcount: "markCount" } }]);
+  it("spare soldiers walk to open marks, not to a closer mark that is already held", () => {
+    const heldMark = { x: 4, y: 8 };
+    const openMark = { x: 20, y: 8 };
+    const soldiers = [heldMark, { x: 7, y: 8 }, { x: 8, y: 8 }, { x: 9, y: 8 }].map((point) => ({ at: point }));
+    const map = mapWith([{ memberId: ann, home, soldiers, targets: [heldMark, openMark] }]);
     marchScenarioHours(map, 1);
-    expect(pointsOf(map, ann)).toEqual([{ x: 3, y: 8 }, { x: 9, y: 8 }]);
-  });
-
-  it("a follower waits beside a mark until the commanded coin arrives and takes it", () => {
-    const mark = { x: 10, y: 8 };
-    const soldiers = [{ at: { x: 2, y: 8 }, coin: "silver" as const }, { at: { x: 8, y: 8 } }];
-    const map = mapWith([{ memberId: ann, home, soldiers, targets: [mark] }]);
-    marchScenarioHours(map, 4);
-    expect(map.soldierOn(at(mark))).toBeUndefined();
-    marchScenarioHours(map, 20, 10);
-    expect(map.soldierOn(at(mark))?.coin).toBe("silver");
-    expect(map.squaresOf(ann).map((square) => kingdomBoard.manhattanDistance(square, at(mark))).sort()).toEqual([0, 1]);
+    expect(pointsOf(map, ann)).toEqual([heldMark, { x: 8, y: 8 }, { x: 9, y: 8 }, { x: 10, y: 8 }]);
   });
 
   it.each(everyGoal)("%s never loses a soldier or strands the army when it is far larger than its marks", (goal) => {
@@ -222,8 +210,6 @@ describe("kingdom strategies", () => {
     expect(map.squaresOf(ann)).toHaveLength(60);
     expect(map.allSoldierSquares()).toEqual(map.squaresOf(ann));
     expect(map.openTargetsOf(ann)).toEqual([]);
-    const commandedCoinOnMarks = targets.filter((target) => map.soldierOn(at(target))?.coin === "silver").length;
-    if (goal !== "path") expect(commandedCoinOnMarks).toBe(3);
     const settledSquares = map.squaresOf(ann);
     marchScenarioHours(map, 3, 200);
     expect(map.squaresOf(ann)).toEqual(settledSquares);
@@ -266,7 +252,7 @@ describe("kingdom strategies", () => {
     const attacking = mapWith([lineArmy("attack"), enemy]);
     marchScenarioHours(attacking, 1);
     expect(attacking.soldierOn(at({ x: 3, y: 0 }))?.memberId).not.toBe("bob");
-    holding.setPlan(ann, "gold", { targets: [at({ x: 3, y: 0 })], strategy: defaultStrategy });
+    holding.setPlan(ann, "all", { targets: [at({ x: 3, y: 0 })], strategy: defaultStrategy });
     marchScenarioHours(holding, 1, 20);
     expect(holding.soldierOn(at({ x: 3, y: 0 }))?.memberId).not.toBe("bob");
   });

@@ -1,13 +1,12 @@
 import { useMemo, useState } from "react";
-import { Box, useIsMobile } from "@levkobe/c7one-dev";
+import { Box, cn, useIsMobile } from "@levkobe/c7one-dev";
 import { CellGrid } from "@levkobe/c7one-dev/drawing";
 import type { KingdomCommands } from "../commands/commands";
 import type { KingdomMap } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
-import type { CoinKind } from "../rules/rules";
 import { KingdomLeaderboard } from "./KingdomLeaderboard";
 import { KingdomStrategyDialog } from "./KingdomStrategyDialog";
-import { KingdomToolbar, type KingdomTool } from "./KingdomToolbar";
+import { isBuildingTool, KingdomToolbar, type KingdomTool } from "./KingdomToolbar";
 import { MarchPreviewButton } from "./MarchPreviewButton";
 import { useKingdomView } from "./useKingdomView";
 import { useMarchPreview } from "./useMarchPreview";
@@ -28,56 +27,56 @@ interface KingdomFieldProps {
 export function KingdomField({ map, lastSeenMap, memberId, commands, isPlayable, currentTime }: KingdomFieldProps) {
   const { t } = useI18n();
   const isMobile = useIsMobile();
+  const fieldHeight = isMobile ? "content" : "fill";
   const marchStrategy = useMarchStrategy(map, memberId);
   const [tool, setTool] = useState<KingdomTool>("targets");
   const [draftSquares, setDraftSquares] = useState<readonly number[]>(noDraftSquares);
   const lastSeenView = useKingdomView(lastSeenMap, memberId);
   const needsHome = map.needsHome(memberId);
-  const { coin, plan, strategy, isChanged: isStrategyChanged } = marchStrategy;
+  const { chosenCoin, troop, plan, strategy, isChanged: isStrategyChanged } = marchStrategy;
   const hasDraft = draftSquares.length > 0;
-  const canMarch = coin !== undefined && (hasDraft || (plan !== undefined && plan.targets.length > 0));
-  const hasUnsentOrder = tool === "targets" && canMarch && (hasDraft || isStrategyChanged);
+  const isBuilding = isBuildingTool(tool);
+  const canMarch = hasDraft || (plan !== undefined && plan.targets.length > 0);
+  const hasUnsentOrder = !isBuilding && canMarch && (hasDraft || isStrategyChanged);
   const unsentOrder = useMemo(
-    () => (hasUnsentOrder && coin ? { coin, targets: draftSquares, strategy } : undefined),
-    [hasUnsentOrder, coin, draftSquares, strategy],
+    () => (hasUnsentOrder ? { troop, targets: draftSquares, strategy } : undefined),
+    [hasUnsentOrder, troop, draftSquares, strategy],
   );
   const preview = useMarchPreview(map, memberId, unsentOrder, currentTime);
   const shownMap = preview.shownMap ?? map;
-  const draft = useMemo(() => ({ coin: tool === "targets" ? coin : undefined, squares: draftSquares }), [tool, coin, draftSquares]);
+  const draft = useMemo(() => ({ troop: isBuilding ? undefined : troop, squares: draftSquares }), [isBuilding, troop, draftSquares]);
   const view = useKingdomView(shownMap, memberId, draft);
 
   const clearDraft = () => setDraftSquares(noDraftSquares);
   const addDraftSquares = (squares: readonly number[]) => setDraftSquares((drafts) => [...new Set([...drafts, ...squares])]);
-  const ownCoinOn = (square: number) => (shownMap.isHeldBy(memberId, square) ? shownMap.soldierOn(square)?.coin : undefined);
-  const chooseCoin = (nextCoin: CoinKind | undefined) => {
-    marchStrategy.chooseCoin(nextCoin);
-    clearDraft();
-  };
-  const strokeTargets = (squares: readonly number[]) => {
-    const clickedCoin = squares.length === 1 ? ownCoinOn(squares[0]) : undefined;
-    if (clickedCoin) chooseCoin(clickedCoin === coin ? undefined : clickedCoin);
-    else if (coin) addDraftSquares(squares);
+  const toggleWarriorsOn = (square: number) => {
+    const soldier = shownMap.soldierOn(square);
+    if (soldier?.memberId === memberId) marchStrategy.toggleCoin(soldier.coin);
   };
   const onStroke = (squares: readonly number[]) => {
     if (!isPlayable) return;
     if (needsHome) commands.settleHome(squares[0]);
-    else if (tool === "targets") strokeTargets(squares);
+    else if (tool === "warriors") toggleWarriorsOn(squares[0]);
     else addDraftSquares(squares);
   };
   const selectTool = (nextTool: KingdomTool) => {
     setTool(nextTool);
+    if (!isBuilding && !isBuildingTool(nextTool)) return;
     clearDraft();
     preview.stop();
   };
   const march = () => {
-    if (coin && commands.march({ coin, targets: draftSquares, strategy })) clearDraft();
+    if (commands.march({ troop, targets: draftSquares, strategy })) clearDraft();
+  };
+  const hold = () => {
+    if (commands.hold({ troop, strategy })) clearDraft();
   };
   const build = () => {
-    if (tool !== "targets" && commands.build(draftSquares, tool)) clearDraft();
+    if (isBuildingTool(tool) && commands.build(draftSquares, tool)) clearDraft();
   };
 
   return (
-    <Box flow="column" width="fill" height="fill">
+    <Box flow="column" width="fill" height={fieldHeight}>
       {isPlayable && (
         <KingdomToolbar
           needsHome={needsHome}
@@ -85,18 +84,16 @@ export function KingdomField({ map, lastSeenMap, memberId, commands, isPlayable,
           tool={tool}
           hasDraft={hasDraft}
           canMarch={canMarch}
-          chosenCoin={coin}
-          hasOwnOrders={plan !== undefined}
+          canRejoinTheRest={chosenCoin !== undefined && plan !== undefined}
           onToolSelect={selectTool}
           onRandomHome={() => commands.settleHome()}
           onMarch={march}
-          onHold={() => coin && commands.hold({ coin, strategy })}
-          onFollowSuperiors={() => coin && commands.followSuperiors(coin)}
+          onHold={hold}
+          onRejoinTheRest={() => chosenCoin && commands.rejoinTheRest(chosenCoin)}
           onBuild={build}
           onClearDraft={clearDraft}
           strategyButton={
             <KingdomStrategyDialog
-              disabled={!coin}
               strategy={strategy}
               onStrategyChange={marchStrategy.changeStrategy}
             />
@@ -106,7 +103,7 @@ export function KingdomField({ map, lastSeenMap, memberId, commands, isPlayable,
           }
         />
       )}
-      <Box flow={isMobile ? "column" : "row"} width="fill" height="fill">
+      <Box flow={isMobile ? "column" : "row"} width="fill" height={fieldHeight}>
         <CellGrid
           columns={map.board.side}
           items={view.items}
@@ -114,8 +111,9 @@ export function KingdomField({ map, lastSeenMap, memberId, commands, isPlayable,
           animateFrom={lastSeenView}
           maxChangeSeconds={preview.shownMap && maxPreviewChangeSeconds}
           onStroke={onStroke}
+          height={fieldHeight}
           aria-label={t("kingdom.map")}
-          className="p-2 sm:p-4"
+          className={cn("p-4", isMobile && "aspect-square shrink-0 p-2")}
         />
         <KingdomLeaderboard map={map} />
       </Box>

@@ -17,7 +17,6 @@ import {
 import { CountInput } from "./CountInput";
 
 interface KingdomStrategyDialogProps {
-  disabled: boolean;
   strategy: Strategy;
   onStrategyChange: (change: Partial<Strategy>) => void;
 }
@@ -61,11 +60,11 @@ function LabeledSelect({ id, label, ...selectProps }: LabeledSelectProps) {
   );
 }
 
-export function KingdomStrategyDialog({ disabled, strategy, onStrategyChange }: KingdomStrategyDialogProps) {
+export function KingdomStrategyDialog({ strategy, onStrategyChange }: KingdomStrategyDialogProps) {
   const { t } = useI18n();
   const items = useStrategyItems();
   return (
-    <Modal title={t("kingdom.strategy")} trigger={<IconButton icon={SlidersHorizontal} label={t("kingdom.strategy")} disabled={disabled} />}>
+    <Modal title={t("kingdom.strategy")} trigger={<IconButton icon={SlidersHorizontal} label={t("kingdom.strategy")} />}>
       <Box flow="column" width="fill" className="gap-3">
         <Body className="text-sm text-fg-muted">{t("kingdom.strategyHint")}</Body>
         <LabeledSelect

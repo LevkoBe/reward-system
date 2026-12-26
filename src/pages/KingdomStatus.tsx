@@ -47,7 +47,7 @@ export function KingdomStatus({ map, memberId, clock, children }: KingdomStatusP
       )}
       <KingdomWinProgress map={map} />
       {clock}
-      <Unit as="span" className="text-fg-muted">
+      <Unit as="span" className="text-fg-muted max-sm:hidden">
         {map.isDefending(memberId) ? t("kingdom.defending") : t("kingdom.marching")}
       </Unit>
       {children}

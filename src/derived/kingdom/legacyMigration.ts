@@ -1,7 +1,7 @@
 import type { Campaign, LedgerEntry } from "../../data/data";
 import { dayMs, defaultStrategy, tickMs, type CampaignKind } from "../../rules/rules";
 import type { Board } from "./Board";
-import { KingdomMap, type KingdomGameInfo, type KingdomSnapshot, type PlanByCoin } from "./KingdomMap";
+import { KingdomMap, type KingdomGameInfo, type KingdomSnapshot, type PlanByTroop } from "./KingdomMap";
 import { LegacyKingdomMap } from "./LegacyKingdomMap";
 import { nextHourAfter } from "./nextHourAfter";
 import { SoldierChangeQueue, startOfDayMs } from "./soldierChanges";
@@ -76,14 +76,14 @@ function legacyMapAt(board: Board, campaigns: readonly Campaign[], ledger: reado
   return replay.map;
 }
 
-function planOfHighestCoin(targets: readonly number[]): PlanByCoin {
-  return targets.length > 0 ? new Map([["unique", { targets, strategy: defaultStrategy }]]) : new Map();
+function planForAll(targets: readonly number[]): PlanByTroop {
+  return targets.length > 0 ? new Map([["all", { targets, strategy: defaultStrategy }]]) : new Map();
 }
 
 function realmSnapshotOf(legacyMap: LegacyKingdomMap, memberId: string): KingdomSnapshot["realms"][number] {
   return {
     memberId,
-    realm: { home: legacyMap.homeOf(memberId)!, planByCoin: planOfHighestCoin(legacyMap.targetsOf(memberId)) },
+    realm: { home: legacyMap.homeOf(memberId)!, planByTroop: planForAll(legacyMap.targetsOf(memberId)) },
     recruitCount: legacyMap.recruitCountOf(memberId),
     soldiers: legacyMap.squaresOf(memberId).map((square) => ({
       square,

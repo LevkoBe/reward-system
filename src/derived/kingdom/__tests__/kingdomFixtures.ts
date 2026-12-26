@@ -44,7 +44,7 @@ export function settleOrder(memberId: string, home: BoardPoint, hours = 0): King
 }
 
 export function planOrder(memberId: string, targets: readonly BoardPoint[], hours: number, fields: Partial<KingdomOrder> = {}): KingdomOrder {
-  return order(memberId, { kind: "plan", coin: "unique", squares: targets.map(at), ...fields }, hours);
+  return order(memberId, { kind: "plan", coin: "all", squares: targets.map(at), ...fields }, hours);
 }
 
 export function buildOrder(memberId: string, squares: readonly BoardPoint[], building: BuildingKind, hours: number): KingdomOrder {

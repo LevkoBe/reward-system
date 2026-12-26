@@ -1,7 +1,7 @@
 import {
   coinKinds,
   coinRankOf,
-  highestCoinFirst,
+  highestTroopFirst,
   roadSpeedOf,
   soldiersPerFusion,
   winningTerritoryShare,
@@ -9,6 +9,7 @@ import {
   type CoinKind,
   type Season,
   type Strategy,
+  type Troop,
 } from "../../rules/rules";
 import { groupedBy } from "../rowMath";
 import type { Board } from "./Board";
@@ -43,15 +44,15 @@ export interface Plan {
   strategy: Strategy;
 }
 
-export type PlanByCoin = ReadonlyMap<CoinKind, Plan>;
+export type PlanByTroop = ReadonlyMap<Troop, Plan>;
 
 export interface MarchOrder extends Plan {
-  coin: CoinKind;
+  troop: Troop;
 }
 
 export interface Realm {
   home: number;
-  planByCoin: PlanByCoin;
+  planByTroop: PlanByTroop;
 }
 
 export interface KingdomGameInfo {
@@ -77,7 +78,7 @@ function strongestFirst(coins: readonly CoinKind[]): CoinKind[] {
   return [...coins].sort((a, b) => coinRankOf(b) - coinRankOf(a));
 }
 
-export const noPlans: PlanByCoin = new Map();
+export const noPlans: PlanByTroop = new Map();
 
 export class KingdomMap {
   private readonly soldierBySquare: (Soldier | undefined)[];
@@ -161,33 +162,34 @@ export class KingdomMap {
     this.upcomingChangeByMember = changeByMember;
   }
 
-  planByCoinOf(memberId: string): PlanByCoin {
-    return this.realmByMember.get(memberId)?.planByCoin ?? noPlans;
+  planByTroopOf(memberId: string): PlanByTroop {
+    return this.realmByMember.get(memberId)?.planByTroop ?? noPlans;
   }
 
-  commandingCoinOf({ memberId, coin }: Soldier): CoinKind | undefined {
-    const planByCoin = this.planByCoinOf(memberId);
-    return coinKinds.slice(coinRankOf(coin)).find((ownOrHigherCoin) => planByCoin.has(ownOrHigherCoin));
+  commandingTroopOf({ memberId, coin }: Soldier): Troop | undefined {
+    const planByTroop = this.planByTroopOf(memberId);
+    if (planByTroop.has(coin)) return coin;
+    return planByTroop.has("all") ? "all" : undefined;
   }
 
   planFor(soldier: Soldier): Plan | undefined {
-    const commandingCoin = this.commandingCoinOf(soldier);
-    return commandingCoin && this.planByCoinOf(soldier.memberId).get(commandingCoin);
+    const planByTroop = this.planByTroopOf(soldier.memberId);
+    return planByTroop.get(soldier.coin) ?? planByTroop.get("all");
   }
 
-  planAfterMarch(memberId: string, { coin, targets, strategy }: MarchOrder): Plan {
-    const plannedTargets = this.planByCoinOf(memberId).get(coin)?.targets ?? [];
+  planAfterMarch(memberId: string, { troop, targets, strategy }: MarchOrder): Plan {
+    const plannedTargets = this.planByTroopOf(memberId).get(troop)?.targets ?? [];
     return { targets: [...new Set([...plannedTargets, ...targets])], strategy };
   }
 
   targetsOf(memberId: string): number[] {
-    const targets = [...this.planByCoinOf(memberId).values()].flatMap((plan) => plan.targets);
+    const targets = [...this.planByTroopOf(memberId).values()].flatMap((plan) => plan.targets);
     return [...new Set(targets)].sort((a, b) => a - b);
   }
 
-  targetCoinsOn(memberId: string, square: number): CoinKind[] {
-    const planByCoin = this.planByCoinOf(memberId);
-    return highestCoinFirst.filter((coin) => planByCoin.get(coin)?.targets.includes(square));
+  targetTroopsOn(memberId: string, square: number): Troop[] {
+    const planByTroop = this.planByTroopOf(memberId);
+    return highestTroopFirst.filter((troop) => planByTroop.get(troop)?.targets.includes(square));
   }
 
   openTargetsOf(memberId: string): number[] {
@@ -279,15 +281,22 @@ export class KingdomMap {
     const previousHome = this.homeOf(memberId);
     if (previousHome !== undefined) this.homeOwnerBySquare.delete(previousHome);
     this.homeOwnerBySquare.set(home, memberId);
-    this.realmByMember.set(memberId, { home, planByCoin: noPlans });
+    this.realmByMember.set(memberId, { home, planByTroop: noPlans });
   }
 
-  setPlan(memberId: string, coin: CoinKind, plan: Plan): void {
-    this.changePlans(memberId, (planByCoin) => planByCoin.set(coin, plan));
+  setPlan(memberId: string, troop: Troop, plan: Plan): void {
+    this.changePlans(memberId, (planByTroop) => planByTroop.set(troop, plan));
   }
 
-  removePlan(memberId: string, coin: CoinKind): void {
-    this.changePlans(memberId, (planByCoin) => planByCoin.delete(coin));
+  hold(memberId: string, troop: Troop, strategy: Strategy): void {
+    this.changePlans(memberId, (planByTroop) => {
+      if (troop === "all") planByTroop.clear();
+      planByTroop.set(troop, { targets: [], strategy });
+    });
+  }
+
+  removePlan(memberId: string, troop: Troop): void {
+    this.changePlans(memberId, (planByTroop) => planByTroop.delete(troop));
   }
 
   build(memberId: string, square: number, building: BuildingKind): void {
@@ -384,12 +393,12 @@ export class KingdomMap {
     return map;
   }
 
-  private changePlans(memberId: string, change: (planByCoin: Map<CoinKind, Plan>) => void): void {
+  private changePlans(memberId: string, change: (planByTroop: Map<Troop, Plan>) => void): void {
     const realm = this.realmByMember.get(memberId);
     if (!realm) return;
-    const planByCoin = new Map(realm.planByCoin);
-    change(planByCoin);
-    this.realmByMember.set(memberId, { ...realm, planByCoin });
+    const planByTroop = new Map(realm.planByTroop);
+    change(planByTroop);
+    this.realmByMember.set(memberId, { ...realm, planByTroop });
   }
 
   private territoryOfSize(memberId: string, size: number): Territory {

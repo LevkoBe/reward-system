@@ -1,4 +1,4 @@
-import { coinRankOf, defaultStrategy, tickMs, type CoinKind, type Strategy } from "../../rules/rules";
+import { defaultStrategy, tickMs, type CoinKind, type Strategy, type Troop } from "../../rules/rules";
 import { kingdomBoard, type BoardPoint } from "./Board";
 import { marchHour } from "./kingdomHours";
 import { KingdomMap, type KingdomGameInfo, type KingdomSnapshot, type Plan } from "./KingdomMap";
@@ -15,7 +15,7 @@ export interface ArmySetup<MemberId extends string = string> {
   soldiers?: readonly SoldierSetup[];
   targets?: readonly BoardPoint[];
   strategy?: Partial<Strategy>;
-  planByCoin?: Partial<Record<CoinKind, { targets: readonly BoardPoint[]; strategy?: Partial<Strategy> }>>;
+  planByTroop?: Partial<Record<Troop, { targets: readonly BoardPoint[]; strategy?: Partial<Strategy> }>>;
 }
 
 export interface WorldSetup<MemberId extends string = string> {
@@ -57,15 +57,11 @@ function planOf(targets: readonly BoardPoint[], strategy: Partial<Strategy> = {}
   return { targets: targets.map(squareOf), strategy: { ...defaultStrategy, ...strategy } };
 }
 
-function highestCoinOf(soldiers: readonly SoldierSetup[] = []): CoinKind {
-  return soldiers.map(({ coin = "copper" }) => coin).reduce<CoinKind>((highest, coin) => (coinRankOf(coin) > coinRankOf(highest) ? coin : highest), "copper");
-}
-
-function planByCoinOf(army: ArmySetup): Map<CoinKind, Plan> {
-  const planByCoin = new Map<CoinKind, Plan>();
-  if (army.targets) planByCoin.set(highestCoinOf(army.soldiers), planOf(army.targets, army.strategy));
-  for (const [coin, plan] of Object.entries(army.planByCoin ?? {})) planByCoin.set(coin as CoinKind, planOf(plan.targets, plan.strategy));
-  return planByCoin;
+function planByTroopOf(army: ArmySetup): Map<Troop, Plan> {
+  const planByTroop = new Map<Troop, Plan>();
+  if (army.targets) planByTroop.set("all", planOf(army.targets, army.strategy));
+  for (const [troop, plan] of Object.entries(army.planByTroop ?? {})) planByTroop.set(troop as Troop, planOf(plan.targets, plan.strategy));
+  return planByTroop;
 }
 
 function realmSnapshotOf(army: ArmySetup): KingdomSnapshot["realms"][number] {
@@ -74,7 +70,7 @@ function realmSnapshotOf(army: ArmySetup): KingdomSnapshot["realms"][number] {
     soldier: { id: `${army.memberId}:${index + 1}`, memberId: army.memberId, coin: soldier.coin ?? "copper" },
     isStill: soldier.isStill ?? false,
   }));
-  return { memberId: army.memberId, realm: { home: squareOf(army.home), planByCoin: planByCoinOf(army) }, recruitCount: soldiers.length, soldiers };
+  return { memberId: army.memberId, realm: { home: squareOf(army.home), planByTroop: planByTroopOf(army) }, recruitCount: soldiers.length, soldiers };
 }
 
 export function scenarioMapOf({ armies, world = {} }: ScenarioSetup): KingdomMap {

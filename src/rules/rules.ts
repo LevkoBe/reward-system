@@ -13,6 +13,8 @@ export {
   reachedKinds,
   ranksReachableMarks,
   defaultStrategy,
+  troopKinds,
+  highestTroopFirst,
   tickMs,
   dayMs,
   defaultWarriorSymbolByCoin,
@@ -40,6 +42,7 @@ export type {
   HeadcountKind,
   ReachedKind,
   Strategy,
+  Troop,
 } from "./kingdom";
 
 export const roles = ["admin", "player", "npc"] as const;

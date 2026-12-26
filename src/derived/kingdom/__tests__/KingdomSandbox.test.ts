@@ -19,7 +19,7 @@ const settled = (sandbox: KingdomSandbox, armyId: SandboxArmyId, home: BoardPoin
   commanded(sandbox, armyId, ({ settleHome }) => settleHome(at(home)));
 
 const marched = (sandbox: KingdomSandbox, armyId: SandboxArmyId, target: BoardPoint) =>
-  commanded(sandbox, armyId, ({ march }) => march({ coin: "silver", targets: [at(target)], strategy: defaultStrategy }));
+  commanded(sandbox, armyId, ({ march }) => march({ troop: "silver", targets: [at(target)], strategy: defaultStrategy }));
 
 function hoursLater(sandbox: KingdomSandbox, hours: number): KingdomSandbox {
   return hours === 0 ? sandbox : hoursLater(sandbox.afterHour(), hours - 1);

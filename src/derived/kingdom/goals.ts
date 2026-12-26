@@ -1,4 +1,4 @@
-import { coinRankOf, type CoinKind, type GoalKind } from "../../rules/rules";
+import { coinRankOf, type GoalKind } from "../../rules/rules";
 import { groupedBy } from "../rowMath";
 import type { KingdomMap, Plan } from "./KingdomMap";
 import { valueOrInserted } from "./valueOrInserted";
@@ -6,7 +6,6 @@ import { valueOrInserted } from "./valueOrInserted";
 export type PathDistancesOf = (plan: Plan, goal: number) => readonly number[];
 
 interface Squad {
-  coin: CoinKind;
   plan: Plan;
   squares: number[];
 }
@@ -70,7 +69,7 @@ class SquadOrders {
     const pairs = this.offMarks(soldiers)
       .flatMap((square) => this.openMarks().map((mark) => ({ square, mark, distance: this.distanceBetween(square, mark) })))
       .filter(({ distance }) => distance !== Infinity)
-      .sort((a, b) => this.followerRankOn(a.square) - this.followerRankOn(b.square) || a.distance - b.distance || a.mark - b.mark || a.square - b.square);
+      .sort((a, b) => a.distance - b.distance || a.mark - b.mark || a.square - b.square);
     const goalBySquare: GoalBySquare = new Map();
     const takenMarks = new Set<number>();
     for (const { square, mark } of pairs) {
@@ -110,18 +109,23 @@ class SquadOrders {
 
   private closestMarkGoals(squares: readonly number[]): GoalBySquare {
     const goalBySquare: GoalBySquare = new Map();
+    const openMarks = this.openMarks();
     for (const square of squares) {
-      const closestMarksFirst = [...this.marks].sort(ascendingBy((mark) => this.map.board.manhattanDistance(square, mark)));
-      const goal = closestMarksFirst.find((mark) => this.distanceBetween(square, mark) !== Infinity);
+      const goal = this.closestReachable(openMarks, square) ?? this.closestReachable(this.marks, square);
       if (goal !== undefined) goalBySquare.set(square, goal);
     }
     return goalBySquare;
   }
 
+  private closestReachable(marks: readonly number[], square: number): number | undefined {
+    const closestFirst = [...marks].sort(ascendingBy((mark) => this.map.board.manhattanDistance(square, mark)));
+    return closestFirst.find((mark) => this.distanceBetween(square, mark) !== Infinity);
+  }
+
   private closestTo(mark: number, squares: readonly number[]): number[] {
     return squares
       .filter((square) => this.distanceBetween(square, mark) !== Infinity)
-      .sort((a, b) => this.followerRankOn(a) - this.followerRankOn(b) || ascendingBy((square) => this.distanceBetween(square, mark))(a, b));
+      .sort(ascendingBy((square) => this.distanceBetween(square, mark)));
   }
 
   private marksFromHomeOutward(): number[] {
@@ -151,15 +155,11 @@ class SquadOrders {
   private rankOn(square: number): number {
     return coinRankOf(this.map.soldierOn(square)!.coin);
   }
-
-  private followerRankOn(square: number): number {
-    return this.map.soldierOn(square)!.coin === this.squad.coin ? 0 : 1;
-  }
 }
 
 function squadsOf(map: KingdomMap, memberId: string): Squad[] {
-  const squaresByCoin = groupedBy(map.squaresOf(memberId), (square) => map.commandingCoinOf(map.soldierOn(square)!));
-  return [...squaresByCoin].map(([coin, squares]) => ({ coin, plan: map.planByCoinOf(memberId).get(coin)!, squares }));
+  const squaresByTroop = groupedBy(map.squaresOf(memberId), (square) => map.commandingTroopOf(map.soldierOn(square)!));
+  return [...squaresByTroop].map(([troop, squares]) => ({ plan: map.planByTroopOf(memberId).get(troop)!, squares }));
 }
 
 export function marchGoalBySquareOf(map: KingdomMap, memberId: string, pathDistancesOf: PathDistancesOf): MarchGoalBySquare {

@@ -6,7 +6,7 @@ export const terrainKinds: readonly TerrainKind[] = ["meadow", "grass", "sand", 
 export const seasons = ["spring", "summer", "autumn", "winter"] as const;
 export type Season = (typeof seasons)[number];
 
-export const kingdomOrderKinds = ["settle", "plan", "follow", "build"] as const;
+export const kingdomOrderKinds = ["settle", "plan", "hold", "follow", "build"] as const;
 export type KingdomOrderKind = (typeof kingdomOrderKinds)[number];
 
 export const campaignKinds = ["settle", "plan", "move", "dawn"] as const;
@@ -51,6 +51,10 @@ export function isSameStrategy(first: Strategy, second: Strategy): boolean {
 export function ranksReachableMarks(goal: GoalKind): boolean {
   return goal === "nearHome" || goal === "farFromHome";
 }
+
+export const troopKinds = ["all", ...coinKinds] as const;
+export type Troop = (typeof troopKinds)[number];
+export const highestTroopFirst = [...troopKinds].reverse();
 
 export const tickMs = 3_600_000;
 export const dayMs = 86_400_000;

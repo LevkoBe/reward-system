@@ -126,19 +126,19 @@ describe("kingdom checkpoints", () => {
       const strategy = { ...defaultStrategy, garrison };
       const inputs = inputsWith({ orders: [settleOrder(ann, annHome), planOrder(ann, [bobHome], 1, { strategy })] });
       const checkpoints = checkpointsOf(playAt(firstDawn, inputs), firstDawn);
-      return playAt(firstDawn, inputsWith({ checkpoints })).planByCoinOf(ann).get("unique")!.strategy.garrison;
+      return playAt(firstDawn, inputsWith({ checkpoints })).planByTroopOf(ann).get("all")!.strategy.garrison;
     };
     expect([5, 120, -1, 2.5].map(garrisonAfterCheckpoint)).toEqual([5, 120, 0, 0]);
   });
 
-  it("load when their plans were stored in an older form, ignoring orders for all soldiers", () => {
+  it("load when their plans were stored in an older form, and keep the orders for all beside a coin's own", () => {
     const checkpoints = checkpointsOf(playAt(2 * firstDawn, inputsWith({ orders, ledger })), 2 * firstDawn).map((checkpoint) => {
       if (checkpoint.memberId === undefined) return checkpoint;
       const realm = JSON.parse(checkpoint.state);
       return { ...checkpoint, state: JSON.stringify({ ...realm, plans: [["all", [5], 0, 0, 0], ["gold", [6], 1, 1, 2]] }) };
     });
     const map = playAt(2 * firstDawn + 3, inputsWith({ checkpoints }));
-    expect(map.planByCoinOf(ann)).toEqual(new Map([["gold", { targets: [6], strategy: defaultStrategy }]]));
+    expect(map.planByTroopOf(ann)).toEqual(new Map([["all", { targets: [5], strategy: defaultStrategy }], ["gold", { targets: [6], strategy: defaultStrategy }]]));
     expect(map.homeOf(ann)).toBe(at(annHome));
   });
 
