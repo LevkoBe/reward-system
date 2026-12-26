@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Box, cn, useIsMobile } from "@levkobe/c7one-dev";
 import { CellGrid } from "@levkobe/c7one-dev/drawing";
 import type { KingdomCommands } from "../commands/commands";
@@ -21,10 +21,11 @@ interface KingdomFieldProps {
   memberId: string;
   commands: KingdomCommands;
   isPlayable: boolean;
+  toolbarClock?: ReactNode;
   currentTime: () => Date;
 }
 
-export function KingdomField({ map, lastSeenMap, memberId, commands, isPlayable, currentTime }: KingdomFieldProps) {
+export function KingdomField({ map, lastSeenMap, memberId, commands, isPlayable, toolbarClock, currentTime }: KingdomFieldProps) {
   const { t } = useI18n();
   const isMobile = useIsMobile();
   const fieldHeight = isMobile ? "content" : "fill";
@@ -92,14 +93,16 @@ export function KingdomField({ map, lastSeenMap, memberId, commands, isPlayable,
           onRejoinTheRest={() => chosenCoin && commands.rejoinTheRest(chosenCoin)}
           onBuild={build}
           onClearDraft={clearDraft}
+          clock={toolbarClock}
           strategyButton={
             <KingdomStrategyDialog
+              disabled={isBuilding}
               strategy={strategy}
               onStrategyChange={marchStrategy.changeStrategy}
             />
           }
           previewButton={
-            <MarchPreviewButton hour={preview.hour} disabled={map.squaresOf(memberId).length === 0} onToggle={preview.toggle} />
+            <MarchPreviewButton hour={preview.hour} disabled={isBuilding || map.squaresOf(memberId).length === 0} onToggle={preview.toggle} />
           }
         />
       )}

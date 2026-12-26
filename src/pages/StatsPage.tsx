@@ -2,8 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Box, Select, Surface, type LayoutProps } from "@levkobe/c7one-dev";
 import { BarChart, Heatmap, LineChart } from "@levkobe/c7one-dev/charts";
 import { periodWindow } from "@levkobe/c7one-dev/progression";
-import { useMemberStats, useStreakmap } from "../commands/commands";
-import { useRows } from "../data/data";
+import { useMemberStats, usePlayersDailyEarnings, useStreakmap } from "../commands/commands";
 import { useI18n } from "../i18n/i18n";
 import { useCategoryColors } from "../look/look";
 import {
@@ -13,7 +12,8 @@ import {
 } from "../rules/rules";
 import { useCurrentMember } from "../session/session";
 import { Streakmap } from "./Streakmap";
-import { useMemberNameById } from "./useMemberNameById";
+import { useKingdomOwnerById } from "./useKingdomOwnerById";
+import { usePlayerItems } from "./usePlayerItems";
 
 function StatsCard({
   title,
@@ -31,6 +31,20 @@ function StatsCard({
     <Surface elevated width={width} title={title}>
       {isEmpty ? <p className="text-fg-muted">{t("stats.empty")}</p> : children}
     </Surface>
+  );
+}
+
+function PlayersEarningsCard({ period }: { period: ReportPeriod }) {
+  const { t } = useI18n();
+  const ownerById = useKingdomOwnerById();
+  const earnings = usePlayersDailyEarnings(periodWindow(period, new Date(), periodOptions)).flatMap(({ memberId, days }) => {
+    const owner = ownerById.get(memberId);
+    return days.map((dailyEarning) => ({ ...dailyEarning, player: owner?.name ?? "", color: owner?.color }));
+  });
+  return (
+    <StatsCard title={t("stats.playersEarningsPerDay")} isEmpty={earnings.length === 0}>
+      <LineChart items={earnings} x="day" y="earned" series="player" color="color" variant="area" />
+    </StatsCard>
   );
 }
 
@@ -59,6 +73,7 @@ function MemberStatsView({
       >
         <LineChart items={dailyEarnings} x="day" y="earned" variant="area" />
       </StatsCard>
+      <PlayersEarningsCard period={period} />
       <StatsCard
         title={t("stats.byCategory")}
         isEmpty={categoryEarnings.length === 0}
@@ -76,17 +91,6 @@ function MemberStatsView({
       </StatsCard>
     </>
   );
-}
-
-function usePlayerItems() {
-  const members = useRows("members");
-  const memberNameById = useMemberNameById();
-  return members
-    .filter((member) => member.role === "player")
-    .map((member) => ({
-      value: member.id,
-      label: memberNameById.get(member.id) ?? "",
-    }));
 }
 
 export function StatsPage() {

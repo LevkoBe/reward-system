@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Skull, Sunrise, Swords } from "lucide-react";
+import { Clock, Skull, Sunrise, Swords } from "lucide-react";
 import { Box, Unit, useNow } from "@levkobe/c7one-dev";
 import { msUntilNextTick, type KingdomMap } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
@@ -19,16 +19,22 @@ export function NextMoveCountdown() {
   const { t } = useI18n();
   const now = useNow(secondMs);
   return (
-    <Unit as="span" className="text-fg-muted tabular-nums">
-      {t("kingdom.nextMove", { time: minutesAndSeconds(msUntilNextTick(now)) })}
-    </Unit>
+    <LabelledStat
+      icon={Clock}
+      label={t("kingdom.nextMove")}
+      value={
+        <Unit as="span" className="tabular-nums">
+          {minutesAndSeconds(msUntilNextTick(now))}
+        </Unit>
+      }
+    />
   );
 }
 
 interface KingdomStatusProps {
   map: KingdomMap;
   memberId: string;
-  clock: ReactNode;
+  clock?: ReactNode;
   children: ReactNode;
 }
 

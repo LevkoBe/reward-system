@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { ArrowLeft } from "lucide-react";
-import { Box, Button, Unit } from "@levkobe/c7one-dev";
+import { Box, Button, Unit, useIsMobile } from "@levkobe/c7one-dev";
 import { kingdomCommandsOf, type KingdomTables } from "../commands/commands";
 import { KingdomSandbox, kingdomScenarios, sandboxArmyIds, type SandboxArmyId } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
@@ -51,13 +51,16 @@ export function KingdomSandboxPage({ onLeave }: { onLeave: () => void }) {
   const { sandbox, setSandbox, start, startCount, startFrom } = useKingdomSandbox();
   const [armyId, setArmyId] = useState<SandboxArmyId>(sandboxArmyIds[0]);
   const { map } = sandbox;
+  const isPlayable = !map.winner;
+  const isClockInToolbar = useIsMobile() && isPlayable;
+  const clock = <SandboxClock sandbox={sandbox} />;
   const tables: KingdomTables = {
     kingdomOrders: { insert: (order) => setSandbox((current) => current.withOrder(order)) },
   };
   return (
     <KingdomOwnerByIdContext value={useArmyOwnerById()}>
       <Box flow="column" width="fill" height="fill">
-        <KingdomStatus map={map} memberId={armyId} clock={<SandboxClock sandbox={sandbox} />}>
+        <KingdomStatus map={map} memberId={armyId} clock={!isClockInToolbar && clock}>
           <Button variant="secondary" size="sm" icon={ArrowLeft} onClick={onLeave}>
             {t("kingdom.sandbox.leave")}
           </Button>
@@ -76,7 +79,8 @@ export function KingdomSandboxPage({ onLeave }: { onLeave: () => void }) {
           map={map}
           memberId={armyId}
           commands={kingdomCommandsOf(tables, map, armyId)}
-          isPlayable={!map.winner}
+          isPlayable={isPlayable}
+          toolbarClock={isClockInToolbar && clock}
           currentTime={() => sandbox.time}
         />
       </Box>

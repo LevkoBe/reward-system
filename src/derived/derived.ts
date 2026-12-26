@@ -96,9 +96,10 @@ export { deedTodoSectionsOf, noDeedProgress } from "./deedTodoList";
 export type { DeedProgress } from "./deedTodoList";
 export type { CatalogItem, CatalogItemQuery } from "./catalogItemFilter";
 export type { StreakmapCell, StreakmapMark, StreakmapRow } from "./streakmap";
+export { dailyEarningsByMember, earningsByCompletion, highestEarnerFirst } from "./dailyEarnings";
+export type { DailyEarning, MemberDailyEarnings } from "./dailyEarnings";
 export { MemberStats } from "./MemberStats";
 export type {
-  DailyEarning,
   CategoryEarning,
   CompletedDay,
   DeedStreak,

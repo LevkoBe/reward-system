@@ -29,6 +29,7 @@ export { settle, grant } from "./progressCommands";
 export type { LedgerTables } from "./progressCommands";
 export { useMemberAchievements } from "./useMemberAchievements";
 export { useMemberStats } from "./useMemberStats";
+export { usePlayersDailyEarnings } from "./usePlayersDailyEarnings";
 export { useStreakmap } from "./useStreakmap";
 export { useSettle } from "./useSettle";
 export { useGrant } from "./useGrant";

@@ -2,13 +2,17 @@
 
 - [x] check if auto-submitted deeds from yesterday count as yesterday's
 - [x] kingdom
-  - [x] Replace ["Target"|"Road"|"Fort"] pill with the one having icons instead (with hovering):
-    - [x] "Warriors" - toggle the warrior type to place targets for. When none selected, applies to all (default)
-    - [x] "Targets" - place targets for the chosen warriors
-    - [x] "Roads" - turn people into roads
-    - [x] "Forts" - turn people into forts
-  - [x] Fix the issue that warriors target non-empty marks when others are available
-  - [x] on mobile the map is very small again. Again too much unnecessary text in the kingdom page (Will be partially resolved when "Click one of your warriors to command its kind." will be removed)
+  - [x] on mobile:
+    - [x] remove text "Next move in ..." (replace with a clock icon)
+    - [x] reorder icons:
+      1. clock
+      2. eye
+      3. settings
+      4. shield
+      5. segmented pill
+      6. swords
+      7. eraser
+- [x] add composed "Earnings per day" graph (of all players layered leader behind all, last player on top)
 
 # Ideation
 

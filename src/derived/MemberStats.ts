@@ -1,10 +1,4 @@
 import {
-  addDays,
-  dateRangeOf,
-  dayKeyOf,
-  totalByDayKey,
-} from "@levkobe/c7one-dev";
-import {
   isWithin,
   streak,
   type ProgressEvent,
@@ -12,19 +6,13 @@ import {
 } from "@levkobe/c7one-dev/progression";
 import type { Category, Claim, Deed, LedgerEntry } from "../data/data";
 import { copperValueOfPrice, missedDaysAllowed } from "../rules/rules";
-import { copperValueOfEntry, lifetimeEntries } from "./balance";
 import { categoryChain } from "./categoryChain";
-import { daysFrom } from "./daysFrom";
+import { dailyEarningsByMember, earningsByCompletion, type DailyEarning } from "./dailyEarnings";
 import { deedEvents } from "./deedEvents";
 import { isRepeatable } from "./deedKind";
 import { claimPriceOf } from "./itemPrices";
 import { groupedBy, rowById, sum } from "./rowMath";
 import { streakmapRowsOf, type StreakmapRow } from "./streakmap";
-
-export interface DailyEarning {
-  day: Date;
-  earned: number;
-}
 
 export interface CategoryEarning {
   categoryId: string | undefined;
@@ -48,50 +36,27 @@ interface EarnCatalog {
   deeds: readonly Deed[];
 }
 
-function datedByCompletion(
-  entry: LedgerEntry,
-  completedAtByRequestId: ReadonlyMap<string, string>,
-): LedgerEntry {
-  const completedAt = entry.requestId && completedAtByRequestId.get(entry.requestId);
-  return completedAt ? { ...entry, at: completedAt } : entry;
-}
-
 export class MemberStats {
   private readonly earnings: LedgerEntry[];
   private readonly events: ProgressEvent[];
   private readonly deedById: Map<string, Deed>;
 
   constructor(
-    memberId: string,
+    private readonly memberId: string,
     ledger: readonly LedgerEntry[],
     private readonly approvedClaims: readonly Claim[],
     private readonly catalog: EarnCatalog,
     private readonly now: Date,
     completedAtByRequestId: ReadonlyMap<string, string>,
   ) {
-    this.earnings = lifetimeEntries(memberId, ledger).map((entry) =>
-      datedByCompletion(entry, completedAtByRequestId),
-    );
+    this.earnings = earningsByCompletion(memberId, ledger, completedAtByRequestId);
     this.events = deedEvents(approvedClaims);
     this.deedById = rowById(catalog.deeds);
   }
 
   dailyEarnings(window: TimeWindow): DailyEarning[] {
-    const earnings = this.earnings.filter((entry) =>
-      isWithin(entry.at, window),
-    );
-    const range = dateRangeOf(earnings.map((entry) => new Date(entry.at)));
-    if (!range) return [];
-    const earnedByDay = totalByDayKey(
-      earnings,
-      (entry) => new Date(entry.at),
-      copperValueOfEntry,
-    );
-    const last = window.end < this.now ? addDays(window.end, -1) : this.now;
-    return daysFrom(range.earliest, last).map((day) => ({
-      day,
-      earned: earnedByDay.get(dayKeyOf(day)) ?? 0,
-    }));
+    const [ownEarnings] = dailyEarningsByMember(new Map([[this.memberId, this.earnings]]), window, this.now);
+    return ownEarnings?.days ?? [];
   }
 
   earnedByTopCategory(window: TimeWindow): CategoryEarning[] {

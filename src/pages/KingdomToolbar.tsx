@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Castle, Dices, Eraser, Hammer, Route, Shield, Swords, Target, Undo2, Users, type LucideIcon } from "lucide-react";
-import { Body, Box, Button, SegmentedControl } from "@levkobe/c7one-dev";
+import { Body, Box, Button, SegmentedControl, useIsMobile } from "@levkobe/c7one-dev";
 import { useI18n } from "../i18n/i18n";
 import { buildingKinds, type BuildingKind } from "../rules/rules";
 
@@ -27,16 +27,18 @@ interface KingdomToolbarProps {
   onRejoinTheRest: () => void;
   onBuild: () => void;
   onClearDraft: () => void;
+  clock: ReactNode;
   strategyButton: ReactNode;
   previewButton: ReactNode;
 }
 
 const toolbarClassName = "c7-align flex-wrap gap-3 px-4 py-2 sm:px-6";
 
-function HomeToolbar({ hasLostHome, onRandomHome }: Pick<KingdomToolbarProps, "hasLostHome" | "onRandomHome">) {
+function HomeToolbar({ clock, hasLostHome, onRandomHome }: Pick<KingdomToolbarProps, "clock" | "hasLostHome" | "onRandomHome">) {
   const { t } = useI18n();
   return (
     <Box flow="row" width="fill" className={toolbarClassName}>
+      {clock}
       <Body>{t(hasLostHome ? "kingdom.homeLost" : "kingdom.chooseHome")}</Body>
       <Button variant="secondary" size="sm" icon={Dices} onClick={onRandomHome}>
         {t("kingdom.randomHome")}
@@ -45,16 +47,19 @@ function HomeToolbar({ hasLostHome, onRandomHome }: Pick<KingdomToolbarProps, "h
   );
 }
 
-export function KingdomToolbar(props: KingdomToolbarProps) {
+function ToolSwitch({ tool, onToolSelect }: Pick<KingdomToolbarProps, "tool" | "onToolSelect">) {
   const { t } = useI18n();
-  const { tool, hasDraft, canMarch, canRejoinTheRest, onToolSelect, onMarch, onHold, onRejoinTheRest, onBuild, onClearDraft, strategyButton, previewButton } = props;
-  if (props.needsHome) return <HomeToolbar {...props} />;
   const toolItems = kingdomTools.map((value) => ({ value, label: t(`kingdom.mode.${value}`), icon: iconByTool[value] }));
-  const isBuilding = isBuildingTool(tool);
   return (
-    <Box flow="row" width="fill" className={toolbarClassName}>
-      <SegmentedControl iconsOnly aria-label={t("kingdom.mode")} items={toolItems} value={tool} onSelect={(value) => onToolSelect(value as KingdomTool)} />
-      {isBuilding ? (
+    <SegmentedControl iconsOnly aria-label={t("kingdom.mode")} items={toolItems} value={tool} onSelect={(value) => onToolSelect(value as KingdomTool)} />
+  );
+}
+
+function DraftButtons({ tool, hasDraft, canMarch, onMarch, onBuild, onClearDraft }: KingdomToolbarProps) {
+  const { t } = useI18n();
+  return (
+    <>
+      {isBuildingTool(tool) ? (
         <Button size="sm" disabled={!hasDraft} icon={Hammer} title={t("kingdom.buildHint")} onClick={onBuild}>
           {t("kingdom.build")}
         </Button>
@@ -66,18 +71,49 @@ export function KingdomToolbar(props: KingdomToolbarProps) {
       <Button variant="secondary" size="sm" disabled={!hasDraft} icon={Eraser} onClick={onClearDraft}>
         {t("kingdom.clearDraft")}
       </Button>
-      {!isBuilding && (
-        <Button variant="secondary" size="sm" icon={Shield} onClick={onHold}>
-          {t("kingdom.hold")}
-        </Button>
-      )}
-      {!isBuilding && canRejoinTheRest && (
-        <Button variant="secondary" size="sm" icon={Undo2} onClick={onRejoinTheRest}>
+    </>
+  );
+}
+
+function StandingOrderButtons({ tool, canRejoinTheRest, onHold, onRejoinTheRest }: KingdomToolbarProps) {
+  const { t } = useI18n();
+  const isBuilding = isBuildingTool(tool);
+  return (
+    <>
+      <Button variant="secondary" size="sm" disabled={isBuilding} icon={Shield} onClick={onHold}>
+        {t("kingdom.hold")}
+      </Button>
+      {canRejoinTheRest && (
+        <Button variant="secondary" size="sm" disabled={isBuilding} icon={Undo2} onClick={onRejoinTheRest}>
           {t("kingdom.rejoinTheRest")}
         </Button>
       )}
-      {!isBuilding && strategyButton}
-      {!isBuilding && previewButton}
+    </>
+  );
+}
+
+export function KingdomToolbar(props: KingdomToolbarProps) {
+  const isMobile = useIsMobile();
+  const { needsHome, clock, strategyButton, previewButton } = props;
+  if (needsHome) return <HomeToolbar {...props} />;
+  if (isMobile)
+    return (
+      <Box flow="row" width="fill" className={toolbarClassName}>
+        {clock}
+        {previewButton}
+        {strategyButton}
+        <StandingOrderButtons {...props} />
+        <ToolSwitch {...props} />
+        <DraftButtons {...props} />
+      </Box>
+    );
+  return (
+    <Box flow="row" width="fill" className={toolbarClassName}>
+      <ToolSwitch {...props} />
+      <DraftButtons {...props} />
+      <StandingOrderButtons {...props} />
+      {strategyButton}
+      {previewButton}
     </Box>
   );
 }
