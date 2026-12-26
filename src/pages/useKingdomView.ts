@@ -23,7 +23,6 @@ const homeMark = "⌂";
 const draftMark = "•";
 const targetMark = "◦";
 const heldTargetMark = "◉";
-const structureMark = "▣";
 
 const symbolLookByCoin: Record<CoinKind, SymbolLook> = {
   copper: { isCapital: false, isBold: false, isUnderlined: false },
@@ -84,15 +83,17 @@ class KingdomViewBuilder {
     const terrain = this.map.board.terrainOf(square);
     const territoryOwner = this.ownerOf(this.map.territoryOwnerOf(square));
     const facts = this.factsOf(square, terrain, territoryOwner);
+    const structureColor = this.ownerOf(this.map.structureOn(square)?.memberId)?.color;
     const background = kingdomSquareBackground({
       season: this.map.gameInfo.season,
       terrain,
       territoryColor: territoryOwner?.color,
       roadCoin: this.map.roadCoinOn(square),
-      structureColor: this.ownerOf(this.map.structureOn(square)?.memberId)?.color,
+      structureColor,
     });
     return {
       background,
+      frameColor: structureColor,
       label: facts.map((fact) => fact.label).join("; "),
       mark: facts.find((fact) => fact.mark !== undefined)?.mark,
     };
@@ -116,7 +117,7 @@ class KingdomViewBuilder {
       this.heldTargets.has(square) && { label: t("kingdom.cell.heldTarget"), mark: heldTargetMark },
       roadCoin && { label: t("kingdom.cell.road", { coin: t(`choice.coin.${roadCoin}`), steps: roadSpeedOf(roadCoin) }) },
       structure &&
-        structureOwner && { label: t("kingdom.cell.structure", { coin: t(`choice.coin.${structure.coin}`), owner: structureOwner.name }), mark: structureMark },
+        structureOwner && { label: t("kingdom.cell.structure", { coin: t(`choice.coin.${structure.coin}`), owner: structureOwner.name }) },
     ];
     return facts.filter((fact): fact is SquareFact => Boolean(fact));
   }
