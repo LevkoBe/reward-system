@@ -38,6 +38,10 @@ export function rowsAfter<Row extends { at: string }>(rows: readonly Row[], afte
   return after === undefined ? [...rows] : rows.filter((row) => row.at > after);
 }
 
+export function rowsBefore<Row extends { at: string }>(rows: readonly Row[], before: Date): Row[] {
+  return rows.filter((row) => new Date(row.at) < before);
+}
+
 export function rowsSince<Row extends { at: string }>(rows: readonly Row[], since: Date | undefined): Row[] {
   return since === undefined ? [...rows] : rows.filter((row) => new Date(row.at) >= since);
 }

@@ -91,7 +91,7 @@ export { dateOfDayKey } from "./dateOfDayKey";
 export { textHash } from "./textHash";
 export { primaryTagOf, tagFilter, tagsOf } from "./tags";
 export type { Tagged } from "./tags";
-export { catalogItemFilter } from "./catalogItemFilter";
+export { catalogItemFilter, queryOfExisting } from "./catalogItemFilter";
 export { deedTodoSectionsOf, noDeedProgress } from "./deedTodoList";
 export type { DeedProgress } from "./deedTodoList";
 export type { CatalogItem, CatalogItemQuery } from "./catalogItemFilter";
@@ -123,7 +123,7 @@ export {
   KingdomSandbox,
   sandboxArmyIds,
 } from "./kingdom/kingdom";
-export type { KingdomInputs, KingdomMap, MarchOrder, Soldier, PlanAudience, KingdomScenarioName, SandboxArmyId } from "./kingdom/kingdom";
+export type { KingdomInputs, KingdomMap, MarchOrder, Soldier, KingdomScenarioName, SandboxArmyId } from "./kingdom/kingdom";
 export { owedSponsorPayments, sponsoredRequestIdOf } from "./sponsorship";
 export { earnRecordsOf, spendRecordsOf } from "./recordsOf";
 export { logRowsOf } from "./logRows";

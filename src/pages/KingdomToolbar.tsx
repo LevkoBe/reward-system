@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
-import { Dices, Eraser, Hammer, Shield, Swords } from "lucide-react";
+import { CornerRightUp, Dices, Eraser, Hammer, Shield, Swords } from "lucide-react";
 import { Body, Box, Button, SegmentedControl } from "@levkobe/c7one-dev";
 import { useI18n } from "../i18n/i18n";
-import type { BuildingKind } from "../rules/rules";
+import { highestCoinFirst, type BuildingKind, type CoinKind } from "../rules/rules";
 
 export type KingdomTool = "targets" | BuildingKind;
 
@@ -14,10 +14,13 @@ interface KingdomToolbarProps {
   tool: KingdomTool;
   hasDraft: boolean;
   canMarch: boolean;
+  chosenCoin: CoinKind | undefined;
+  hasOwnOrders: boolean;
   onToolSelect: (tool: KingdomTool) => void;
   onRandomHome: () => void;
   onMarch: () => void;
   onHold: () => void;
+  onFollowSuperiors: () => void;
   onBuild: () => void;
   onClearDraft: () => void;
   strategyButton: ReactNode;
@@ -38,16 +41,24 @@ function HomeToolbar({ hasLostHome, onRandomHome }: Pick<KingdomToolbarProps, "h
   );
 }
 
+function useToolbarHint({ tool, chosenCoin }: Pick<KingdomToolbarProps, "tool" | "chosenCoin">): string {
+  const { t } = useI18n();
+  if (tool !== "targets") return t("kingdom.buildHint");
+  return chosenCoin ? t("kingdom.chosenCoin", { coin: t(`choice.coin.${chosenCoin}`) }) : t("kingdom.chooseCoin");
+}
+
 export function KingdomToolbar(props: KingdomToolbarProps) {
   const { t } = useI18n();
-  const { tool, hasDraft, canMarch, onToolSelect, onMarch, onHold, onBuild, onClearDraft, strategyButton, previewButton } = props;
+  const { tool, hasDraft, canMarch, chosenCoin, hasOwnOrders, onToolSelect, onMarch, onHold, onFollowSuperiors, onBuild, onClearDraft, strategyButton, previewButton } = props;
+  const hint = useToolbarHint(props);
   if (props.needsHome) return <HomeToolbar {...props} />;
   const toolItems = kingdomTools.map((value) => ({ value, label: t(`kingdom.mode.${value}`) }));
+  const canFollowSuperiors = hasOwnOrders && chosenCoin !== highestCoinFirst[0];
   const isBuilding = tool !== "targets";
   return (
     <Box flow="row" width="fill" className={toolbarClassName}>
       <SegmentedControl aria-label={t("kingdom.mode")} items={toolItems} value={tool} onSelect={(value) => onToolSelect(value as KingdomTool)} />
-      <Body className="text-sm text-fg-muted max-sm:hidden">{t(isBuilding ? "kingdom.buildHint" : "kingdom.planHint")}</Body>
+      <Body className="text-sm text-fg-muted">{hint}</Body>
       {isBuilding ? (
         <Button size="sm" disabled={!hasDraft} icon={Hammer} onClick={onBuild}>
           {t("kingdom.build")}
@@ -61,8 +72,13 @@ export function KingdomToolbar(props: KingdomToolbarProps) {
         {t("kingdom.clearDraft")}
       </Button>
       {!isBuilding && (
-        <Button variant="secondary" size="sm" icon={Shield} onClick={onHold}>
+        <Button variant="secondary" size="sm" disabled={!chosenCoin} icon={Shield} onClick={onHold}>
           {t("kingdom.hold")}
+        </Button>
+      )}
+      {!isBuilding && canFollowSuperiors && (
+        <Button variant="secondary" size="sm" icon={CornerRightUp} onClick={onFollowSuperiors}>
+          {t("kingdom.followSuperiors")}
         </Button>
       )}
       {!isBuilding && strategyButton}

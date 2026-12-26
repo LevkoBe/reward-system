@@ -3,7 +3,7 @@ import type { Campaign } from "../../data/data";
 import { currentGameOf, playKingdom, startOfDayMs, trophyOwnerIdAt } from "../../derived/derived";
 import { kingdomBoard, checkpointsOf, mapWith, marchScenarioHours } from "../../derived/kingdom/__tests__/kingdomFixtures";
 import { dayMs, defaultStrategy } from "../../rules/rules";
-import { build, hold, keepKingdom, march, settleHome } from "../commands";
+import { build, followSuperiors, hold, keepKingdom, march, settleHome } from "../commands";
 import { memoryGroup, nextTime } from "./memoryGroup";
 
 const ann = "ann";
@@ -49,27 +49,37 @@ describe("kingdom commands", () => {
 
   it("refuse a march before the member has a home", () => {
     const group = startedGroup();
-    expect(march(group.tables, mapOf(group), ann, { audience: "all", targets: [1], strategy: defaultStrategy })).toBe(false);
+    expect(march(group.tables, mapOf(group), ann, { coin: "silver", targets: [1], strategy: defaultStrategy })).toBe(false);
     expect(group.kingdomOrders).toEqual([]);
   });
 
   it("keep the targets already planned for the same soldiers when a march adds new ones, and clear them with Hold", () => {
     const group = startedGroup();
     settleHome(group.tables, mapOf(group), ann, someSquare, nextTime());
-    march(group.tables, mapOf(group), ann, { audience: "all", targets: [1, 2], strategy: defaultStrategy }, nextTime());
-    march(group.tables, mapOf(group), ann, { audience: "all", targets: [2, 3], strategy: defaultStrategy }, nextTime());
+    march(group.tables, mapOf(group), ann, { coin: "silver", targets: [1, 2], strategy: defaultStrategy }, nextTime());
+    march(group.tables, mapOf(group), ann, { coin: "silver", targets: [2, 3], strategy: defaultStrategy }, nextTime());
     expect(mapOf(group).targetsOf(ann)).toEqual([1, 2, 3]);
-    hold(group.tables, mapOf(group), ann, { audience: "all", strategy: defaultStrategy }, nextTime());
+    hold(group.tables, mapOf(group), ann, { coin: "silver", strategy: defaultStrategy }, nextTime());
     expect(mapOf(group).targetsOf(ann)).toEqual([]);
   });
 
   it("write the strategy and the coin a plan is for", () => {
     const group = startedGroup();
     settleHome(group.tables, mapOf(group), ann, someSquare, nextTime());
-    const strategy = { goal: "spread", contact: "holdLine", garrison: 1 } as const;
-    march(group.tables, mapOf(group), ann, { audience: "gold", targets: [5], strategy }, nextTime());
+    const strategy = { ...defaultStrategy, goal: "nearHome", contact: "holdLine", garrison: 1 } as const;
+    march(group.tables, mapOf(group), ann, { coin: "gold", targets: [5], strategy }, nextTime());
     expect(group.kingdomOrders[group.kingdomOrders.length - 1]).toEqual(expect.objectContaining({ coin: "gold", strategy }));
-    expect(mapOf(group).planByAudienceOf(ann).get("gold")).toEqual({ targets: [5], strategy });
+    expect(mapOf(group).planByCoinOf(ann).get("gold")).toEqual({ targets: [5], strategy });
+  });
+
+  it("delete a coin's own orders when it follows its superiors again, only while it has some", () => {
+    const group = startedGroup();
+    settleHome(group.tables, mapOf(group), ann, someSquare, nextTime());
+    expect(followSuperiors(group.tables, mapOf(group), ann, "silver", nextTime())).toBe(false);
+    hold(group.tables, mapOf(group), ann, { coin: "silver", strategy: defaultStrategy }, nextTime());
+    expect(mapOf(group).planByCoinOf(ann).has("silver")).toBe(true);
+    expect(followSuperiors(group.tables, mapOf(group), ann, "silver", nextTime())).toBe(true);
+    expect(mapOf(group).planByCoinOf(ann).has("silver")).toBe(false);
   });
 
   it("build only on the member's own soldiers", () => {
@@ -83,7 +93,7 @@ describe("kingdom commands", () => {
   it("never write the ledger", () => {
     const group = startedGroup();
     settleHome(group.tables, mapOf(group), ann, someSquare, nextTime());
-    march(group.tables, mapOf(group), ann, { audience: "all", targets: [1], strategy: defaultStrategy }, nextTime());
+    march(group.tables, mapOf(group), ann, { coin: "silver", targets: [1], strategy: defaultStrategy }, nextTime());
     expect(group.ledger).toEqual([]);
   });
 });

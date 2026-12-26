@@ -8,22 +8,22 @@ function planWithoutAttacks(plan: Plan): Plan {
 }
 
 function realmWithoutAttacks(realm: Realm): Realm {
-  const plans = [...realm.planByAudience].map(([audience, plan]) => [audience, planWithoutAttacks(plan)] as const);
-  return { ...realm, planByAudience: new Map(plans) };
+  const plans = [...realm.planByCoin].map(([coin, plan]) => [coin, planWithoutAttacks(plan)] as const);
+  return { ...realm, planByCoin: new Map(plans) };
 }
 
 function copyWhereOnlyMemberMoves(map: KingdomMap, memberId: string): KingdomMap {
   const snapshot = map.toSnapshot();
   const realms = snapshot.realms.map((entry) => ({
     ...entry,
-    realm: entry.memberId === memberId ? realmWithoutAttacks(entry.realm) : { ...entry.realm, planByAudience: noPlans },
+    realm: entry.memberId === memberId ? realmWithoutAttacks(entry.realm) : { ...entry.realm, planByCoin: noPlans },
   }));
   return KingdomMap.fromSnapshot(map.board, map.gameInfo, { ...snapshot, realms });
 }
 
 export function marchPreviewOf(map: KingdomMap, memberId: string, now: Date, order?: MarchOrder): KingdomMap[] {
   const marchingMap = copyWhereOnlyMemberMoves(map, memberId);
-  if (order) marchingMap.setPlan(memberId, order.audience, planWithoutAttacks(map.planAfterMarch(memberId, order)));
+  if (order) marchingMap.setPlan(memberId, order.coin, planWithoutAttacks(map.planAfterMarch(memberId, order)));
   const nextHour = nextHourAfter(now.getTime());
   return Array.from({ length: previewHourCount }, (_, hoursLater) => {
     new HourMarch(marchingMap, nextHour + hoursLater).run();

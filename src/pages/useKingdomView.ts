@@ -3,14 +3,21 @@ import type { CellGridState, GridCell, GridPiece } from "@levkobe/c7one-dev/draw
 import type { KingdomMap, Soldier } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import { kingdomSquareBackground } from "../look/look";
-import { roadSpeedOf, type CoinKind, type TerrainKind } from "../rules/rules";
+import { highestCoinFirst, roadSpeedOf, type CoinKind, type TerrainKind } from "../rules/rules";
 import { useKingdomOwnerById, type KingdomOwner } from "./useKingdomOwnerById";
 
 type Translate = ReturnType<typeof useI18n>["t"];
 
+interface MarkLook {
+  mark: string;
+  isBold?: boolean;
+  isUnderlined?: boolean;
+  isFaint?: boolean;
+}
+
 interface SquareFact {
   label: string;
-  mark?: string;
+  mark?: MarkLook;
 }
 
 interface SymbolLook {
@@ -20,9 +27,7 @@ interface SymbolLook {
 }
 
 const homeMark = "⌂";
-const draftMark = "•";
-const targetMark = "◦";
-const heldTargetMark = "◉";
+const buildMark = "•";
 
 const symbolLookByCoin: Record<CoinKind, SymbolLook> = {
   copper: { isCapital: false, isBold: false, isUnderlined: false },
@@ -36,32 +41,38 @@ function hasOneSymbolForEveryCoin(owner: KingdomOwner): boolean {
   return new Set(Object.values(owner.symbolByCoin)).size === 1;
 }
 
-function styledMarkOf(symbol: string, coin: CoinKind) {
+function styledMarkOf(symbol: string, coin: CoinKind): MarkLook {
   const { isCapital, isBold, isUnderlined } = symbolLookByCoin[coin];
   return { mark: isCapital ? symbol.toLocaleUpperCase() : symbol.toLocaleLowerCase(), isBold, isUnderlined };
 }
 
+function warriorLookOf(owner: KingdomOwner, coin: CoinKind): MarkLook {
+  const symbol = owner.symbolByCoin[coin];
+  return hasOneSymbolForEveryCoin(owner) ? styledMarkOf(symbol, coin) : { mark: symbol };
+}
+
 export function pieceOf(soldier: Soldier, square: number, owner: KingdomOwner, isStandingStill: boolean): GridPiece {
-  const symbol = owner.symbolByCoin[soldier.coin];
-  const look = hasOneSymbolForEveryCoin(owner) ? styledMarkOf(symbol, soldier.coin) : { mark: symbol };
-  return { id: soldier.id, cell: square, color: owner.color, isFramed: isStandingStill, ...look };
+  return { id: soldier.id, cell: square, color: owner.color, isFramed: isStandingStill, ...warriorLookOf(owner, soldier.coin) };
+}
+
+export interface MarchDraft {
+  coin: CoinKind | undefined;
+  squares: readonly number[];
 }
 
 class KingdomViewBuilder {
   private readonly drafts: ReadonlySet<number>;
-  private readonly openTargets: ReadonlySet<number>;
-  private readonly heldTargets: ReadonlySet<number>;
+  private readonly targets: ReadonlySet<number>;
 
   constructor(
     private readonly map: KingdomMap,
     private readonly ownerById: Map<string, KingdomOwner>,
-    viewerId: string,
-    draftTargets: readonly number[],
+    private readonly viewerId: string,
+    private readonly draft: MarchDraft,
     private readonly t: Translate,
   ) {
-    this.drafts = new Set(draftTargets);
-    this.openTargets = new Set(map.openTargetsOf(viewerId));
-    this.heldTargets = new Set(map.heldTargetsOf(viewerId));
+    this.drafts = new Set(draft.squares);
+    this.targets = new Set(map.targetsOf(viewerId));
   }
 
   view(): CellGridState {
@@ -76,7 +87,9 @@ class KingdomViewBuilder {
   private piecesOn(square: number): GridPiece[] {
     const soldier = this.map.soldierOn(square);
     const owner = this.ownerOf(soldier?.memberId);
-    return soldier && owner ? [pieceOf(soldier, square, owner, this.map.isStandingStill(square))] : [];
+    if (!soldier || !owner) return [];
+    const isHighlighted = soldier.memberId === this.viewerId && soldier.coin === this.draft.coin;
+    return [{ ...pieceOf(soldier, square, owner, this.map.isStandingStill(square)), isHighlighted }];
   }
 
   private cellOf(square: number): GridCell {
@@ -91,12 +104,32 @@ class KingdomViewBuilder {
       roadCoin: this.map.roadCoinOn(square),
       structureColor,
     });
+    const look = facts.find((fact) => fact.mark !== undefined)?.mark;
     return {
       background,
       frameColor: structureColor,
       label: facts.map((fact) => fact.label).join("; "),
-      mark: facts.find((fact) => fact.mark !== undefined)?.mark,
+      mark: look?.mark,
+      isMarkBold: look?.isBold,
+      isMarkUnderlined: look?.isUnderlined,
+      isMarkFaint: look?.isFaint,
     };
+  }
+
+  private targetFactsOn(square: number): SquareFact[] {
+    const isDraft = this.drafts.has(square);
+    const viewer = this.ownerOf(this.viewerId);
+    if (!viewer || (!isDraft && !this.targets.has(square))) return [];
+    if (isDraft && !this.draft.coin) return [{ label: this.t("kingdom.cell.draft"), mark: { mark: buildMark } }];
+    const sentCoins = this.map.targetCoinsOn(this.viewerId, square);
+    const coins = highestCoinFirst.filter((coin) => sentCoins.includes(coin) || (isDraft && coin === this.draft.coin));
+    return coins.map((coin) => this.targetFactOf(square, coin, { owner: viewer, isSent: sentCoins.includes(coin) }));
+  }
+
+  private targetFactOf(square: number, coin: CoinKind, { owner, isSent }: { owner: KingdomOwner; isSent: boolean }): SquareFact {
+    const sentLabelKey = this.map.isHeldBy(this.viewerId, square) ? "kingdom.cell.heldTarget" : "kingdom.cell.target";
+    const label = this.t(isSent ? sentLabelKey : "kingdom.cell.unsentTarget", { coin: this.t(`choice.coin.${coin}`) });
+    return { label, mark: { ...warriorLookOf(owner, coin), isFaint: !isSent } };
   }
 
   private factsOf(square: number, terrainKind: TerrainKind, territoryOwner: KingdomOwner | undefined): SquareFact[] {
@@ -111,10 +144,8 @@ class KingdomViewBuilder {
       { label: territoryOwner ? t("kingdom.cell.owned", { terrain, owner: territoryOwner.name }) : t("kingdom.cell.free", { terrain }) },
       soldier && { label: t("kingdom.cell.soldier", { coin: t(`choice.coin.${soldier.coin}`) }) },
       soldier && this.map.isStandingStill(square) && { label: t("kingdom.cell.standingStill") },
-      homeOwner && { label: t("kingdom.cell.home", { owner: homeOwner.name }), mark: homeMark },
-      this.drafts.has(square) && { label: t("kingdom.cell.draft"), mark: draftMark },
-      this.openTargets.has(square) && { label: t("kingdom.cell.target"), mark: targetMark },
-      this.heldTargets.has(square) && { label: t("kingdom.cell.heldTarget"), mark: heldTargetMark },
+      ...this.targetFactsOn(square),
+      homeOwner && { label: t("kingdom.cell.home", { owner: homeOwner.name }), mark: { mark: homeMark } },
       roadCoin && { label: t("kingdom.cell.road", { coin: t(`choice.coin.${roadCoin}`), steps: roadSpeedOf(roadCoin) }) },
       structure &&
         structureOwner && { label: t("kingdom.cell.structure", { coin: t(`choice.coin.${structure.coin}`), owner: structureOwner.name }) },
@@ -123,15 +154,15 @@ class KingdomViewBuilder {
   }
 }
 
-const noDraftTargets: readonly number[] = [];
+const noDraft: MarchDraft = { coin: undefined, squares: [] };
 
-export function useKingdomView(map: KingdomMap, viewerId: string, draftTargets?: readonly number[]): CellGridState;
-export function useKingdomView(map: KingdomMap | undefined, viewerId: string, draftTargets?: readonly number[]): CellGridState | undefined;
-export function useKingdomView(map: KingdomMap | undefined, viewerId: string, draftTargets = noDraftTargets) {
+export function useKingdomView(map: KingdomMap, viewerId: string, draft?: MarchDraft): CellGridState;
+export function useKingdomView(map: KingdomMap | undefined, viewerId: string, draft?: MarchDraft): CellGridState | undefined;
+export function useKingdomView(map: KingdomMap | undefined, viewerId: string, draft = noDraft) {
   const { t } = useI18n();
   const ownerById = useKingdomOwnerById();
   return useMemo(
-    () => map && new KingdomViewBuilder(map, ownerById, viewerId, draftTargets, t).view(),
-    [map, ownerById, viewerId, draftTargets, t],
+    () => map && new KingdomViewBuilder(map, ownerById, viewerId, draft, t).view(),
+    [map, ownerById, viewerId, draft, t],
   );
 }

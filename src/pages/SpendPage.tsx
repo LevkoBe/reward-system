@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { History, Package, ShoppingBag, ShoppingCart } from "lucide-react";
 import { Box, SlideTabs } from "@levkobe/c7one-dev";
 import type { Member, Reward } from "../data/data";
@@ -7,13 +6,13 @@ import { useI18n } from "../i18n/i18n";
 import { useCurrentMember } from "../session/session";
 import { BalanceStrip } from "./BalanceStrip";
 import { CartTab } from "./CartTab";
-import { defaultCatalogView } from "./catalogView";
 import { CatalogViewFilters } from "./CatalogViewFilters";
 import { FilterBar } from "./FilterBar";
 import { OrdersTab } from "./OrdersTab";
 import { RecentTab } from "./RecentTab";
 import { RewardTree } from "./RewardTree";
 import { useCatalogEditing } from "./useCatalogEditing";
+import { defaultCatalogFilters, useRememberedFilters } from "./useRememberedFilters";
 
 function useRewardEditing(member: Member) {
   const editing = useCatalogEditing("spend");
@@ -25,13 +24,13 @@ function useRewardEditing(member: Member) {
 function MemberSpendPage({ member }: { member: Member }) {
   const memberId = member.id;
   const { t } = useI18n();
-  const [view, setView] = useState(defaultCatalogView);
+  const [{ view }, setFilters] = useRememberedFilters("spend", memberId, defaultCatalogFilters);
   const { openReward, nodeActions, createButtons, editorDialogs } = useRewardEditing(member);
   return (
     <Box flow="column" width="fill" height="fill">
       <BalanceStrip memberId={memberId} />
       <FilterBar actions={createButtons}>
-        <CatalogViewFilters side="spend" memberId={memberId} view={view} onViewChange={setView} />
+        <CatalogViewFilters side="spend" memberId={memberId} view={view} onViewChange={(nextView) => setFilters({ view: nextView })} />
       </FilterBar>
       <SlideTabs
         width="fill"
@@ -72,12 +71,12 @@ function MemberSpendPage({ member }: { member: Member }) {
 
 function MentorSpendPage({ member }: { member: Member }) {
   const memberId = member.id;
-  const [view, setView] = useState(defaultCatalogView);
+  const [{ view }, setFilters] = useRememberedFilters("spend", memberId, defaultCatalogFilters);
   const { openReward, nodeActions, createButtons, editorDialogs } = useRewardEditing(member);
   return (
     <Box flow="column" width="fill" height="fill">
       <FilterBar actions={createButtons}>
-        <CatalogViewFilters side="spend" memberId={memberId} view={view} onViewChange={setView} />
+        <CatalogViewFilters side="spend" memberId={memberId} view={view} onViewChange={(nextView) => setFilters({ view: nextView })} />
       </FilterBar>
       <RewardTree purpose="edit" memberId={memberId} view={view} onOpen={openReward} nodeActions={nodeActions} />
       {editorDialogs}

@@ -4,7 +4,7 @@ The pages are in the top bar: **Earn, Spend, Kingdom, Profile, Group, Leaderboar
 
 ### Earn
 
-The balance strip at the top shows your **Balance**, what's **Available** to spend, and what's **Pending**, with the **Exchange** and **Submit the day** buttons. On a phone the labels and buttons shrink to icons: tap an icon to see its name. The filter bar has three icon menus: **filter** (on the Plan, **Show**: done deeds and steps; categories, tags, and on the Hierarchy, kinds), **sort** (on the Hierarchy, the period instead) and **color** (by category, tag or price coin).
+The balance strip at the top shows your **Balance**, what's **Available** to spend, and what's **Pending**, with the **Exchange** and **Submit the day** buttons. On a phone the labels and buttons shrink to icons: tap an icon to see its name. The filter bar has three icon menus: **filter** (on the Plan, **Show**: done deeds and steps; categories, tags, and on the Hierarchy, kinds), **sort** (on the Hierarchy, the period instead) and **color** (by category, tag or price coin). This device remembers your choices for each player.
 
 **Your day.** Each day, Pending starts at minus the price of every deed due today, dimmed while it's below zero. Each deed you do raises it, and it brightens once it reaches zero. **Submit the day** sends your work to the admin, and every deed still due counts as missed and takes its price off. If you don't submit, the last day you were active is sent by itself the next time you open the app. A **−** or a missed deed lowers only Pending, never your balance, and a day that comes out below zero pays nothing. **Skip** is neutral: it neither pays nor costs.
 
@@ -124,7 +124,9 @@ The coins move once the admin's app settles the payment, usually within seconds 
 A square map that you share with the other players. It is always 32 × 32 with the same landscape, and each game draws it in the colors of its season: spring, summer, autumn or winter. Pick a free square for your **home**, or let chance decide.
 
 - At each **dawn**, every coin you earned the day before becomes a **soldier** of that coin, and every coin taken back is lost.
-- **Targets:** mark squares on the map and press **March**, or **Hold** to keep your soldiers in place. Armies move once an hour.
+- **Choose and go:** click one of your warriors to choose its kind, such as silver. All your warriors of that kind light up. Then click or drag over the map to mark targets, and press **March**. Each March adds to the marks you sent before. **Hold** clears that kind's marks and keeps it in place. Click a warrior of the same kind again to let go of it. Armies move once an hour.
+- **Marks** show the symbol of the warriors they are for, all the time. A pale mark isn't sent yet. To mark a square where your own warrior stands, drag over it.
+- **Following:** a kind you gave no orders follows the nearest higher kind that has some, so an order for gold also moves silver, bronze and copper until they get their own. With nobody above to follow, a kind stands still. **Follow superiors** deletes the chosen kind's own orders.
 - **Preview:** the **eye** button beside **Strategy** plays the next 5 hours of your march on the map, then returns to now. It includes marks and strategy changes you haven't sent yet, so you can try a strategy before you press **March**. Other armies stand still in it, and your soldiers stop where they meet one; soldiers that arrive at dawn aren't shown.
 - Orders need a connection: while you're offline, the map says so and its order buttons are hidden until you're back.
 - If an enemy holds your home, you get no new soldiers until you win it back. If you also lose your whole army, pick a new home and start again.
@@ -133,14 +135,15 @@ A square map that you share with the other players. It is always 32 × 32 with t
 
 #### Strategy
 
-Optional. Without it, all your soldiers go to the nearest mark and attack whatever stands in the way. For more control, tap the **Strategy** button (sliders icon) beside **Hold**; your choice applies at your next **March** or **Hold**:
+Optional. Without it, each mark gets its closest warrior, the rest wait beside the marks, and everyone attacks whatever stands in the way. For more control, choose a kind and tap the **Strategy** button (sliders icon) beside **Hold**. It applies to that kind and those that follow it, from your next **March** or **Hold**:
 
 | Choice | Options |
 | --- | --- |
-| **Who** | **All soldiers**, or one coin only. A plan for one coin overrides the plan for all; a new plan for all soldiers replaces every plan. |
-| **Goal** | **Nearest marks** (each soldier goes to its own nearest mark), **One per mark** (each mark gets its own soldier, nearest pairs first), **Marks as path** (everyone walks along your marks, from one to the next, to the one farthest from home; the path fills from its far end), **Marks nearest home** and **Marks farthest from home** (each soldier gets its own mark; marks are taken in order of distance from home, each by its nearest free soldier) |
+| **Who** | **All** (one warrior for each mark; the rest walk to the marks too, wait beside them, and step in if a holder dies) or **As many as marks** (the rest stay where they are). The chosen kind takes marks before those that follow it. |
+| **Goal** | Which marks are taken first: **Nearest warrior** (the closest pairs of warrior and mark), **Nearest home**, **Furthest from home**, or **Marks as path** (everyone walks along your marks to the one farthest from home; the path fills from its far end, by whoever gets there first) |
 | **On contact** | **Attack**, **Hold the line** (never steps onto an enemy), **Go around** (walks around enemies) |
 | **Garrison** | How many of the strongest soldiers stay at home: any number from 0 |
+| **Target reached** | Only for **Nearest home** and **Furthest from home**. **Stop** (a warrior on a mark stays there, also when you add marks) or **Find better** (it goes on to an open mark that comes first by your goal, which frees the way for those behind it) |
 
 #### Sandbox
 
@@ -148,13 +151,13 @@ The **Sandbox** button above the map opens a practice map where you play every s
 
 1. Pick an **army** and give it a home, then do the same for its rival.
 2. Set each army's **new soldiers each dawn**, by coin.
-3. Press **Next dawn** to bring them in, mark targets and **March**, then press **Next hour** to watch every army move at once.
+3. Press **Next dawn** to bring them in, choose a warrior, mark targets and **March**, then press **Next hour** to watch every army move at once.
 
 **Start from** loads a ready-made situation, such as a road and a fort, that you can change and play on. **Reset** starts it over and clears the soldier counts.
 
 #### How warriors move and fight
 
-- **Each hour**, every soldier with a goal takes one step closer to it, and all soldiers on the map move **at the same time**. A soldier standing on a target holds it. Once every target is held, the army stands.
+- **Each hour**, every soldier with a goal takes one step closer to it, and all soldiers on the map move **at the same time**. A soldier standing on a target holds it. Once every target is held, the others wait beside the targets.
 - **When warriors of different players meet, they fight**: a step onto an enemy, two enemies swapping squares, or two stepping into the same square. Each side's chance of death is the other side's value divided by its own, at most 100%. A soldier that stood still for the past hour counts double. So a copper attacking a standing silver always dies, and the silver dies 1 time in 18 (1 ÷ (2 × 9)). Equal soldiers both die. A survivor takes the square.
 - **A soldier that stood still for a whole hour** is drawn as a filled, crossed box, like a crate, and counts double in fights.
 - **New soldiers** appear at dawn on the free square nearest your home, strongest first.

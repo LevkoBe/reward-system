@@ -1,6 +1,7 @@
 import {
   coinKinds,
   coinRankOf,
+  highestCoinFirst,
   roadSpeedOf,
   soldiersPerFusion,
   winningTerritoryShare,
@@ -37,20 +38,20 @@ export interface Winner {
   atMs: number;
 }
 
-export type PlanAudience = CoinKind | "all";
-
 export interface Plan {
   targets: readonly number[];
   strategy: Strategy;
 }
 
+export type PlanByCoin = ReadonlyMap<CoinKind, Plan>;
+
 export interface MarchOrder extends Plan {
-  audience: PlanAudience;
+  coin: CoinKind;
 }
 
 export interface Realm {
   home: number;
-  planByAudience: ReadonlyMap<PlanAudience, Plan>;
+  planByCoin: PlanByCoin;
 }
 
 export interface KingdomGameInfo {
@@ -76,7 +77,7 @@ function strongestFirst(coins: readonly CoinKind[]): CoinKind[] {
   return [...coins].sort((a, b) => coinRankOf(b) - coinRankOf(a));
 }
 
-export const noPlans: ReadonlyMap<PlanAudience, Plan> = new Map();
+export const noPlans: PlanByCoin = new Map();
 
 export class KingdomMap {
   private readonly soldierBySquare: (Soldier | undefined)[];
@@ -160,23 +161,33 @@ export class KingdomMap {
     this.upcomingChangeByMember = changeByMember;
   }
 
-  planByAudienceOf(memberId: string): ReadonlyMap<PlanAudience, Plan> {
-    return this.realmByMember.get(memberId)?.planByAudience ?? noPlans;
+  planByCoinOf(memberId: string): PlanByCoin {
+    return this.realmByMember.get(memberId)?.planByCoin ?? noPlans;
+  }
+
+  commandingCoinOf({ memberId, coin }: Soldier): CoinKind | undefined {
+    const planByCoin = this.planByCoinOf(memberId);
+    return coinKinds.slice(coinRankOf(coin)).find((ownOrHigherCoin) => planByCoin.has(ownOrHigherCoin));
   }
 
   planFor(soldier: Soldier): Plan | undefined {
-    const planByAudience = this.planByAudienceOf(soldier.memberId);
-    return planByAudience.get(soldier.coin) ?? planByAudience.get("all");
+    const commandingCoin = this.commandingCoinOf(soldier);
+    return commandingCoin && this.planByCoinOf(soldier.memberId).get(commandingCoin);
   }
 
-  planAfterMarch(memberId: string, { audience, targets, strategy }: MarchOrder): Plan {
-    const plannedTargets = this.planByAudienceOf(memberId).get(audience)?.targets ?? [];
+  planAfterMarch(memberId: string, { coin, targets, strategy }: MarchOrder): Plan {
+    const plannedTargets = this.planByCoinOf(memberId).get(coin)?.targets ?? [];
     return { targets: [...new Set([...plannedTargets, ...targets])], strategy };
   }
 
   targetsOf(memberId: string): number[] {
-    const targets = [...this.planByAudienceOf(memberId).values()].flatMap((plan) => plan.targets);
+    const targets = [...this.planByCoinOf(memberId).values()].flatMap((plan) => plan.targets);
     return [...new Set(targets)].sort((a, b) => a - b);
+  }
+
+  targetCoinsOn(memberId: string, square: number): CoinKind[] {
+    const planByCoin = this.planByCoinOf(memberId);
+    return highestCoinFirst.filter((coin) => planByCoin.get(coin)?.targets.includes(square));
   }
 
   openTargetsOf(memberId: string): number[] {
@@ -268,15 +279,15 @@ export class KingdomMap {
     const previousHome = this.homeOf(memberId);
     if (previousHome !== undefined) this.homeOwnerBySquare.delete(previousHome);
     this.homeOwnerBySquare.set(home, memberId);
-    this.realmByMember.set(memberId, { home, planByAudience: noPlans });
+    this.realmByMember.set(memberId, { home, planByCoin: noPlans });
   }
 
-  setPlan(memberId: string, audience: PlanAudience, plan: Plan): void {
-    const realm = this.realmByMember.get(memberId);
-    if (!realm) return;
-    const planByAudience = audience === "all" ? new Map() : new Map(realm.planByAudience);
-    planByAudience.set(audience, plan);
-    this.realmByMember.set(memberId, { ...realm, planByAudience });
+  setPlan(memberId: string, coin: CoinKind, plan: Plan): void {
+    this.changePlans(memberId, (planByCoin) => planByCoin.set(coin, plan));
+  }
+
+  removePlan(memberId: string, coin: CoinKind): void {
+    this.changePlans(memberId, (planByCoin) => planByCoin.delete(coin));
   }
 
   build(memberId: string, square: number, building: BuildingKind): void {
@@ -310,6 +321,12 @@ export class KingdomMap {
     const soldier = this.soldierBySquare[from]!;
     this.removeSoldier(from);
     this.placeSoldier(to, soldier);
+  }
+
+  swapSoldiers(firstSquare: number, secondSquare: number): void {
+    const [first, second] = [this.soldierOn(firstSquare), this.soldierOn(secondSquare)];
+    this.placeSoldier(firstSquare, second);
+    this.placeSoldier(secondSquare, first);
   }
 
   removeSoldier(square: number): void {
@@ -365,6 +382,14 @@ export class KingdomMap {
     map.winnerOrUndefined = snapshot.winner;
     for (const orderId of snapshot.appliedOrderIds) map.appliedOrderIdSet.add(orderId);
     return map;
+  }
+
+  private changePlans(memberId: string, change: (planByCoin: Map<CoinKind, Plan>) => void): void {
+    const realm = this.realmByMember.get(memberId);
+    if (!realm) return;
+    const planByCoin = new Map(realm.planByCoin);
+    change(planByCoin);
+    this.realmByMember.set(memberId, { ...realm, planByCoin });
   }
 
   private territoryOfSize(memberId: string, size: number): Territory {

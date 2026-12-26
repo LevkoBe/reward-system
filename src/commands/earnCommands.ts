@@ -1,4 +1,4 @@
-import { addDays, dayKeyOf, startOfDay } from "@levkobe/c7one-dev";
+import { addDays, startOfDay } from "@levkobe/c7one-dev";
 import type { Claim, Deed, Submission } from "../data/data";
 import {
   bankPriceLookupOf,
@@ -160,12 +160,10 @@ export function submitLastActiveDay(
   worksheet: readonly Deed[],
   today = new Date(),
 ): void {
-  const lastActiveAt = records.lastUnsubmittedActivityAt(memberId);
+  const lastActiveAt = records.lastUnsubmittedActivityAt(memberId, startOfDay(today));
   if (lastActiveAt === undefined) return;
-  const lastActiveDay = new Date(lastActiveAt);
-  if (dayKeyOf(lastActiveDay) >= dayKeyOf(today)) return;
-  const dayEnd = lastMomentOfDay(lastActiveDay);
-  const missedDeeds = deedsAtStake(worksheet, { memberId, records, now: dayEnd });
+  const dayEnd = lastMomentOfDay(new Date(lastActiveAt));
+  const missedDeeds = deedsAtStake(worksheet, { memberId, records: records.asOf(dayEnd), now: dayEnd });
   submit(tables, records, memberId, missedDeeds, dayEnd.toISOString());
 }
 

@@ -1,4 +1,5 @@
 import { useDeviceRows, useDeviceTable, type DeviceGroup, type GroupKind } from "./deviceData";
+import type { Side } from "../rules/rules";
 import { forgetGroupData, type GroupPlace } from "./groupSource";
 
 function latestOpened<Group extends { openedAt: string }>(
@@ -46,6 +47,10 @@ export function useGroups() {
     rememberRewardsSeen: (group: DeviceGroup, memberId: string, seenAt: string) =>
       groupTable.update(group.id, {
         rewardsSeenAtByMemberId: { ...group.rewardsSeenAtByMemberId, [memberId]: seenAt },
+      }),
+    rememberFilters: (group: DeviceGroup, memberId: string, side: Side, filters: object) =>
+      groupTable.update(group.id, {
+        filtersByMemberId: { ...group.filtersByMemberId, [memberId]: { ...group.filtersByMemberId?.[memberId], [side]: filters } },
       }),
   };
 }

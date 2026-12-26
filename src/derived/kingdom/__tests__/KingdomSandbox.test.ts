@@ -19,7 +19,7 @@ const settled = (sandbox: KingdomSandbox, armyId: SandboxArmyId, home: BoardPoin
   commanded(sandbox, armyId, ({ settleHome }) => settleHome(at(home)));
 
 const marched = (sandbox: KingdomSandbox, armyId: SandboxArmyId, target: BoardPoint) =>
-  commanded(sandbox, armyId, ({ march }) => march({ audience: "all", targets: [at(target)], strategy: defaultStrategy }));
+  commanded(sandbox, armyId, ({ march }) => march({ coin: "silver", targets: [at(target)], strategy: defaultStrategy }));
 
 function hoursLater(sandbox: KingdomSandbox, hours: number): KingdomSandbox {
   return hours === 0 ? sandbox : hoursLater(sandbox.afterHour(), hours - 1);
@@ -65,7 +65,7 @@ describe("kingdom sandbox", () => {
   it("follows the same rules as the real game", () => {
     const target = { x: 12, y: 8 };
     const sandbox = hoursLater(marched(withRecruits.afterDawn(), "first", target), 3);
-    const orders = [settleOrder("first", home), planOrder("first", [target], 24.5, { strategy: defaultStrategy })];
+    const orders = [settleOrder("first", home), planOrder("first", [target], 24.5, { coin: "silver", strategy: defaultStrategy })];
     const real = playKingdom(inputsWith({ orders, ledger: [earned("first", "silver", 2, 1)] }), new Date(atHour(27)));
     expect(pointsOf(sandbox.map, "first")).toEqual(pointsOf(real, "first"));
     expect(pointsOf(real, "first")).not.toContainEqual(home);

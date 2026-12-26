@@ -1,28 +1,29 @@
 # Plans
 
-- [ ] check if auto-submitted deeds from yesterday count as yesterday's
-- [ ] consider changing how the kingdom strategies work
-  - [ ] it seems like all strategies are corrupted since all "goals" work as "one per mark": whatever goal I choose, all soldiers stand still except a few that move towards the goal. WHY?!
-  - [ ] idea: "choose and go"
-    - [ ] click on the kind of warriors you want to move towards marks (e.g., silver)
-    - [ ] all the warriors of this cost are highlighted
-    - [ ] you click on the map where you want to create marks
-    - [ ] those marks are shown with the color of mark but symbol of the chosen warriors
-    - [ ] strategy-selected [all|mark-count] warriors of this cost will be moving towards those marks, prioritized by strategy [home-closest|home-furthest]
-    - [ ] if lower-rank warriors have no strategy they follow superiors
-    - [ ] all ranked marks are shown on the map all the time
-  - [ ] Hence these strategy settings changes are expected:
-    - [ ] "Who" ("all soldiers" | ...) - replace with "all" | "mark count"
-    - [ ] "Goal" ("nearest marks" | ...) - kept options will be:
-      - [ ] "Nearest warrior"
-      - [ ] "Nearest home"
-      - [ ] "Furthest from home"
-      - [ ] "Marks as path"
-    - [ ] "On contact" - unchanged
-    - [ ] "Garrison" - unchanged
-    - [ ] "Target reached" - shows what soldiers would do when reaching a mark. Options:
-      - [ ] "Stop" - default
-      - [ ] "Find better" - if a path to a mark with higher priority is available, proceed to it (unblocking soldiers behind)
+- [x] check if auto-submitted deeds from yesterday count as yesterday's
+- [x] per-player (deeds) filters reset, although should be saved locally (not in Google Sheets or another persistent storage) and survive page refresh
+- [x] consider changing how the kingdom strategies work
+  - [x] it seems like all strategies are corrupted since all "goals" work as "one per mark": whatever goal I choose, all soldiers stand still except a few that move towards the goal. WHY?!
+  - [x] idea: "choose and go"
+    - [x] click on the kind of warriors you want to move towards marks (e.g., silver)
+    - [x] all the warriors of this cost are highlighted
+    - [x] you click on the map where you want to create marks
+    - [x] those marks are shown with the color of mark but symbol of the chosen warriors
+    - [x] strategy-selected [all|mark-count] warriors of this cost will be moving towards those marks, prioritized by strategy [home-closest|home-furthest]
+    - [x] if lower-rank warriors have no strategy they follow superiors
+    - [x] all ranked marks are shown on the map all the time
+  - [x] Hence these strategy settings changes are expected:
+    - [x] "Who" ("all soldiers" | ...) - replace with "all" | "mark count"
+    - [x] "Goal" ("nearest marks" | ...) - kept options will be:
+      - [x] "Nearest warrior"
+      - [x] "Nearest home"
+      - [x] "Furthest from home"
+      - [x] "Marks as path"
+    - [x] "On contact" - unchanged
+    - [x] "Garrison" - unchanged
+    - [x] "Target reached" - shows what soldiers would do when reaching a mark. Options:
+      - [x] "Stop" - default
+      - [x] "Find better" - if a path to a mark with higher priority is available, proceed to it (unblocking soldiers behind)
 
 # Ideation
 

@@ -1,6 +1,6 @@
 import { randomItem } from "@levkobe/c7one-dev";
-import type { KingdomMap, MarchOrder, PlanAudience } from "../derived/derived";
-import type { BuildingKind } from "../rules/rules";
+import type { KingdomMap, MarchOrder } from "../derived/derived";
+import type { BuildingKind, CoinKind } from "../rules/rules";
 import type { NewRowIn } from "../data/data";
 import { now } from "./writers";
 
@@ -8,23 +8,25 @@ export interface KingdomTables {
   kingdomOrders: { insert: (order: NewRowIn<"kingdomOrders">) => unknown };
 }
 
-function coinOfAudience(audience: PlanAudience) {
-  return audience === "all" ? undefined : audience;
-}
-
-function writePlan(tables: KingdomTables, map: KingdomMap, memberId: string, { audience, targets, strategy }: MarchOrder, at: string): boolean {
+function writePlan(tables: KingdomTables, map: KingdomMap, memberId: string, { coin, targets, strategy }: MarchOrder, at: string): boolean {
   if (map.needsHome(memberId) || map.winner) return false;
   const { game } = map.gameInfo;
-  tables.kingdomOrders.insert({ memberId, game, kind: "plan", squares: [...targets], coin: coinOfAudience(audience), strategy, at });
+  tables.kingdomOrders.insert({ memberId, game, kind: "plan", squares: [...targets], coin, strategy, at });
   return true;
 }
 
 export function march(tables: KingdomTables, map: KingdomMap, memberId: string, order: MarchOrder, at = now()): boolean {
-  return writePlan(tables, map, memberId, { audience: order.audience, ...map.planAfterMarch(memberId, order) }, at);
+  return writePlan(tables, map, memberId, { coin: order.coin, ...map.planAfterMarch(memberId, order) }, at);
 }
 
 export function hold(tables: KingdomTables, map: KingdomMap, memberId: string, order: Omit<MarchOrder, "targets">, at = now()): boolean {
   return writePlan(tables, map, memberId, { ...order, targets: [] }, at);
+}
+
+export function followSuperiors(tables: KingdomTables, map: KingdomMap, memberId: string, coin: CoinKind, at = now()): boolean {
+  if (!map.planByCoinOf(memberId).has(coin) || map.winner) return false;
+  tables.kingdomOrders.insert({ memberId, game: map.gameInfo.game, kind: "follow", squares: [], coin, at });
+  return true;
 }
 
 export function build(
@@ -54,6 +56,7 @@ export function kingdomCommandsOf(tables: KingdomTables, map: KingdomMap, member
   return {
     march: (order: MarchOrder) => march(tables, map, memberId, order),
     hold: (order: Omit<MarchOrder, "targets">) => hold(tables, map, memberId, order),
+    followSuperiors: (coin: CoinKind) => followSuperiors(tables, map, memberId, coin),
     build: (squares: readonly number[], building: BuildingKind) => build(tables, map, memberId, squares, building),
     settleHome: (square?: number) => settleHome(tables, map, memberId, square),
   };

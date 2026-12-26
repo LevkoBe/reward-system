@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { defaultStrategy } from "../../../rules/rules";
 import type { KingdomMap } from "../KingdomMap";
 import { playKingdom, playKingdomAsOf, type KingdomInputs } from "../playKingdom";
 import {
@@ -98,7 +99,7 @@ describe("kingdom checkpoints", () => {
     settleOrder(ann, annHome),
     settleOrder(bob, bobHome),
     planOrder(ann, [bobHome], firstDawn + 2),
-    planOrder(bob, [{ x: 12, y: 3 }], firstDawn + 30, { strategy: { goal: "spread", contact: "goAround", garrison: 1 } }),
+    planOrder(bob, [{ x: 12, y: 3 }], firstDawn + 30, { strategy: { headcount: "markCount", goal: "nearHome", contact: "goAround", garrison: 1, onReached: "findBetter" } }),
   ];
   const ledger = [earned(ann, "silver", 3, 1), earned(bob, "bronze", 4, 2), earned(ann, "copper", 2, firstDawn + 3)];
 
@@ -122,12 +123,23 @@ describe("kingdom checkpoints", () => {
 
   it("keep a garrison of any whole size, and drop one that isn't a whole count", () => {
     const garrisonAfterCheckpoint = (garrison: number) => {
-      const strategy = { goal: "nearest", contact: "attack", garrison } as const;
+      const strategy = { ...defaultStrategy, garrison };
       const inputs = inputsWith({ orders: [settleOrder(ann, annHome), planOrder(ann, [bobHome], 1, { strategy })] });
       const checkpoints = checkpointsOf(playAt(firstDawn, inputs), firstDawn);
-      return playAt(firstDawn, inputsWith({ checkpoints })).planByAudienceOf(ann).get("all")!.strategy.garrison;
+      return playAt(firstDawn, inputsWith({ checkpoints })).planByCoinOf(ann).get("unique")!.strategy.garrison;
     };
     expect([5, 120, -1, 2.5].map(garrisonAfterCheckpoint)).toEqual([5, 120, 0, 0]);
+  });
+
+  it("load when their plans were stored in an older form, ignoring orders for all soldiers", () => {
+    const checkpoints = checkpointsOf(playAt(2 * firstDawn, inputsWith({ orders, ledger })), 2 * firstDawn).map((checkpoint) => {
+      if (checkpoint.memberId === undefined) return checkpoint;
+      const realm = JSON.parse(checkpoint.state);
+      return { ...checkpoint, state: JSON.stringify({ ...realm, plans: [["all", [5], 0, 0, 0], ["gold", [6], 1, 1, 2]] }) };
+    });
+    const map = playAt(2 * firstDawn + 3, inputsWith({ checkpoints }));
+    expect(map.planByCoinOf(ann)).toEqual(new Map([["gold", { targets: [6], strategy: defaultStrategy }]]));
+    expect(map.homeOf(ann)).toBe(at(annHome));
   });
 
   it("can't show a time before the latest checkpoint", () => {

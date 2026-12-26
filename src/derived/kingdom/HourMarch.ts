@@ -1,7 +1,7 @@
 import { copperValueOf, defendingMultiplier, structureStrength } from "../../rules/rules";
 import { groupedBy } from "../rowMath";
 import { foughtOut, type Fighter, type FightResult } from "./fight";
-import { goalBySquareOf } from "./goals";
+import { marchGoalBySquareOf, type MarchGoal } from "./goals";
 import { hashedUnit } from "./hashedUnit";
 import type { KingdomMap, Plan, Soldier } from "./KingdomMap";
 import { valueOrInserted } from "./valueOrInserted";
@@ -12,12 +12,12 @@ interface Intent {
   to: number;
 }
 
-const noSquares: ReadonlySet<number> = new Set();
 const attackSalt = 1;
 const arrivalSalt = 2;
 
 export class HourMarch {
   private readonly pathDistancesBySoldierId = new Map<string, readonly number[]>();
+  private readonly goalBySoldierId = new Map<string, MarchGoal>();
   private readonly actedSoldierIds = new Set<string>();
   private readonly foughtSoldierIds = new Set<string>();
   private readonly pathDistancesByDetourKey = new Map<string, readonly number[]>();
@@ -37,27 +37,29 @@ export class HourMarch {
 
   private assignGoals(): void {
     for (const memberId of this.map.memberIds()) {
-      const goalBySquare = goalBySquareOf(this.map, memberId, (plan, goal) => this.pathDistancesOf(memberId, plan, goal));
+      const goalBySquare = marchGoalBySquareOf(this.map, memberId, (plan, goal) => this.pathDistancesOf(memberId, plan, goal));
       for (const [square, goal] of goalBySquare) {
         const soldier = this.map.soldierOn(square)!;
-        this.pathDistancesBySoldierId.set(soldier.id, this.pathDistancesOf(memberId, this.map.planFor(soldier)!, goal));
+        this.goalBySoldierId.set(soldier.id, goal);
+        this.pathDistancesBySoldierId.set(soldier.id, this.pathDistancesOf(memberId, this.map.planFor(soldier)!, goal.square));
       }
     }
   }
 
   private pathDistancesOf(memberId: string, plan: Plan, goal: number): readonly number[] {
     const followsMarks = plan.strategy.goal === "path";
-    const ownWalls = followsMarks ? noSquares : this.heldTargetsOf(memberId);
+    const heldTargets = this.heldTargetsOf(memberId);
     const avoidsEnemies = plan.strategy.contact === "goAround";
-    if (!avoidsEnemies && !followsMarks && ownWalls.size === 0) return this.map.pathDistancesTo(goal);
+    if (!avoidsEnemies && !followsMarks && heldTargets.size === 0) return this.map.pathDistancesTo(goal);
     const marks = new Set(plan.targets);
-    const offMarkSlowdown = this.map.board.squareCount;
+    const detourSlowdown = this.map.board.squareCount;
+    const isSlow = (square: number) => (followsMarks ? !marks.has(square) : heldTargets.has(square));
     const key = `${memberId}:${goal}:${avoidsEnemies}:${followsMarks ? plan.targets.join(",") : ""}`;
     return valueOrInserted(this.pathDistancesByDetourKey, key, () =>
       this.map.pathDistancesThrough(
         goal,
-        (square) => square !== goal && (ownWalls.has(square) || (avoidsEnemies && this.map.isEnemyOccupied(memberId, square))),
-        (square) => (followsMarks && !marks.has(square) ? offMarkSlowdown : 1),
+        (square) => square !== goal && avoidsEnemies && this.map.isEnemyOccupied(memberId, square),
+        (square) => (isSlow(square) ? detourSlowdown : 1),
       ),
     );
   }
@@ -97,9 +99,11 @@ export class HourMarch {
       .neighboursOf(from)
       .filter((neighbour) => distances[neighbour] < distances[from])
       .sort((a, b) => distances[a] - distances[b] || a - b);
-    const freeSquare = closerSquares.find((square) => this.isEnterable(memberId, square));
+    const { square: goalSquare, staysBeside } = this.goalBySoldierId.get(soldier.id)!;
+    const walkableSquares = closerSquares.filter((square) => !staysBeside || square !== goalSquare);
+    const freeSquare = walkableSquares.find((square) => this.isEnterable(memberId, square));
     if (freeSquare !== undefined) return freeSquare;
-    const squareBeingLeft = closerSquares.find((square) => this.map.isHeldBy(memberId, square) && moverSet.has(square));
+    const squareBeingLeft = walkableSquares.find((square) => this.map.isHeldBy(memberId, square) && moverSet.has(square));
     if (squareBeingLeft !== undefined) return squareBeingLeft;
     if (this.map.planFor(soldier)?.strategy.contact !== "attack") return undefined;
     return closerSquares.find((square) => this.map.isEnemyOccupied(memberId, square));
@@ -155,11 +159,26 @@ export class HourMarch {
     let pending = intents.filter((intent) => this.canStillMove(intent));
     for (;;) {
       const ready = pending.filter(({ from, to }) => this.isEnterable(this.map.soldierOn(from)!.memberId, to));
-      if (ready.length === 0) return;
+      if (ready.length === 0) break;
       for (const [to, arrivals] of this.groupedByTarget(ready)) this.settleArrivals(to, arrivals, round);
       const settled = new Set(ready);
       pending = pending.filter((intent) => !settled.has(intent) && this.canStillMove(intent));
     }
+    for (const intent of pending) this.swapWithWaitingComrade(intent);
+  }
+
+  private swapWithWaitingComrade(intent: Intent): void {
+    if (!this.canStillMove(intent)) return;
+    const { from, to } = intent;
+    const marcher = this.map.soldierOn(from)!;
+    const comrade = this.map.soldierOn(to);
+    if (comrade?.memberId !== marcher.memberId || !this.isWaiting(comrade) || this.isWaiting(marcher)) return;
+    this.map.swapSoldiers(from, to);
+    this.actedSoldierIds.add(marcher.id).add(comrade.id);
+  }
+
+  private isWaiting({ id }: Soldier): boolean {
+    return this.goalBySoldierId.get(id)?.staysBeside === true;
   }
 
   private canStillMove({ soldierId, from }: Intent): boolean {

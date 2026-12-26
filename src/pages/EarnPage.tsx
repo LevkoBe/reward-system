@@ -8,7 +8,7 @@ import { useI18n } from "../i18n/i18n";
 import { deedSorts, earnModes, type DeedSort, type EarnMode } from "../rules/rules";
 import { useCurrentMember } from "../session/session";
 import { BalanceStrip } from "./BalanceStrip";
-import { defaultCatalogView, type CatalogView, type ShowOption } from "./catalogView";
+import { defaultCatalogView, type ShowOption } from "./catalogView";
 import { CatalogViewFilters } from "./CatalogViewFilters";
 import type { OptionalFacet } from "./CatalogFilterSelect";
 import { DeedTree } from "./DeedTree";
@@ -19,6 +19,7 @@ import { SponsoredTab } from "./SponsoredTab";
 import { StoreDeedDialog, StoreTree } from "./StoreTree";
 import { useCatalogEditing } from "./useCatalogEditing";
 import { DeedBoard, useDeedCards } from "./DeedBoard";
+import { defaultCatalogFilters, useRememberedFilters, type CatalogFilters } from "./useRememberedFilters";
 
 const planTab = "plan";
 const hierarchyTab = "hierarchy";
@@ -40,10 +41,9 @@ function DeedBoardTab({ shown, ...boardProps }: DeedBoardTabProps) {
   );
 }
 
-interface EarnFilterValues {
+interface EarnFilterValues extends CatalogFilters {
   mode: EarnMode;
   sort: DeedSort;
-  view: CatalogView;
 }
 
 const defaultEarnFilterValues: EarnFilterValues = { mode: "all", sort: "manual", view: defaultCatalogView };
@@ -108,7 +108,7 @@ function EarnFilters({ memberId, tab, values, onValuesChange }: EarnFiltersProps
 
 function MemberEarnPage({ memberId }: { memberId: string }) {
   const { t } = useI18n();
-  const [filterValues, setFilterValues] = useState(defaultEarnFilterValues);
+  const [filterValues, setFilterValues] = useRememberedFilters("earn", memberId, defaultEarnFilterValues);
   const { mode, sort, view } = filterValues;
   const [tab, setTab] = useState(planTab);
   const [openStoreDeed, setOpenStoreDeed] = useState<Deed>();
@@ -189,12 +189,12 @@ function MemberEarnPage({ memberId }: { memberId: string }) {
 }
 
 function MentorEarnPage({ memberId }: { memberId: string }) {
-  const [view, setView] = useState(defaultCatalogView);
+  const [{ view }, setFilters] = useRememberedFilters("earn", memberId, defaultCatalogFilters);
   const { editItem, nodeActions, createButtons, editorDialogs } = useCatalogEditing("earn");
   return (
     <Box flow="column" width="fill" height="fill">
       <FilterBar actions={createButtons}>
-        <CatalogViewFilters side="earn" memberId={memberId} view={view} onViewChange={setView} />
+        <CatalogViewFilters side="earn" memberId={memberId} view={view} onViewChange={(nextView) => setFilters({ view: nextView })} />
       </FilterBar>
       <StoreTree memberId={memberId} view={view} emptyCategories="show" onOpen={editItem} nodeActions={nodeActions} />
       {editorDialogs}

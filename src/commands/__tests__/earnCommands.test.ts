@@ -228,6 +228,19 @@ describe("submitting a day", () => {
     expect(group.submissions).toHaveLength(1);
   });
 
+  it("submits yesterday with its misses even when the same deed is already done today, and leaves today's claims open", () => {
+    const { group, daily, weekly } = dayGroup();
+    claim(group.tables, group.records(), ann, weekly, 1, morning.toISOString());
+    claim(group.tables, group.records(), ann, daily, 1, nextMorning.toISOString());
+    submitLastActiveDay(group.tables, group.records(), ann, [daily, weekly], nextMorning);
+    expect(group.submissions.map((row) => new Date(row.at).getDate())).toEqual([morning.getDate()]);
+    expect(group.records().paidClaimsOf(group.submissions[0]).map((row) => [row.deedId, row.cause])).toEqual([
+      [weekly.id, "step"],
+      [daily.id, "miss"],
+    ]);
+    expect(group.records().unsubmittedClaims(ann).map((row) => [row.deedId, row.cause])).toEqual([[daily.id, "step"]]);
+  });
+
   it("waits while the last activity is today, and does nothing for a member who did nothing", () => {
     const { group, daily } = dayGroup();
     submitLastActiveDay(group.tables, group.records(), ann, [daily], nextMorning);

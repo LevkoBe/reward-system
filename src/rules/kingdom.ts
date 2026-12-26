@@ -6,7 +6,7 @@ export const terrainKinds: readonly TerrainKind[] = ["meadow", "grass", "sand", 
 export const seasons = ["spring", "summer", "autumn", "winter"] as const;
 export type Season = (typeof seasons)[number];
 
-export const kingdomOrderKinds = ["settle", "plan", "build"] as const;
+export const kingdomOrderKinds = ["settle", "plan", "follow", "build"] as const;
 export type KingdomOrderKind = (typeof kingdomOrderKinds)[number];
 
 export const campaignKinds = ["settle", "plan", "move", "dawn"] as const;
@@ -15,22 +15,41 @@ export type CampaignKind = (typeof campaignKinds)[number];
 export const buildingKinds = ["road", "structure"] as const;
 export type BuildingKind = (typeof buildingKinds)[number];
 
-export const goalKinds = ["nearest", "spread", "path", "nearHome", "farFromHome"] as const;
+export const goalKinds = ["nearestWarrior", "nearHome", "farFromHome", "path"] as const;
 export type GoalKind = (typeof goalKinds)[number];
 
 export const contactKinds = ["attack", "holdLine", "goAround"] as const;
 export type ContactKind = (typeof contactKinds)[number];
 
+export const headcountKinds = ["all", "markCount"] as const;
+export type HeadcountKind = (typeof headcountKinds)[number];
+
+export const reachedKinds = ["stop", "findBetter"] as const;
+export type ReachedKind = (typeof reachedKinds)[number];
+
 export interface Strategy {
+  headcount: HeadcountKind;
   goal: GoalKind;
   contact: ContactKind;
   garrison: number;
+  onReached: ReachedKind;
 }
 
-export const defaultStrategy: Strategy = { goal: "nearest", contact: "attack", garrison: 0 };
+export const defaultStrategy: Strategy = {
+  headcount: "all",
+  goal: "nearestWarrior",
+  contact: "attack",
+  garrison: 0,
+  onReached: "stop",
+};
 
 export function isSameStrategy(first: Strategy, second: Strategy): boolean {
-  return first.goal === second.goal && first.contact === second.contact && first.garrison === second.garrison;
+  const settings = Object.keys(defaultStrategy) as (keyof Strategy)[];
+  return settings.every((setting) => first[setting] === second[setting]);
+}
+
+export function ranksReachableMarks(goal: GoalKind): boolean {
+  return goal === "nearHome" || goal === "farFromHome";
 }
 
 export const tickMs = 3_600_000;

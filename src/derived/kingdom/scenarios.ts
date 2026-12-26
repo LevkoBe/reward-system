@@ -1,7 +1,7 @@
-import { defaultStrategy, tickMs, type CoinKind, type Strategy } from "../../rules/rules";
+import { coinRankOf, defaultStrategy, tickMs, type CoinKind, type Strategy } from "../../rules/rules";
 import { kingdomBoard, type BoardPoint } from "./Board";
 import { marchHour } from "./kingdomHours";
-import { KingdomMap, type KingdomGameInfo, type KingdomSnapshot, type Plan, type PlanAudience } from "./KingdomMap";
+import { KingdomMap, type KingdomGameInfo, type KingdomSnapshot, type Plan } from "./KingdomMap";
 
 interface SoldierSetup {
   at: BoardPoint;
@@ -57,11 +57,15 @@ function planOf(targets: readonly BoardPoint[], strategy: Partial<Strategy> = {}
   return { targets: targets.map(squareOf), strategy: { ...defaultStrategy, ...strategy } };
 }
 
-function planByAudienceOf(army: ArmySetup): Map<PlanAudience, Plan> {
-  const planByAudience = new Map<PlanAudience, Plan>();
-  if (army.targets) planByAudience.set("all", planOf(army.targets, army.strategy));
-  for (const [coin, plan] of Object.entries(army.planByCoin ?? {})) planByAudience.set(coin as CoinKind, planOf(plan.targets, plan.strategy));
-  return planByAudience;
+function highestCoinOf(soldiers: readonly SoldierSetup[] = []): CoinKind {
+  return soldiers.map(({ coin = "copper" }) => coin).reduce<CoinKind>((highest, coin) => (coinRankOf(coin) > coinRankOf(highest) ? coin : highest), "copper");
+}
+
+function planByCoinOf(army: ArmySetup): Map<CoinKind, Plan> {
+  const planByCoin = new Map<CoinKind, Plan>();
+  if (army.targets) planByCoin.set(highestCoinOf(army.soldiers), planOf(army.targets, army.strategy));
+  for (const [coin, plan] of Object.entries(army.planByCoin ?? {})) planByCoin.set(coin as CoinKind, planOf(plan.targets, plan.strategy));
+  return planByCoin;
 }
 
 function realmSnapshotOf(army: ArmySetup): KingdomSnapshot["realms"][number] {
@@ -70,7 +74,7 @@ function realmSnapshotOf(army: ArmySetup): KingdomSnapshot["realms"][number] {
     soldier: { id: `${army.memberId}:${index + 1}`, memberId: army.memberId, coin: soldier.coin ?? "copper" },
     isStill: soldier.isStill ?? false,
   }));
-  return { memberId: army.memberId, realm: { home: squareOf(army.home), planByAudience: planByAudienceOf(army) }, recruitCount: soldiers.length, soldiers };
+  return { memberId: army.memberId, realm: { home: squareOf(army.home), planByCoin: planByCoinOf(army) }, recruitCount: soldiers.length, soldiers };
 }
 
 export function scenarioMapOf({ armies, world = {} }: ScenarioSetup): KingdomMap {
@@ -94,8 +98,8 @@ const enemyHome = { x: 15, y: 15 };
 const dispersedSoldiers: SoldierSetup[] = [{ at: { x: 1, y: 1 } }, { at: { x: 14, y: 2 } }, { at: { x: 3, y: 13 } }];
 const soldiersNearHome: SoldierSetup[] = [{ at: { x: 6, y: 8 } }, { at: { x: 10, y: 8 } }, { at: { x: 8, y: 6 } }];
 
-function oneArmy(soldiers: readonly SoldierSetup[], targets: readonly BoardPoint[], strategy: Partial<Strategy> = {}): ArmySetup<SandboxArmyId>[] {
-  return [{ memberId: "first", home: scenarioHome, soldiers, targets, strategy }];
+function oneArmy(soldiers: readonly SoldierSetup[], targets: readonly BoardPoint[]): ArmySetup<SandboxArmyId>[] {
+  return [{ memberId: "first", home: scenarioHome, soldiers, targets }];
 }
 
 export const kingdomScenarios: readonly KingdomScenario[] = [
@@ -104,23 +108,23 @@ export const kingdomScenarios: readonly KingdomScenario[] = [
   { name: "dispersedOneMark", armies: oneArmy(dispersedSoldiers, [{ x: 8, y: 4 }]) },
   {
     name: "dispersedTwoMarks",
-    armies: oneArmy(dispersedSoldiers, [{ x: 2, y: 4 }, { x: 12, y: 4 }], { goal: "spread" }),
+    armies: oneArmy(dispersedSoldiers, [{ x: 2, y: 4 }, { x: 12, y: 4 }]),
   },
   {
     name: "dispersedThreeMarks",
-    armies: oneArmy(dispersedSoldiers, [{ x: 2, y: 4 }, { x: 12, y: 4 }, { x: 4, y: 11 }], { goal: "spread" }),
+    armies: oneArmy(dispersedSoldiers, [{ x: 2, y: 4 }, { x: 12, y: 4 }, { x: 4, y: 11 }]),
   },
   {
     name: "nearHomeOppositeMarks",
-    armies: oneArmy(soldiersNearHome, [{ x: 4, y: 8 }, { x: 15, y: 8 }], { goal: "spread" }),
+    armies: oneArmy(soldiersNearHome, [{ x: 4, y: 8 }, { x: 15, y: 8 }]),
   },
   {
     name: "nearHomeTwoFarOneClose",
-    armies: oneArmy(soldiersNearHome, [{ x: 15, y: 6 }, { x: 15, y: 10 }, { x: 5, y: 8 }], { goal: "spread" }),
+    armies: oneArmy(soldiersNearHome, [{ x: 15, y: 6 }, { x: 15, y: 10 }, { x: 5, y: 8 }]),
   },
   {
     name: "nearHomeOneFarTwoClose",
-    armies: oneArmy(soldiersNearHome, [{ x: 15, y: 8 }, { x: 5, y: 7 }, { x: 5, y: 9 }], { goal: "spread" }),
+    armies: oneArmy(soldiersNearHome, [{ x: 15, y: 8 }, { x: 5, y: 7 }, { x: 5, y: 9 }]),
   },
   {
     name: "roadAndFort",

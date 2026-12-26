@@ -5,7 +5,7 @@ import { Batches } from "./Batches";
 import { isCountedWithoutReview } from "./deedOwnership";
 import { RequestLog } from "./RequestLog";
 import { Purse } from "./Purse";
-import { groupedBy, latestByAt, memberDeedKey, rowsAfter, rowsSince, sum } from "./rowMath";
+import { groupedBy, latestByAt, memberDeedKey, rowsAfter, rowsBefore, rowsSince, sum } from "./rowMath";
 import { submissionLinesOf, type SubmissionLine } from "./submissionLines";
 
 export type RequestState = "pending" | "questioned" | "rejected" | "approved";
@@ -34,12 +34,12 @@ export class EarnRecords {
 
   constructor(
     readonly claims: readonly Claim[],
-    ledger: readonly LedgerEntry[],
-    reviews: readonly Review[],
+    private readonly ledger: readonly LedgerEntry[],
+    private readonly reviews: readonly Review[],
     private readonly rolls: readonly Roll[],
     private readonly sponsorIdByClaimId: ReadonlyMap<string, string> = new Map(),
     private readonly stepTicks: readonly StepTick[] = [],
-    submissions: readonly Submission[] = [],
+    private readonly submissions: readonly Submission[] = [],
   ) {
     this.requests = new RequestLog(ledger, reviews);
     this.batches = new Batches(submissions, claims.filter((claim) => !sponsorIdByClaimId.has(claim.id)));
@@ -122,10 +122,23 @@ export class EarnRecords {
     return this.unsubmittedClaims(memberId).length > 0 || missedDeeds.length > 0;
   }
 
-  lastUnsubmittedActivityAt(memberId: string): string | undefined {
+  lastUnsubmittedActivityAt(memberId: string, before: Date): string | undefined {
     const memberTicks = this.stepTicks.filter((tick) => tick.memberId === memberId);
     const ticks = rowsAfter(memberTicks, this.batches.lastSubmissionAt(memberId));
-    return latestByAt([...this.unsubmittedClaims(memberId), ...ticks])?.at;
+    return latestByAt(rowsBefore([...this.unsubmittedClaims(memberId), ...ticks], before))?.at;
+  }
+
+  asOf(moment: Date): EarnRecords {
+    const afterMoment = new Date(moment.getTime() + 1);
+    return new EarnRecords(
+      rowsBefore(this.claims, afterMoment),
+      this.ledger,
+      this.reviews,
+      rowsBefore(this.rolls, afterMoment),
+      this.sponsorIdByClaimId,
+      rowsBefore(this.stepTicks, afterMoment),
+      rowsBefore(this.submissions, afterMoment),
+    );
   }
 
   hasMissed(memberId: string, deedId: string, since?: Date): boolean {

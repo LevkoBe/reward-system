@@ -9,6 +9,9 @@ export {
   buildingKinds,
   goalKinds,
   contactKinds,
+  headcountKinds,
+  reachedKinds,
+  ranksReachableMarks,
   defaultStrategy,
   tickMs,
   dayMs,
@@ -34,6 +37,8 @@ export type {
   BuildingKind,
   GoalKind,
   ContactKind,
+  HeadcountKind,
+  ReachedKind,
   Strategy,
 } from "./kingdom";
 

@@ -1,12 +1,9 @@
 import type { KingdomCheckpoint, KingdomGame, KingdomOrder, LedgerEntry, NewRowIn } from "../../data/data";
 import {
   coinKinds,
-  contactKinds,
-  defaultStrategy,
-  goalKinds,
   tickMs,
+  type CoinKind,
   type KingdomOrderKind,
-  type Strategy,
 } from "../../rules/rules";
 import { kingdomBoard } from "./Board";
 import { mapFromCheckpointRows } from "./checkpointCodec";
@@ -14,6 +11,7 @@ import { nextDawnHour, playHour } from "./kingdomHours";
 import { KingdomMap, type KingdomGameInfo } from "./KingdomMap";
 import { nextHourAfter } from "./nextHourAfter";
 import { SoldierChangeQueue } from "./soldierChanges";
+import { validStrategy } from "./validStrategy";
 
 export interface KingdomInputs {
   game: KingdomGame;
@@ -24,20 +22,8 @@ export interface KingdomInputs {
 
 export type NewKingdomOrder = NewRowIn<"kingdomOrders">;
 
-function choiceOr<Choice>(choices: readonly Choice[], value: unknown, fallback: Choice): Choice {
-  return choices.includes(value as Choice) ? (value as Choice) : fallback;
-}
-
-function wholeCountOr(value: unknown, fallback: number): number {
-  return typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : fallback;
-}
-
-function validStrategy(stored: Partial<Strategy> | undefined): Strategy {
-  return {
-    goal: choiceOr(goalKinds, stored?.goal, defaultStrategy.goal),
-    contact: choiceOr(contactKinds, stored?.contact, defaultStrategy.contact),
-    garrison: wholeCountOr(stored?.garrison, defaultStrategy.garrison),
-  };
+function isCoinKind(value: unknown): value is CoinKind {
+  return coinKinds.includes(value as CoinKind);
 }
 
 const applyByOrderKind: Record<KingdomOrderKind, (map: KingdomMap, order: NewKingdomOrder, squares: number[]) => void> = {
@@ -45,8 +31,10 @@ const applyByOrderKind: Record<KingdomOrderKind, (map: KingdomMap, order: NewKin
     if (wantedHome !== undefined) map.settleHome(memberId, wantedHome);
   },
   plan: (map, { memberId, coin, strategy }, squares) => {
-    const audience = choiceOr([...coinKinds, "all" as const], coin, "all");
-    map.setPlan(memberId, audience, { targets: [...new Set(squares)], strategy: validStrategy(strategy) });
+    if (isCoinKind(coin)) map.setPlan(memberId, coin, { targets: [...new Set(squares)], strategy: validStrategy(strategy) });
+  },
+  follow: (map, { memberId, coin }) => {
+    if (isCoinKind(coin)) map.removePlan(memberId, coin);
   },
   build: (map, { memberId, building }, squares) => {
     if (building === "road" || building === "structure") for (const square of squares) map.build(memberId, square, building);

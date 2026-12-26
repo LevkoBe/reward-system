@@ -4,6 +4,7 @@ import { CellGrid } from "@levkobe/c7one-dev/drawing";
 import type { KingdomCommands } from "../commands/commands";
 import type { KingdomMap } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
+import type { CoinKind } from "../rules/rules";
 import { KingdomLeaderboard } from "./KingdomLeaderboard";
 import { KingdomStrategyDialog } from "./KingdomStrategyDialog";
 import { KingdomToolbar, type KingdomTool } from "./KingdomToolbar";
@@ -32,23 +33,36 @@ export function KingdomField({ map, lastSeenMap, memberId, commands, isPlayable,
   const [draftSquares, setDraftSquares] = useState<readonly number[]>(noDraftSquares);
   const lastSeenView = useKingdomView(lastSeenMap, memberId);
   const needsHome = map.needsHome(memberId);
-  const { audience, strategy, isChanged: isStrategyChanged } = marchStrategy;
-  const plannedTargets = map.planByAudienceOf(memberId).get(audience)?.targets ?? [];
+  const { coin, plan, strategy, isChanged: isStrategyChanged } = marchStrategy;
   const hasDraft = draftSquares.length > 0;
-  const canMarch = hasDraft || plannedTargets.length > 0;
-  const hasUnsentOrder = tool === "targets" && (hasDraft || (canMarch && isStrategyChanged));
+  const canMarch = coin !== undefined && (hasDraft || (plan !== undefined && plan.targets.length > 0));
+  const hasUnsentOrder = tool === "targets" && canMarch && (hasDraft || isStrategyChanged);
   const unsentOrder = useMemo(
-    () => (hasUnsentOrder ? { audience, targets: draftSquares, strategy } : undefined),
-    [hasUnsentOrder, audience, draftSquares, strategy],
+    () => (hasUnsentOrder && coin ? { coin, targets: draftSquares, strategy } : undefined),
+    [hasUnsentOrder, coin, draftSquares, strategy],
   );
   const preview = useMarchPreview(map, memberId, unsentOrder, currentTime);
-  const view = useKingdomView(preview.shownMap ?? map, memberId, draftSquares);
+  const shownMap = preview.shownMap ?? map;
+  const draft = useMemo(() => ({ coin: tool === "targets" ? coin : undefined, squares: draftSquares }), [tool, coin, draftSquares]);
+  const view = useKingdomView(shownMap, memberId, draft);
 
   const clearDraft = () => setDraftSquares(noDraftSquares);
+  const addDraftSquares = (squares: readonly number[]) => setDraftSquares((drafts) => [...new Set([...drafts, ...squares])]);
+  const ownCoinOn = (square: number) => (shownMap.isHeldBy(memberId, square) ? shownMap.soldierOn(square)?.coin : undefined);
+  const chooseCoin = (nextCoin: CoinKind | undefined) => {
+    marchStrategy.chooseCoin(nextCoin);
+    clearDraft();
+  };
+  const strokeTargets = (squares: readonly number[]) => {
+    const clickedCoin = squares.length === 1 ? ownCoinOn(squares[0]) : undefined;
+    if (clickedCoin) chooseCoin(clickedCoin === coin ? undefined : clickedCoin);
+    else if (coin) addDraftSquares(squares);
+  };
   const onStroke = (squares: readonly number[]) => {
     if (!isPlayable) return;
     if (needsHome) commands.settleHome(squares[0]);
-    else setDraftSquares((drafts) => [...new Set([...drafts, ...squares])]);
+    else if (tool === "targets") strokeTargets(squares);
+    else addDraftSquares(squares);
   };
   const selectTool = (nextTool: KingdomTool) => {
     setTool(nextTool);
@@ -56,7 +70,7 @@ export function KingdomField({ map, lastSeenMap, memberId, commands, isPlayable,
     preview.stop();
   };
   const march = () => {
-    if (commands.march({ audience, targets: draftSquares, strategy })) clearDraft();
+    if (coin && commands.march({ coin, targets: draftSquares, strategy })) clearDraft();
   };
   const build = () => {
     if (tool !== "targets" && commands.build(draftSquares, tool)) clearDraft();
@@ -71,17 +85,19 @@ export function KingdomField({ map, lastSeenMap, memberId, commands, isPlayable,
           tool={tool}
           hasDraft={hasDraft}
           canMarch={canMarch}
+          chosenCoin={coin}
+          hasOwnOrders={plan !== undefined}
           onToolSelect={selectTool}
           onRandomHome={() => commands.settleHome()}
           onMarch={march}
-          onHold={() => commands.hold({ audience, strategy })}
+          onHold={() => coin && commands.hold({ coin, strategy })}
+          onFollowSuperiors={() => coin && commands.followSuperiors(coin)}
           onBuild={build}
           onClearDraft={clearDraft}
           strategyButton={
             <KingdomStrategyDialog
-              audience={audience}
+              disabled={!coin}
               strategy={strategy}
-              onAudienceSelect={marchStrategy.selectAudience}
               onStrategyChange={marchStrategy.changeStrategy}
             />
           }

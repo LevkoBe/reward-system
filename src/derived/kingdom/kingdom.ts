@@ -1,7 +1,7 @@
 export { playKingdom, playKingdomAsOf, latestCheckpointDawnMs, msUntilNextTick } from "./playKingdom";
 export type { KingdomInputs } from "./playKingdom";
 export { marchPreviewOf } from "./marchPreview";
-export type { KingdomMap, MarchOrder, Soldier, PlanAudience } from "./KingdomMap";
+export type { KingdomMap, MarchOrder, Soldier } from "./KingdomMap";
 export { checkpointRowsOf } from "./checkpointCodec";
 export { kingdomBoard } from "./Board";
 export { migratedKingdomMap } from "./legacyMigration";

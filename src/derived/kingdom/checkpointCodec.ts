@@ -1,19 +1,19 @@
 import {
   coinKinds,
   coinRankOf,
-  contactKinds,
-  goalKinds,
+  type CoinKind,
   type Strategy,
 } from "../../rules/rules";
 import type { Board } from "./Board";
-import { KingdomMap, type KingdomGameInfo, type KingdomSnapshot, type Plan, type PlanAudience, type Winner } from "./KingdomMap";
+import { KingdomMap, type KingdomGameInfo, type KingdomSnapshot, type Plan, type Winner } from "./KingdomMap";
+import { validStrategy } from "./validStrategy";
 
 export interface CheckpointRowContent {
   memberId?: string;
   state: string;
 }
 
-type EncodedPlan = [audience: PlanAudience, targets: readonly number[], goal: number, contact: number, garrison: number];
+type EncodedPlan = [coin: CoinKind, targets: readonly number[], strategy: Strategy];
 type EncodedSoldier = [square: number, coin: number, recruitNumber: number, isStill: 0 | 1];
 
 interface EncodedWorld {
@@ -30,13 +30,14 @@ interface EncodedRealm {
   soldiers: EncodedSoldier[];
 }
 
-function encodedPlan(audience: PlanAudience, { targets, strategy }: Plan): EncodedPlan {
-  return [audience, targets, goalKinds.indexOf(strategy.goal), contactKinds.indexOf(strategy.contact), strategy.garrison];
+function encodedPlan(coin: CoinKind, { targets, strategy }: Plan): EncodedPlan {
+  return [coin, targets, strategy];
 }
 
-function decodedPlan([audience, targets, goal, contact, garrison]: EncodedPlan): [PlanAudience, Plan] {
-  const strategy: Strategy = { goal: goalKinds[goal], contact: contactKinds[contact], garrison };
-  return [audience, { targets, strategy }];
+function decodedPlans(plans: readonly EncodedPlan[]): [CoinKind, Plan][] {
+  return plans
+    .filter(([coin]) => coinKinds.includes(coin))
+    .map(([coin, targets, strategy]) => [coin, { targets, strategy: validStrategy(strategy) }]);
 }
 
 function recruitNumberOf(soldierId: string): number {
@@ -55,7 +56,7 @@ export function checkpointRowsOf(map: KingdomMap): CheckpointRowContent[] {
     const encoded: EncodedRealm = {
       home: realm.home,
       recruitCount,
-      plans: [...realm.planByAudience].map(([audience, plan]) => encodedPlan(audience, plan)),
+      plans: [...realm.planByCoin].map(([coin, plan]) => encodedPlan(coin, plan)),
       soldiers: soldiers.map(({ square, soldier, isStill }) => [square, coinRankOf(soldier.coin), recruitNumberOf(soldier.id), isStill ? 1 : 0]),
     };
     return { memberId, state: JSON.stringify(encoded) };
@@ -73,7 +74,7 @@ export function mapFromCheckpointRows(board: Board, gameInfo: KingdomGameInfo, r
       return [
         {
           memberId,
-          realm: { home: realm.home, planByAudience: new Map(realm.plans.map(decodedPlan)) },
+          realm: { home: realm.home, planByCoin: new Map(decodedPlans(realm.plans)) },
           recruitCount: realm.recruitCount,
           soldiers: realm.soldiers.map(([square, coin, recruitNumber, isStill]) => ({
             square,
