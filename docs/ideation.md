@@ -1,18 +1,8 @@
 # Plans
 
 - [x] check if auto-submitted deeds from yesterday count as yesterday's
-- [x] kingdom
-  - [x] on mobile:
-    - [x] remove text "Next move in ..." (replace with a clock icon)
-    - [x] reorder icons:
-      1. clock
-      2. eye
-      3. settings
-      4. shield
-      5. segmented pill
-      6. swords
-      7. eraser
-- [x] add composed "Earnings per day" graph (of all players layered leader behind all, last player on top)
+- [ ] move "Everyone's earnings per day" and "Leaderboard" into the Group page
+- [ ] when clicking on any profile in the group, show their achievements. Move the existing financial dialog into a button that opens it instead
 
 # Ideation
 

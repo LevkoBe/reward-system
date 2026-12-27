@@ -28,10 +28,10 @@ export function KingdomWinProgress({ map }: { map: KingdomMap }) {
             aria-label={goalText}
             value={Math.min(share, targetPercent)}
             max={targetPercent}
-            className="w-24"
+            className="w-20 sm:w-28"
             color={leader?.color}
+            label={t("kingdom.leaderShare", { share, target: targetPercent })}
           />
-          <Unit as="span" className="tabular-nums">{t("kingdom.leaderShare", { share, target: targetPercent })}</Unit>
         </Box>
       }
     />

@@ -42,7 +42,7 @@ export function KingdomStatus({ map, memberId, clock, children }: KingdomStatusP
   const { t } = useI18n();
   const upcoming = map.upcomingChangeOf(memberId);
   return (
-    <Box flow="row" width="fill" className="c7-align flex-wrap gap-x-4 gap-y-2 px-4 py-2 text-sm sm:gap-x-6 sm:px-6">
+    <Box flow="row" width="fill" className="c7-align flex-wrap gap-x-3 gap-y-2 px-4 py-2 text-sm sm:gap-x-6 sm:px-6">
       <LabelledStat icon={Swords} label={t("kingdom.army")} value={<SoldierBadges coins={map.soldierCoinsOf(memberId)} />} />
       <LabelledStat icon={Sunrise} label={t("kingdom.tomorrow")} value={<SoldierBadges coins={upcoming.gained} />} />
       {map.isHomeTaken(memberId) && !map.needsHome(memberId) && (
