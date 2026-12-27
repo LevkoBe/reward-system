@@ -6,7 +6,6 @@ export const en = {
   "page.spend": "Spend",
   "page.profile": "Profile",
   "page.group": "Group",
-  "page.leaderboard": "Leaderboard",
   "page.stats": "Stats",
   "page.log": "Log",
   "page.kingdom": "Kingdom",
@@ -51,6 +50,7 @@ export const en = {
 
   "member.lifetimeEarned": "Lifetime earned",
 
+  "offers.make": "Make an offer",
   "offers.title": "Offer to {name}",
   "offers.send.gift": "Send gift",
   "offers.send.trade": "Offer trade",
@@ -101,8 +101,10 @@ export const en = {
   "period.all": "All time",
   "period.month": "This month",
   "period.week": "This week",
+  "leaderboard.title": "Leaderboard",
   "leaderboard.rank": "Rank",
   "leaderboard.member": "Member",
+  "leaderboard.earned": "Earned",
   "leaderboard.empty": "No players yet.",
 
   "log.reason": "What for",

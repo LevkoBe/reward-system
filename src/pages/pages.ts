@@ -2,7 +2,6 @@ import type { ComponentType } from "react";
 import { EarnPage } from "./EarnPage";
 import { GroupPage } from "./GroupPage";
 import { KingdomPage } from "./KingdomPage";
-import { LeaderboardPage } from "./LeaderboardPage";
 import { InboxPage } from "./InboxPage";
 import { LogPage } from "./LogPage";
 import type { PageValue } from "./pageValues";
@@ -16,7 +15,6 @@ export const pageByValue: Record<PageValue, ComponentType> = {
   kingdom: KingdomPage,
   profile: ProfilePage,
   group: GroupPage,
-  leaderboard: LeaderboardPage,
   stats: StatsPage,
   log: LogPage,
   inbox: InboxPage,

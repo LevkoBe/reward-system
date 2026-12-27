@@ -1,15 +1,15 @@
 import { Box, Collection } from "@levkobe/c7one-dev";
-import {
-  useItemsInView,
-  useMemberAchievements,
-  usePublications,
-} from "../commands/commands";
+import { useMemberAchievements, usePublications } from "../commands/commands";
 import type { Achievement } from "../data/data";
 import { AchievementTile } from "./AchievementTile";
 import { ItemActions } from "./ItemEditor";
 
-export function AchievementShowcase({ memberId }: { memberId: string }) {
-  const achievements = useItemsInView("achievements", memberId);
+interface AchievementShowcaseProps {
+  memberId: string;
+  achievements: Achievement[];
+}
+
+export function AchievementShowcase({ memberId, achievements }: AchievementShowcaseProps) {
   const memberAchievements = useMemberAchievements(memberId);
   const publications = usePublications();
   const isOwn = (achievement: Achievement) => publications.statusOf(achievement) !== "public";

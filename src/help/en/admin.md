@@ -43,7 +43,7 @@ The group menu's **Export** and **Import** open a list of checkboxes: deeds and 
 
 ## Your pages
 
-The admin's pages are **Inbox, Earn, Spend, Group, Leaderboard, Stats, Log, Profile**.
+The admin's pages are **Inbox, Earn, Spend, Group, Stats, Log, Profile**.
 
 ### Earn and Spend
 

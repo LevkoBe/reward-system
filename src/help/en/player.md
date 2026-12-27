@@ -1,6 +1,6 @@
 ## Your pages
 
-The pages are in the top bar: **Earn, Spend, Kingdom, Profile, Group, Leaderboard, Stats, Log, Inbox**. On a phone they sit at the bottom, and the group, profile and language pickers sit behind the menu button (☰) in the header.
+The pages are in the top bar: **Earn, Spend, Kingdom, Profile, Group, Stats, Log, Inbox**. On a phone they sit at the bottom, and the group, profile and language pickers sit behind the menu button (☰) in the header.
 
 ### Earn
 
@@ -186,7 +186,7 @@ Pick **Roads** or **Forts** among the tool icons, mark your own soldiers and pre
 
 ### Group
 
-Everyone's cards with their balances. **Click a member** to make them an offer:
+Everyone's cards with their balances. **Click a member** to see their achievements. **Make an offer** there sends them coins:
 
 | Offer | What happens |
 | --- | --- |
@@ -199,13 +199,14 @@ Below the cards:
 - **Offers to you:** Accept or Decline.
 - **Loans to repay:** Repay.
 - **Your open offers:** waiting for an answer.
+- **Leaderboard:** players ranked by what they **earned** for all time, this month or this week. Spending and transfers don't lower it.
+- **Everyone's earnings per day:** all players layered in their kingdom colors, the one who earned most in the chosen period at the back.
 
 The coins move once the admin's app settles the offer.
 
-### Leaderboard, Stats, Log
+### Stats, Log
 
-- **Leaderboard:** players ranked by **lifetime earned**, for all time, this month or this week. Spending and transfers don't lower it.
-- **Stats:** earnings per day, **Everyone's earnings per day** (all players layered in their kingdom colors, the one who earned most in the period at the back), earnings by category, each bar in its category's color, deeds completed per day, and the **Streakmap**: your repeating deeds against the last 30 days, with the current streak beside each deed and each row tinted in its category's color. A filled cell is a day you did it, with the length of the streak that day; **✕** is missed and **−** is skipped. A deed counts once it is approved.
+- **Stats:** your earnings per day, earnings by category, each bar in its category's color, deeds completed per day, and the **Streakmap**: your repeating deeds against the last 30 days, with the current streak beside each deed and each row tinted in its category's color. A filled cell is a day you did it, with the length of the streak that day; **✕** is missed and **−** is skipped. A deed counts once it is approved.
 - **Log:** every coin that moved, filterable by member and type (earn, spend, bonus, transfer, adjustment, exchange, game, edit). A payout for a day says what it was for: each deed with its count, missed deeds, and deeds the admin didn't pay for. Click the row to see them with the admin's notes. **Edit** rows show the admin's changes to your deeds and rewards. A deed you delete after it was paid is only archived, so the log can still name it. **Advanced** shows it as plain text lines, filtered by any text or, with **Regex**, by a regular expression.
 
 ### Export and import

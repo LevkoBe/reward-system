@@ -1,52 +1,16 @@
-import { useState, type ReactNode } from "react";
-import { Box, Select, Surface, type LayoutProps } from "@levkobe/c7one-dev";
+import { useState } from "react";
+import { Box, Select } from "@levkobe/c7one-dev";
 import { BarChart, Heatmap, LineChart } from "@levkobe/c7one-dev/charts";
 import { periodWindow } from "@levkobe/c7one-dev/progression";
-import { useMemberStats, usePlayersDailyEarnings, useStreakmap } from "../commands/commands";
+import { useMemberStats, useStreakmap } from "../commands/commands";
 import { useI18n } from "../i18n/i18n";
 import { useCategoryColors } from "../look/look";
-import {
-  periodOptions,
-  reportPeriods,
-  type ReportPeriod,
-} from "../rules/rules";
+import { periodOptions, type ReportPeriod } from "../rules/rules";
 import { useCurrentMember } from "../session/session";
+import { PeriodSelect } from "./PeriodSelect";
+import { StatsCard } from "./StatsCard";
 import { Streakmap } from "./Streakmap";
-import { useKingdomOwnerById } from "./useKingdomOwnerById";
 import { usePlayerItems } from "./usePlayerItems";
-
-function StatsCard({
-  title,
-  isEmpty,
-  width = "fill<48rem",
-  children,
-}: {
-  title: string;
-  isEmpty: boolean;
-  width?: LayoutProps["width"];
-  children: ReactNode;
-}) {
-  const { t } = useI18n();
-  return (
-    <Surface elevated width={width} title={title}>
-      {isEmpty ? <p className="text-fg-muted">{t("stats.empty")}</p> : children}
-    </Surface>
-  );
-}
-
-function PlayersEarningsCard({ period }: { period: ReportPeriod }) {
-  const { t } = useI18n();
-  const ownerById = useKingdomOwnerById();
-  const earnings = usePlayersDailyEarnings(periodWindow(period, new Date(), periodOptions)).flatMap(({ memberId, days }) => {
-    const owner = ownerById.get(memberId);
-    return days.map((dailyEarning) => ({ ...dailyEarning, player: owner?.name ?? "", color: owner?.color }));
-  });
-  return (
-    <StatsCard title={t("stats.playersEarningsPerDay")} isEmpty={earnings.length === 0}>
-      <LineChart items={earnings} x="day" y="earned" series="player" color="color" variant="area" />
-    </StatsCard>
-  );
-}
 
 function MemberStatsView({
   memberId,
@@ -73,7 +37,6 @@ function MemberStatsView({
       >
         <LineChart items={dailyEarnings} x="day" y="earned" variant="area" />
       </StatsCard>
-      <PlayersEarningsCard period={period} />
       <StatsCard
         title={t("stats.byCategory")}
         isEmpty={categoryEarnings.length === 0}
@@ -104,10 +67,6 @@ export function StatsPage() {
   const memberId = picksMember
     ? (pickedMemberId ?? playerItems[0]?.value)
     : currentMember.id;
-  const periodItems = reportPeriods.map((value) => ({
-    value,
-    label: t(`period.${value}`),
-  }));
   return (
     <Box flow="column" width="fill" className="c7-align gap-4 p-6">
       <Box flow="row" width="fill<48rem" className="flex-wrap gap-2">
@@ -120,13 +79,7 @@ export function StatsPage() {
             width="40-"
           />
         )}
-        <Select
-          aria-label={t("period")}
-          items={periodItems}
-          value={period}
-          onSelect={(value) => setPeriod(value as ReportPeriod)}
-          width="40-"
-        />
+        <PeriodSelect period={period} onSelect={setPeriod} />
       </Box>
       {memberId && <MemberStatsView memberId={memberId} period={period} />}
     </Box>

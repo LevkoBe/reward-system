@@ -1,30 +1,36 @@
 import { useState } from "react";
 import { Crown } from "lucide-react";
 import { Box, Collection, Icon, Item, Surface } from "@levkobe/c7one-dev";
+import { periodWindow } from "@levkobe/c7one-dev/progression";
 import { useRows, type Member } from "../data/data";
 import { memberName } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
+import { periodOptions, type ReportPeriod } from "../rules/rules";
 import { MemberAvatar, useCurrentMember } from "../session/session";
+import { LeaderboardCard } from "./LeaderboardCard";
+import { MemberProfileDialog } from "./MemberProfileDialog";
 import { MemberTotals } from "./MemberTotals";
 import { OfferDialog } from "./OfferDialog";
 import { PendingOffers } from "./PendingOffers";
+import { PeriodSelect } from "./PeriodSelect";
+import { PlayersEarningsCard } from "./PlayersEarningsCard";
 
 function MemberCard({
   member,
   onOpen,
 }: {
   member: Member;
-  onOpen?: () => void;
+  onOpen: () => void;
 }) {
   const { t } = useI18n();
   const profiles = useRows("profiles");
   return (
     <Surface
-      as={onOpen ? "button" : "div"}
+      as="button"
       elevated
       width="18rem"
       onClick={onOpen}
-      className={onOpen && "c7-actionable text-left"}
+      className="c7-actionable text-left"
     >
       <Item
         icon={<MemberAvatar member={member} size="lg" />}
@@ -46,38 +52,57 @@ function MemberCard({
   );
 }
 
-export function GroupPage() {
-  const members = useRows("members");
-  const currentMember = useCurrentMember();
-  const [receiver, setReceiver] = useState<Member>();
-  const openerOf = (member: Member) =>
-    currentMember && member.id !== currentMember.id
-      ? () => setReceiver(member)
-      : undefined;
+function GroupStandings() {
+  const [period, setPeriod] = useState<ReportPeriod>("month");
+  const window = periodWindow(period, new Date(), periodOptions);
   return (
-    <Box flow="column" width="fill" className="gap-6 p-6">
+    <Box flow="column" width="fill" className="c7-align gap-4">
+      <Box flow="row" width="fill<48rem">
+        <PeriodSelect period={period} onSelect={setPeriod} />
+      </Box>
+      <LeaderboardCard window={window} />
+      <PlayersEarningsCard window={window} />
+    </Box>
+  );
+}
+
+function MemberCards({ viewerId }: { viewerId: string }) {
+  const members = useRows("members");
+  const [shownMember, setShownMember] = useState<Member>();
+  const [receiver, setReceiver] = useState<Member>();
+  const startOffer = () => {
+    setReceiver(shownMember);
+    setShownMember(undefined);
+  };
+  return (
+    <>
       <Collection
         flow="row"
         className="flex-wrap justify-center gap-4"
         items={members}
         keyExtractor={(member) => member.id}
-        renderItem={(member) => (
-          <MemberCard member={member} onOpen={openerOf(member)} />
-        )}
+        renderItem={(member) => <MemberCard member={member} onOpen={() => setShownMember(member)} />}
       />
-      {currentMember && (
-        <>
-          <PendingOffers
-            memberId={currentMember.id}
-            isJudge={currentMember.role === "admin"}
-          />
-          <OfferDialog
-            fromId={currentMember.id}
-            receiver={receiver}
-            onClose={() => setReceiver(undefined)}
-          />
-        </>
+      {shownMember && (
+        <MemberProfileDialog
+          member={shownMember}
+          onOffer={shownMember.id === viewerId ? undefined : startOffer}
+          onClose={() => setShownMember(undefined)}
+        />
       )}
+      <OfferDialog fromId={viewerId} receiver={receiver} onClose={() => setReceiver(undefined)} />
+    </>
+  );
+}
+
+export function GroupPage() {
+  const currentMember = useCurrentMember();
+  if (!currentMember) return null;
+  return (
+    <Box flow="column" width="fill" className="gap-6 p-6">
+      <MemberCards viewerId={currentMember.id} />
+      <PendingOffers memberId={currentMember.id} isJudge={currentMember.role === "admin"} />
+      <GroupStandings />
     </Box>
   );
 }

@@ -6,7 +6,6 @@ export const pageValues = [
   "kingdom",
   "profile",
   "group",
-  "leaderboard",
   "stats",
   "log",
   "inbox",
@@ -14,9 +13,9 @@ export const pageValues = [
 export type PageValue = (typeof pageValues)[number];
 
 export const pageValuesByRole: Record<Role, readonly PageValue[]> = {
-  player: ["earn", "spend", "kingdom", "profile", "group", "leaderboard", "stats", "log", "inbox"],
-  admin: ["inbox", "earn", "spend", "group", "leaderboard", "stats", "log", "profile"],
-  npc: ["group", "leaderboard", "stats", "log", "profile"],
+  player: ["earn", "spend", "kingdom", "profile", "group", "stats", "log", "inbox"],
+  admin: ["inbox", "earn", "spend", "group", "stats", "log", "profile"],
+  npc: ["group", "stats", "log", "profile"],
 };
 
 export const defaultPageByRole: Record<Role, PageValue> = {

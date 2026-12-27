@@ -9,7 +9,6 @@ export const uk: Translation<typeof en, "uk"> = {
   "page.spend": "Витрати",
   "page.profile": "Профіль",
   "page.group": "Група",
-  "page.leaderboard": "Рейтинг",
   "page.stats": "Статистика",
   "page.log": "Журнал",
   "page.kingdom": "Королівство",
@@ -64,6 +63,7 @@ export const uk: Translation<typeof en, "uk"> = {
 
   "member.lifetimeEarned": "Зароблено за весь час",
 
+  "offers.make": "Зробити пропозицію",
   "offers.title": "Пропозиція для {name}",
   "offers.send.gift": "Подарувати",
   "offers.send.trade": "Запропонувати обмін",
@@ -116,8 +116,10 @@ export const uk: Translation<typeof en, "uk"> = {
   "period.all": "За весь час",
   "period.month": "Цього місяця",
   "period.week": "Цього тижня",
+  "leaderboard.title": "Рейтинг",
   "leaderboard.rank": "Місце",
   "leaderboard.member": "Учасник",
+  "leaderboard.earned": "Зароблено",
   "leaderboard.empty": "Гравців ще немає.",
 
   "log.reason": "За що",

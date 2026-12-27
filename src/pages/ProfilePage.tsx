@@ -1,5 +1,6 @@
 import { Box, Surface } from "@levkobe/c7one-dev";
 import { DrawingPad } from "@levkobe/c7one-dev/drawing";
+import { useItemsInView } from "../commands/commands";
 import { RecordEditForm, useRows, useTable, type Profile } from "../data/data";
 import { memberName, profileOf } from "../derived/derived";
 import { MemberAvatar, useCurrentMember } from "../session/session";
@@ -42,6 +43,7 @@ export function ProfilePage() {
   const member = useCurrentMember();
   const profiles = useRows("profiles");
   const trophies = useTrophiesOf(member?.id ?? "");
+  const achievements = useItemsInView("achievements", member?.id ?? "");
   if (!member) return null;
   const profile = profileOf(member.id, profiles);
   return (
@@ -68,7 +70,7 @@ export function ProfilePage() {
         title={t("profile.achievements")}
         footer={<NewAchievementButton creator={member} />}
       >
-        <AchievementShowcase memberId={member.id} />
+        <AchievementShowcase memberId={member.id} achievements={achievements} />
       </Surface>
     </Box>
   );
