@@ -1,4 +1,4 @@
-import { coinRankOf, type GoalKind } from "../../rules/rules";
+import type { GoalKind } from "../../rules/rules";
 import { groupedBy } from "../rowMath";
 import type { KingdomMap, Plan } from "./KingdomMap";
 import { valueOrInserted } from "./valueOrInserted";
@@ -17,6 +17,7 @@ export interface MarchGoal {
 
 type GoalBySquare = Map<number, number>;
 type MarchGoalBySquare = Map<number, MarchGoal>;
+type CanTakeMark = (square: number, mark: number) => boolean;
 type SquareOrder = (a: number, b: number) => number;
 
 function ascendingBy(valueOf: (square: number) => number): SquareOrder {
@@ -31,6 +32,7 @@ class SquadOrders {
   private readonly home: number;
   private readonly marks: readonly number[];
   private readonly markSet: ReadonlySet<number>;
+  private readonly protectedPlaces: ReadonlySet<number>;
   private readonly pathDistancesByMark = new Map<number, readonly number[]>();
 
   constructor(
@@ -38,67 +40,81 @@ class SquadOrders {
     private readonly memberId: string,
     private readonly squad: Squad,
     private readonly pathDistancesOf: PathDistancesOf,
+    private readonly placesAwaitingGuard: ReadonlySet<number>,
   ) {
     this.home = map.homeOf(memberId)!;
     this.marks = squad.plan.targets;
     this.markSet = new Set(this.marks);
+    this.protectedPlaces = new Set(map.protectedPlacesOf(memberId, squad.plan.strategy));
   }
 
-  marchGoalBySquare(): MarchGoalBySquare {
-    const garrison = this.garrison();
-    const soldiers = this.squad.squares.filter((square) => !garrison.includes(square));
+  guardGoals(): GoalBySquare {
+    const unguardedPlaces = [...this.protectedPlaces].filter((place) => !this.isTaken(place));
+    return this.closestPairGoals(this.soldiersOffGuard(), unguardedPlaces);
+  }
+
+  marchGoalBySquare(guardGoalBySquare: ReadonlyMap<number, number>): MarchGoalBySquare {
+    const soldiers = this.soldiersOffGuard().filter((square) => !guardGoalBySquare.has(square));
     const goalBySquare = this.goalsByKind[this.squad.plan.strategy.goal](soldiers);
-    for (const square of garrison) goalBySquare.set(square, this.home);
     const extras = this.squad.plan.strategy.headcount === "all" ? this.offMarks(soldiers).filter((square) => !goalBySquare.has(square)) : [];
     return new Map([...marchGoals(goalBySquare, false), ...marchGoals(this.closestMarkGoals(extras), true)]);
   }
 
+  private readonly nearestHomeFirst: SquareOrder = ascendingBy((square) => this.homeDistanceOf(square));
+
+  private readonly isOffMark = (square: number): boolean => !this.markSet.has(square);
+
+  private readonly isOffMarkOrNearerHome: CanTakeMark = (square, mark) => this.isOffMark(square) || this.nearestHomeFirst(mark, square) < 0;
+
+  private readonly isFurtherOut: CanTakeMark = (square, mark) =>
+    square !== mark && this.homeDistanceOf(mark) === this.homeDistanceOf(square) + this.map.board.manhattanDistance(square, mark);
+
   private readonly goalsByKind: Record<GoalKind, (soldiers: readonly number[]) => GoalBySquare> = {
-    nearestWarrior: (soldiers) => this.closestPairGoals(soldiers),
-    nearHome: (soldiers) => this.rankedGoals(soldiers, this.marksFromHomeOutward()),
-    farFromHome: (soldiers) => this.rankedGoals(soldiers, this.marksFromHomeOutward().reverse()),
+    nearestWarrior: (soldiers) => this.closestPairGoals(this.offMarks(soldiers), this.openMarks()),
+    nearHome: (soldiers) => this.rankedGoals(soldiers, this.marksFromHomeOutward(), [this.leavesForBetter() ? this.isOffMarkOrNearerHome : this.isOffMark]),
+    farFromHome: (soldiers) =>
+      this.rankedGoals(soldiers, this.marksFromHomeOutward().reverse(), this.leavesForBetter() ? [this.isFurtherOut, this.isOffMark] : [this.isOffMark]),
     path: (soldiers) => this.pathGoals(soldiers),
   };
 
-  private garrison(): number[] {
-    const strongestNearHomeFirst: SquareOrder = (a, b) => this.rankOn(b) - this.rankOn(a) || ascendingBy((square) => this.homeDistanceOf(square))(a, b);
-    return [...this.squad.squares].sort(strongestNearHomeFirst).slice(0, this.squad.plan.strategy.garrison);
+  private soldiersOffGuard(): number[] {
+    return this.squad.squares.filter((square) => !this.protectedPlaces.has(square));
   }
 
-  private closestPairGoals(soldiers: readonly number[]): GoalBySquare {
-    const pairs = this.offMarks(soldiers)
-      .flatMap((square) => this.openMarks().map((mark) => ({ square, mark, distance: this.distanceBetween(square, mark) })))
+  private closestPairGoals(soldiers: readonly number[], places: readonly number[]): GoalBySquare {
+    const pairs = soldiers
+      .flatMap((square) => places.map((place) => ({ square, place, distance: this.distanceBetween(square, place) })))
       .filter(({ distance }) => distance !== Infinity)
-      .sort((a, b) => a.distance - b.distance || a.mark - b.mark || a.square - b.square);
+      .sort((a, b) => a.distance - b.distance || a.place - b.place || a.square - b.square);
     const goalBySquare: GoalBySquare = new Map();
-    const takenMarks = new Set<number>();
-    for (const { square, mark } of pairs) {
-      if (goalBySquare.has(square) || takenMarks.has(mark)) continue;
-      goalBySquare.set(square, mark);
-      takenMarks.add(mark);
+    const takenPlaces = new Set<number>();
+    for (const { square, place } of pairs) {
+      if (goalBySquare.has(square) || takenPlaces.has(place)) continue;
+      goalBySquare.set(square, place);
+      takenPlaces.add(place);
     }
     return goalBySquare;
   }
 
-  private rankedGoals(soldiers: readonly number[], bestMarksFirst: readonly number[]): GoalBySquare {
-    const leavesForBetter = this.squad.plan.strategy.onReached === "findBetter";
-    const priorityByMark = new Map(bestMarksFirst.map((mark, priority) => [mark, priority]));
-    const freeSoldiers = new Set(leavesForBetter ? soldiers : this.offMarks(soldiers));
+  private rankedGoals(soldiers: readonly number[], bestMarksFirst: readonly number[], passes: readonly CanTakeMark[]): GoalBySquare {
+    const freeSoldiers = new Set(soldiers);
+    const remainingMarks = new Set(bestMarksFirst.filter((mark) => !this.isTaken(mark)));
     const goalBySquare: GoalBySquare = new Map();
-    for (const mark of bestMarksFirst.filter((candidate) => !this.isHeld(candidate))) {
-      const priority = priorityByMark.get(mark)!;
-      const candidates = [...freeSoldiers].filter((square) => (priorityByMark.get(square) ?? Infinity) > priority);
-      const [closest] = this.closestTo(mark, candidates);
-      if (closest === undefined) continue;
-      goalBySquare.set(closest, mark);
-      freeSoldiers.delete(closest);
+    for (const canTakeMark of passes) {
+      for (const mark of remainingMarks) {
+        const [closest] = this.closestTo(mark, [...freeSoldiers].filter((square) => canTakeMark(square, mark)));
+        if (closest === undefined) continue;
+        goalBySquare.set(closest, mark);
+        freeSoldiers.delete(closest);
+        remainingMarks.delete(mark);
+      }
     }
     return goalBySquare;
   }
 
   private pathGoals(soldiers: readonly number[]): GoalBySquare {
     const farthestFirst = this.marksFromHomeOutward().reverse();
-    const goalIndex = farthestFirst.findIndex((mark) => !this.isHeld(mark));
+    const goalIndex = farthestFirst.findIndex((mark) => !this.isTaken(mark));
     if (goalIndex < 0) return new Map();
     const goal = farthestFirst[goalIndex];
     const filledMarks = new Set(farthestFirst.slice(0, goalIndex));
@@ -129,19 +145,23 @@ class SquadOrders {
   }
 
   private marksFromHomeOutward(): number[] {
-    return [...this.marks].sort(ascendingBy((mark) => this.homeDistanceOf(mark)));
+    return [...this.marks].sort(this.nearestHomeFirst);
   }
 
   private openMarks(): number[] {
-    return this.marks.filter((mark) => !this.isHeld(mark));
+    return this.marks.filter((mark) => !this.isTaken(mark));
   }
 
   private offMarks(soldiers: readonly number[]): number[] {
-    return soldiers.filter((square) => !this.markSet.has(square));
+    return soldiers.filter(this.isOffMark);
   }
 
-  private isHeld(mark: number): boolean {
-    return this.map.isHeldBy(this.memberId, mark);
+  private leavesForBetter(): boolean {
+    return this.squad.plan.strategy.onReached === "findBetter";
+  }
+
+  private isTaken(mark: number): boolean {
+    return this.placesAwaitingGuard.has(mark) || this.map.isHeldBy(this.memberId, mark);
   }
 
   private distanceBetween(square: number, mark: number): number {
@@ -151,10 +171,6 @@ class SquadOrders {
   private homeDistanceOf(square: number): number {
     return this.map.board.manhattanDistance(this.home, square);
   }
-
-  private rankOn(square: number): number {
-    return coinRankOf(this.map.soldierOn(square)!.coin);
-  }
 }
 
 function squadsOf(map: KingdomMap, memberId: string): Squad[] {
@@ -163,5 +179,14 @@ function squadsOf(map: KingdomMap, memberId: string): Squad[] {
 }
 
 export function marchGoalBySquareOf(map: KingdomMap, memberId: string, pathDistancesOf: PathDistancesOf): MarchGoalBySquare {
-  return new Map(squadsOf(map, memberId).flatMap((squad) => [...new SquadOrders(map, memberId, squad, pathDistancesOf).marchGoalBySquare()]));
+  const placesAwaitingGuard = new Set<number>();
+  const squadOrders = squadsOf(map, memberId).map((squad) => new SquadOrders(map, memberId, squad, pathDistancesOf, placesAwaitingGuard));
+  const guardGoalBySquare: GoalBySquare = new Map();
+  for (const orders of squadOrders) {
+    for (const [square, place] of orders.guardGoals()) {
+      guardGoalBySquare.set(square, place);
+      placesAwaitingGuard.add(place);
+    }
+  }
+  return new Map([...marchGoals(guardGoalBySquare, false), ...squadOrders.flatMap((orders) => [...orders.marchGoalBySquare(guardGoalBySquare)])]);
 }

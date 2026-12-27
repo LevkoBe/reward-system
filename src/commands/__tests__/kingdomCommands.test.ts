@@ -66,7 +66,7 @@ describe("kingdom commands", () => {
   it("write the strategy and the coin a plan is for", () => {
     const group = startedGroup();
     settleHome(group.tables, mapOf(group), ann, someSquare, nextTime());
-    const strategy = { ...defaultStrategy, goal: "nearHome", contact: "holdLine", garrison: 1 } as const;
+    const strategy = { ...defaultStrategy, goal: "nearHome", contact: "holdLine", protect: ["home"] } as const;
     march(group.tables, mapOf(group), ann, { troop: "gold", targets: [5], strategy }, nextTime());
     expect(group.kingdomOrders[group.kingdomOrders.length - 1]).toEqual(expect.objectContaining({ coin: "gold", strategy }));
     expect(mapOf(group).planByTroopOf(ann).get("gold")).toEqual({ targets: [5], strategy });

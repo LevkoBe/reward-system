@@ -11,6 +11,8 @@ export {
   contactKinds,
   headcountKinds,
   reachedKinds,
+  protectedPlaceKinds,
+  protectedPlacesAmong,
   ranksReachableMarks,
   defaultStrategy,
   troopKinds,
@@ -41,6 +43,7 @@ export type {
   ContactKind,
   HeadcountKind,
   ReachedKind,
+  ProtectedPlaceKind,
   Strategy,
   Troop,
 } from "./kingdom";

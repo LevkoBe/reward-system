@@ -7,6 +7,7 @@ import {
   winningTerritoryShare,
   type BuildingKind,
   type CoinKind,
+  type ProtectedPlaceKind,
   type Season,
   type Strategy,
   type Troop,
@@ -121,6 +122,10 @@ export class KingdomMap {
     return this.structureBySquare.get(square);
   }
 
+  fortsOf(memberId: string): number[] {
+    return [...this.structureBySquare].filter(([, structure]) => structure.memberId === memberId).map(([square]) => square);
+  }
+
   speedOn(square: number): number {
     const roadCoin = this.roadCoinOn(square);
     return roadCoin ? roadSpeedOf(roadCoin) : 1;
@@ -198,6 +203,19 @@ export class KingdomMap {
 
   heldTargetsOf(memberId: string): number[] {
     return this.targetsOf(memberId).filter((square) => this.isHeldBy(memberId, square));
+  }
+
+  protectedPlacesOf(memberId: string, { protect }: Strategy): number[] {
+    const placesByKind: Record<ProtectedPlaceKind, () => number[]> = {
+      home: () => [this.realmOf(memberId).home],
+      forts: () => this.fortsOf(memberId),
+    };
+    return protect.flatMap((kind) => placesByKind[kind]());
+  }
+
+  heldPostsOf(memberId: string): number[] {
+    const protectedPlaces = [...this.planByTroopOf(memberId).values()].flatMap(({ strategy }) => this.protectedPlacesOf(memberId, strategy));
+    return [...this.heldTargetsOf(memberId), ...protectedPlaces.filter((square) => this.isHeldBy(memberId, square))];
   }
 
   isDefending(memberId: string): boolean {

@@ -1,9 +1,5 @@
 # Plans
 
-- [x] check if auto-submitted deeds from yesterday count as yesterday's
-- [x] move "Everyone's earnings per day" and "Leaderboard" into the Group page
-- [x] when clicking on any profile in the group, show their achievements. Move the existing financial dialog into a button that opens it instead
-
 # Ideation
 
 - [ ] steps count partial completion and reward

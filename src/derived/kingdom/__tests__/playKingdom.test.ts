@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultStrategy } from "../../../rules/rules";
+import { defaultStrategy, type Strategy } from "../../../rules/rules";
 import type { KingdomMap } from "../KingdomMap";
 import { playKingdom, playKingdomAsOf, type KingdomInputs } from "../playKingdom";
 import {
@@ -99,7 +99,7 @@ describe("kingdom checkpoints", () => {
     settleOrder(ann, annHome),
     settleOrder(bob, bobHome),
     planOrder(ann, [bobHome], firstDawn + 2),
-    planOrder(bob, [{ x: 12, y: 3 }], firstDawn + 30, { strategy: { headcount: "markCount", goal: "nearHome", contact: "goAround", garrison: 1, onReached: "findBetter" } }),
+    planOrder(bob, [{ x: 12, y: 3 }], firstDawn + 30, { strategy: { headcount: "markCount", goal: "nearHome", contact: "goAround", protect: ["home", "forts"], onReached: "findBetter" } }),
   ];
   const ledger = [earned(ann, "silver", 3, 1), earned(bob, "bronze", 4, 2), earned(ann, "copper", 2, firstDawn + 3)];
 
@@ -121,14 +121,17 @@ describe("kingdom checkpoints", () => {
     expect(atCheckpoint.targetsOf(ann)).toEqual([at({ x: 3, y: 12 })]);
   });
 
-  it("keep a garrison of any whole size, and drop one that isn't a whole count", () => {
-    const garrisonAfterCheckpoint = (garrison: number) => {
-      const strategy = { ...defaultStrategy, garrison };
+  it("keep the known protected places, and protect nothing when the stored value is anything else", () => {
+    const protectAfterCheckpoint = (storedFields: object) => {
+      const strategy = { ...defaultStrategy, protect: undefined, ...storedFields } as unknown as Strategy;
       const inputs = inputsWith({ orders: [settleOrder(ann, annHome), planOrder(ann, [bobHome], 1, { strategy })] });
       const checkpoints = checkpointsOf(playAt(firstDawn, inputs), firstDawn);
-      return playAt(firstDawn, inputsWith({ checkpoints })).planByTroopOf(ann).get("all")!.strategy.garrison;
+      return playAt(firstDawn, inputsWith({ checkpoints })).planByTroopOf(ann).get("all")!.strategy.protect;
     };
-    expect([5, 120, -1, 2.5].map(garrisonAfterCheckpoint)).toEqual([5, 120, 0, 0]);
+    expect(protectAfterCheckpoint({ protect: ["forts", "home"] })).toEqual(["home", "forts"]);
+    expect(protectAfterCheckpoint({ protect: ["forts", "moat"] })).toEqual(["forts"]);
+    expect(protectAfterCheckpoint({ protect: "home" })).toEqual([]);
+    expect(protectAfterCheckpoint({ garrison: 3 })).toEqual([]);
   });
 
   it("load when their plans were stored in an older form, and keep the orders for all beside a coin's own", () => {

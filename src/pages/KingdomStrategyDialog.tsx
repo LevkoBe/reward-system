@@ -1,11 +1,12 @@
-import type { ReactNode } from "react";
 import { SlidersHorizontal } from "lucide-react";
-import { Body, Box, IconButton, Label, Modal, Select, type Entries } from "@levkobe/c7one-dev";
+import { Body, Box, FormField, IconButton, Modal, MultiSelect, Select, type Entries } from "@levkobe/c7one-dev";
 import { useI18n } from "../i18n/i18n";
 import {
   contactKinds,
   goalKinds,
   headcountKinds,
+  protectedPlaceKinds,
+  protectedPlacesAmong,
   ranksReachableMarks,
   reachedKinds,
   type ContactKind,
@@ -14,7 +15,6 @@ import {
   type ReachedKind,
   type Strategy,
 } from "../rules/rules";
-import { CountInput } from "./CountInput";
 
 interface KingdomStrategyDialogProps {
   disabled: boolean;
@@ -28,26 +28,14 @@ function useStrategyItems() {
     headcount: headcountKinds.map((headcount) => ({ value: headcount, label: t(`choice.headcount.${headcount}`) })),
     goal: goalKinds.map((goal) => ({ value: goal, label: t(`choice.goal.${goal}`) })),
     contact: contactKinds.map((contact) => ({ value: contact, label: t(`choice.contact.${contact}`) })),
+    protect: protectedPlaceKinds.map((kind) => ({ value: kind, label: t(`choice.protect.${kind}`) })),
     onReached: reachedKinds.map((onReached) => ({ value: onReached, label: t(`choice.reached.${onReached}`) })),
   };
 }
 
-interface LabeledFieldProps {
+interface LabeledSelectProps {
   id: string;
   label: string;
-  children: ReactNode;
-}
-
-function LabeledField({ id, label, children }: LabeledFieldProps) {
-  return (
-    <Box flow="column" width="fill" className="gap-1">
-      <Label htmlFor={id}>{label}</Label>
-      {children}
-    </Box>
-  );
-}
-
-interface LabeledSelectProps extends Omit<LabeledFieldProps, "children"> {
   items: Entries;
   value: string;
   onSelect: (value: string) => void;
@@ -55,9 +43,9 @@ interface LabeledSelectProps extends Omit<LabeledFieldProps, "children"> {
 
 function LabeledSelect({ id, label, ...selectProps }: LabeledSelectProps) {
   return (
-    <LabeledField id={id} label={label}>
+    <FormField id={id} label={label}>
       <Select id={id} width="fill" {...selectProps} />
-    </LabeledField>
+    </FormField>
   );
 }
 
@@ -89,13 +77,15 @@ export function KingdomStrategyDialog({ disabled, strategy, onStrategyChange }: 
           value={strategy.contact}
           onSelect={(value) => onStrategyChange({ contact: value as ContactKind })}
         />
-        <LabeledField id="kingdom-garrison" label={t("kingdom.garrison")}>
-          <CountInput
-            id="kingdom-garrison"
-            count={strategy.garrison}
-            onCountChange={(garrison) => onStrategyChange({ garrison })}
+        <FormField id="kingdom-protect" label={t("kingdom.protect")}>
+          <MultiSelect
+            aria-labelledby="kingdom-protect-label"
+            items={items.protect}
+            values={strategy.protect}
+            onValuesChange={(values) => onStrategyChange({ protect: protectedPlacesAmong(values) })}
+            emptyLabel={t("kingdom.protect.nothing")}
           />
-        </LabeledField>
+        </FormField>
         {ranksReachableMarks(strategy.goal) && (
           <LabeledSelect
             id="kingdom-reached"

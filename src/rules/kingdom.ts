@@ -27,11 +27,14 @@ export type HeadcountKind = (typeof headcountKinds)[number];
 export const reachedKinds = ["stop", "findBetter"] as const;
 export type ReachedKind = (typeof reachedKinds)[number];
 
+export const protectedPlaceKinds = ["home", "forts"] as const;
+export type ProtectedPlaceKind = (typeof protectedPlaceKinds)[number];
+
 export interface Strategy {
   headcount: HeadcountKind;
   goal: GoalKind;
   contact: ContactKind;
-  garrison: number;
+  protect: readonly ProtectedPlaceKind[];
   onReached: ReachedKind;
 }
 
@@ -39,13 +42,17 @@ export const defaultStrategy: Strategy = {
   headcount: "all",
   goal: "nearestWarrior",
   contact: "attack",
-  garrison: 0,
+  protect: [],
   onReached: "stop",
 };
 
+export function protectedPlacesAmong(values: readonly unknown[]): ProtectedPlaceKind[] {
+  return protectedPlaceKinds.filter((kind) => values.includes(kind));
+}
+
 export function isSameStrategy(first: Strategy, second: Strategy): boolean {
   const settings = Object.keys(defaultStrategy) as (keyof Strategy)[];
-  return settings.every((setting) => first[setting] === second[setting]);
+  return settings.every((setting) => String(first[setting]) === String(second[setting]));
 }
 
 export function ranksReachableMarks(goal: GoalKind): boolean {

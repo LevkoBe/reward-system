@@ -21,7 +21,7 @@ export class HourMarch {
   private readonly actedSoldierIds = new Set<string>();
   private readonly foughtSoldierIds = new Set<string>();
   private readonly pathDistancesByDetourKey = new Map<string, readonly number[]>();
-  private readonly heldTargetsByMember = new Map<string, ReadonlySet<number>>();
+  private readonly heldPostsByMember = new Map<string, ReadonlySet<number>>();
 
   constructor(
     private readonly map: KingdomMap,
@@ -48,12 +48,12 @@ export class HourMarch {
 
   private pathDistancesOf(memberId: string, plan: Plan, goal: number): readonly number[] {
     const followsMarks = plan.strategy.goal === "path";
-    const heldTargets = this.heldTargetsOf(memberId);
+    const heldPosts = this.heldPostsOf(memberId);
     const avoidsEnemies = plan.strategy.contact === "goAround";
-    if (!avoidsEnemies && !followsMarks && heldTargets.size === 0) return this.map.pathDistancesTo(goal);
+    if (!avoidsEnemies && !followsMarks && heldPosts.size === 0) return this.map.pathDistancesTo(goal);
     const marks = new Set(plan.targets);
     const detourSlowdown = this.map.board.squareCount;
-    const isSlow = (square: number) => (followsMarks ? !marks.has(square) : heldTargets.has(square));
+    const isSlow = (square: number) => (followsMarks ? !marks.has(square) : heldPosts.has(square));
     const key = `${memberId}:${goal}:${avoidsEnemies}:${followsMarks ? plan.targets.join(",") : ""}`;
     return valueOrInserted(this.pathDistancesByDetourKey, key, () =>
       this.map.pathDistancesThrough(
@@ -64,8 +64,8 @@ export class HourMarch {
     );
   }
 
-  private heldTargetsOf(memberId: string): ReadonlySet<number> {
-    return valueOrInserted(this.heldTargetsByMember, memberId, () => new Set(this.map.heldTargetsOf(memberId)));
+  private heldPostsOf(memberId: string): ReadonlySet<number> {
+    return valueOrInserted(this.heldPostsByMember, memberId, () => new Set(this.map.heldPostsOf(memberId)));
   }
 
   private resolveRound(round: number): boolean {
