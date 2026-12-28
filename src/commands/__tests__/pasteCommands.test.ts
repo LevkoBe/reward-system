@@ -32,6 +32,14 @@ describe("pasteDeeds", () => {
     expect(bankCategories.find((category) => category.name === "Garden")?.ownerId).toBeUndefined();
   });
 
+  it("never puts pasted deeds into another player's own category of the same name", () => {
+    const bobsGarden = { id: "bobs", name: "Garden", side: "earn", order: 1, ownerId: "bob" } as Category;
+    const categories = [bobsGarden];
+    const tables = { categories: memoryTable(categories), deeds: memoryTable<Deed>([]) };
+    const [pasted] = pasteDeeds(tables, { categories: [bobsGarden], deeds: [] }, todoListOf("# Garden\n- Dig\n"), { column: "one-time", ownership: draftDeedFieldsFor("ann") });
+    expect(categories.find((category) => category.id === pasted.categoryId)).toMatchObject({ name: "Garden", ownerId: "ann" });
+  });
+
   it("places headings under the target category", () => {
     const { pasted, categories } = pasteInto("# Kitchen\n- Dishes\n", { categoryId: "chores" });
     expect(categories.find((category) => category.id === pasted[0].categoryId)).toMatchObject({ name: "Kitchen", parentId: "chores" });

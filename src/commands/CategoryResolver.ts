@@ -1,6 +1,6 @@
 import type { Category } from "../data/data";
 import { categoriesOfSideInTreeOrder, nextOrder } from "../derived/derived";
-import { newCategoryIcon, type Side } from "../rules/rules";
+import { isSharedOrOwnedBy, newCategoryIcon, type Side } from "../rules/rules";
 import type { WriterOf } from "./writers";
 
 interface CategoryLook {
@@ -17,10 +17,11 @@ export class CategoryResolver {
 
   constructor(
     categories: readonly Category[],
+    private readonly ownerId: string | undefined,
     private readonly writer: Pick<WriterOf<"categories">, "insert"> | undefined,
     private readonly lookOf: CategoryLookOf = () => undefined,
   ) {
-    this.categories = [...categories];
+    this.categories = categories.filter((category) => isSharedOrOwnedBy(category.ownerId, ownerId));
   }
 
   idOf(side: Side, path: readonly string[], rootId?: string): string | undefined {
@@ -53,6 +54,7 @@ export class CategoryResolver {
       icon,
       color,
       order: nextOrder(this.categories),
+      ownerId: this.ownerId,
     });
     this.categories.push(category);
     return category.id;

@@ -1,9 +1,8 @@
 import { useMemo } from "react";
-import { useRows } from "../data/data";
-import { usePublications } from "./usePublications";
+import { storeDeedsOf } from "../derived/derived";
+import { useFundedDeeds } from "./useFundedDeeds";
 
-export function useStoreDeeds(memberId: string) {
-  const deeds = useRows("deeds");
-  const publications = usePublications();
-  return useMemo(() => publications.storeDeedsOf(deeds, memberId), [publications, deeds, memberId]);
+export function useStoreDeeds() {
+  const deeds = useFundedDeeds();
+  return useMemo(() => storeDeedsOf(deeds), [deeds]);
 }

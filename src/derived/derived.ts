@@ -28,6 +28,7 @@ export {
   pickedCategoryFilter,
   uncategorizedId,
   isUnderCategory,
+  pathByCategoryId,
 } from "./categoryChain";
 export {
   MemberAchievements,
@@ -42,8 +43,8 @@ export type { GroupProgress } from "./owedBonuses";
 export type { OwedEntry } from "./owedEntry";
 export { OfferRecords, isOpeningOffer } from "./OfferRecords";
 export type { OfferState, BetWin } from "./OfferRecords";
-export { categoryTreeContent, isEmptyTree } from "./categoryTreeContent";
-export type { CategoryTreeContent } from "./categoryTreeContent";
+export { categoryTreeDeletionBy, isOneEmptyCategory, removesNothing } from "./categoryTreeContent";
+export type { CategoryTreeContent, CategoryTreeDeletion } from "./categoryTreeContent";
 export { memberName, profileOf } from "./memberName";
 export { byOrder, nextOrder } from "./catalogOrder";
 export {
@@ -53,6 +54,7 @@ export {
   isOffered,
   isEditableBy,
   isManagedBy,
+  isOwnItemOf,
   isMentor,
   ownershipFor,
   privateOwnership,
@@ -60,6 +62,8 @@ export {
   sponsorIdOf,
   targetIdOf,
 } from "./Publications";
+export { duplicateGroupsOf, suggestedRemovalIdsOf } from "./duplicateDeeds";
+export type { CommonDeed, DuplicateGroup } from "./duplicateDeeds";
 export { deedPaymentKinds } from "./Publications";
 export type { OwnedItem, ItemStatus, DeedPayment, DeedPaymentKind } from "./Publications";
 export {
@@ -70,12 +74,12 @@ export {
   worksheetOf,
   isBankFunded,
   isCountedWithoutReview,
-  storeFundingOf,
-  storePaymentOf,
+  bankPaidDeedFieldsFor,
+  copyOwnershipOf,
+  storeDeedsOf,
+  commonDeedsOf,
   hasAgreedTermsChanged,
   storeSectionsOf,
-  isStoreCopy,
-  storeCopiesByOwnerId,
   storeContentOf,
 } from "./deedOwnership";
 export { dueOnFor, isDueOn, isOverdue } from "./duePeriods";

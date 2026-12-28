@@ -48,17 +48,11 @@ describe("restarting a player", () => {
     expect(group.spendRecords().available(restarted.id).isEmpty()).toBe(true);
   });
 
-  it("removes the deeds they published to the store, and keeps the mentor's and everyone else's", () => {
+  it("keeps every deed in Common", () => {
     const { members, deeds, rowsByTable, tables } = groupWithTwoPlayers();
-    deeds.push(
-      storeDeedRow({ name: "By Ann", authorId: "ann" }),
-      storeDeedRow({ name: "By Bob", authorId: "bob" }),
-      storeDeedRow({ name: "By the mentor" }),
-    );
-
+    deeds.push(storeDeedRow({ name: "Dishes" }));
     const restarted = memoryTable(members).insert({ name: ann.name, email: ann.email, role: ann.role });
     replaceMember(tables, rowsByTable, ann, restarted);
-
-    expect(deeds.filter((deed) => deed.stage === "public").map((deed) => deed.name)).toEqual(["By Bob", "By the mentor"]);
+    expect(deeds.map((deed) => deed.ownerId)).toEqual(["bob", undefined]);
   });
 });

@@ -1,33 +1,32 @@
 import type { Deed, Member } from "../data/data";
-import { isDraftDeed, isMentor, isPublic } from "../derived/derived";
+import { isDraftDeed, isMentor } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import type { Side } from "../rules/rules";
 
 export const categoryFields = ["name", "parentId", "icon", "color"] as const;
 
-const deedFieldsByKind = {
-  draft: { payment: [], advanced: ["examples", "steps", "tags", "estimate"] },
-  written: { payment: ["coin", "requestedPayer"], advanced: ["examples", "steps", "tags", "estimate"] },
-  store: { payment: ["coin"], advanced: ["examples", "steps", "tags", "estimate"] },
-  bank: { payment: ["coin"], advanced: ["examples", "steps", "tags", "estimate", "authorId"] },
+const advancedDeedFields = ["examples", "steps", "tags", "estimate"] as const;
+
+const paymentFieldsByKind = {
+  draft: [],
+  written: ["coin", "requestedPayer"],
+  store: ["coin"],
 } as const;
 
-export type DeedFormKind = keyof typeof deedFieldsByKind;
+export type DeedFormKind = keyof typeof paymentFieldsByKind;
 
 export function deedFormKindOf(deed: Deed, member: Member): DeedFormKind {
-  if (isPublic(deed)) return "bank";
   if (isMentor(member)) return "store";
   return isDraftDeed(deed) ? "draft" : deed.origin;
 }
 
 export function newDeedFormKindFor(member: Member): DeedFormKind {
-  return isMentor(member) ? "bank" : "draft";
+  return isMentor(member) ? "store" : "draft";
 }
 
 export function useDeedFields(kind: DeedFormKind) {
   const { t } = useI18n();
-  const { payment, advanced } = deedFieldsByKind[kind];
-  return ["name", "categoryId", "repeat", "schedule", ...payment, "dueOn", { label: t("item.advanced"), type: "fold", items: advanced }] as const;
+  return ["name", "categoryId", "repeat", "schedule", ...paymentFieldsByKind[kind], "dueOn", { label: t("item.advanced"), type: "fold", items: advancedDeedFields }] as const;
 }
 
 export const rewardFields = [

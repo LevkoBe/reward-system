@@ -1,5 +1,13 @@
 # Plans
 
+- [x] some issues present
+  - [x] there are lots of duplicated tasks currently in the store (for my group)
+    - [x] some functionality for deduplication would be useful
+    - [x] I'm afraid to remove them since maybe someone uses some of those
+      - [x] When task removed any that refer to it should grow to be fully independent
+  - [x] Admin still doesn't see the full lists of players' items. For instance, I know for certain that at least two players have dozens of deeds and most of them are categorized. Yet admin (and other players through store) can only see a few per each player. I told you at least a few times on separate occasions that "store" should be like a mirror showing whatever the players have. It is not SSoT although it shows which tasks are.
+    - [x] Some items are locked for admin and he cannot do anything about it
+
 # Ideation
 
 - [ ] steps count partial completion and reward

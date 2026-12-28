@@ -1,5 +1,5 @@
 import type { Achievement, Claim, Deed, Order, Reward } from "../data/data";
-import type { CategoryTreeContent } from "../derived/derived";
+import { isPublic, type CategoryTreeContent } from "../derived/derived";
 import type { WriterOf } from "./writers";
 
 type RewardRemover = Pick<WriterOf<"rewards">, "update" | "remove">;
@@ -20,6 +20,16 @@ export function removeDeed(deeds: DeedRemover, deed: Deed, claims: readonly Clai
   const isClaimed = claims.some((claim) => claim.deedId === deed.id);
   if (isClaimed) deeds.update(deed.id, { archived: true });
   else deeds.remove(deed.id);
+}
+
+export interface DeedHistory {
+  deeds: readonly Deed[];
+  claims: readonly Claim[];
+}
+
+export function removeDuplicates(writer: DeedRemover, { deeds, claims }: DeedHistory, removedIds: ReadonlySet<string>): void {
+  const removedDeeds = deeds.filter((deed) => isPublic(deed) && removedIds.has(deed.id));
+  for (const deed of removedDeeds) removeDeed(writer, deed, claims);
 }
 
 export function removeReward(rewards: RewardRemover, reward: Reward, orders: readonly Order[]): void {

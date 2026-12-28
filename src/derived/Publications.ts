@@ -1,7 +1,7 @@
 import type { Deed, Member, Publication } from "../data/data";
 import { isAdoptableByBankByTable, type OwnedItemTable, type Stage } from "../rules/rules";
 import { deedCoinOf } from "./itemPrices";
-import { byAt, groupedBy, latestByAt } from "./rowMath";
+import { groupedBy, latestByAt } from "./rowMath";
 
 export interface OwnedItem {
   id: string;
@@ -36,6 +36,10 @@ export function unreviewedPaymentKindOf(fundedDeed: Pick<Deed, "payer" | "stage"
   return fundedDeed.payer === "nobody" ? unreviewedPaymentKindByStage[fundedDeed.stage] : undefined;
 }
 
+export function isPaidByItsOwner(fundedDeed: Pick<Deed, "payer" | "stage">): boolean {
+  return unreviewedPaymentKindOf(fundedDeed) === "offered";
+}
+
 export function isOffered(item: { stage: Stage }): boolean {
   return item.stage === "published" || isSponsored(item);
 }
@@ -52,10 +56,6 @@ function isSponsoredByOtherThan(item: OwnedItem, memberId: string): boolean {
   return isSponsored(item) && item.ownerId !== memberId;
 }
 
-export function isEditableBy(item: OwnedItem, memberId: string): boolean {
-  return isPublic(item) || item.ownerId === memberId;
-}
-
 export const publicOwnership = { stage: "public", revision: 0 } as const;
 
 export function privateOwnership(ownerId: string) {
@@ -66,9 +66,16 @@ export function isMentor(member: Member): boolean {
   return member.role === "admin";
 }
 
+export function isOwnItemOf(item: OwnedItem, member: Member): boolean {
+  return isMentor(member) ? isPublic(item) : item.ownerId === member.id && !isPublic(item);
+}
+
 export function isManagedBy(item: OwnedItem, member: Member): boolean {
-  const isOwn = item.ownerId === member.id && !isPublic(item);
-  return isOwn || (isMentor(member) && isPublic(item));
+  return isMentor(member) || isOwnItemOf(item, member);
+}
+
+export function isEditableBy(item: OwnedItem, member: Member): boolean {
+  return isPublic(item) || isManagedBy(item, member);
 }
 
 export function ownershipFor(member: Member) {
@@ -82,16 +89,11 @@ export function targetIdOf(item: OwnedItem): string {
 export class Publications {
   private readonly latestApprovalById: Map<string, Publication>;
   private readonly latestDecisionByRevisionKey: Map<string, Publication>;
-  private readonly sourceIdByPublicId: Map<string, string>;
 
   constructor(publications: readonly Publication[]) {
     const approvals = publications.filter((publication) => publication.verdict === "approved");
     this.latestApprovalById = new Map(
       [...groupedBy(approvals, (approval) => approval.itemId)].map(([itemId, itemApprovals]) => [itemId, latestByAt(itemApprovals)!]),
-    );
-    const latestApprovals = [...this.latestApprovalById.values()].sort(byAt);
-    this.sourceIdByPublicId = new Map(
-      latestApprovals.flatMap((approval) => (approval.publicId === undefined ? [] : [[approval.publicId, approval.itemId] as const])),
     );
     const decisionsByRevisionKey = groupedBy(publications, (publication) => revisionKeyOf(publication.itemId, publication.revision));
     this.latestDecisionByRevisionKey = new Map(
@@ -129,11 +131,6 @@ export class Publications {
     });
   }
 
-  storeDeedsOf(deeds: readonly Deed[], memberId: string): Deed[] {
-    const isBankEntry = (deed: Deed) => isPublic(deed) && !deed.archived;
-    return deeds.filter((deed) => isBankEntry(deed) || this.isInStoreSponsoredByOtherThan(deed, memberId));
-  }
-
   sponsoredByOthersOf(deeds: readonly Deed[], memberId: string): Deed[] {
     return deeds.filter((deed) => this.isInStoreSponsoredByOtherThan(deed, memberId));
   }
@@ -146,12 +143,9 @@ export class Publications {
     return { kind: this.latestDecision(fundedDeed)?.verdict === "rejected" ? "declined" : "awaiting" };
   }
 
-  publicIdOf(item: OwnedItem): string | undefined {
-    return this.latestApprovalById.get(item.id)?.publicId;
-  }
-
-  sourceIdOf(publicItem: OwnedItem): string | undefined {
-    return this.sourceIdByPublicId.get(publicItem.id);
+  deedPaymentSeenBy(memberId: string, fundedDeed: Deed): DeedPayment {
+    const isOfferOfAnother = isPaidByItsOwner(fundedDeed) && fundedDeed.ownerId !== memberId;
+    return isOfferOfAnother ? { kind: "sponsor", sponsorId: fundedDeed.ownerId } : this.deedPaymentOf(fundedDeed);
   }
 
   inViewOf<Item extends OwnedItem>(items: readonly Item[], memberId: string): Item[] {

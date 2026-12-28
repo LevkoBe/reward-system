@@ -9,13 +9,11 @@ import {
   categoryIdOf,
   isManagedBy,
   isMentor,
-  isPublic,
   type CatalogItem,
   type CatalogLeaf,
 } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
-import { useSourceDeedOf } from "../commands/commands";
-import type { Side } from "../rules/rules";
+import { isSharedOrOwnedBy, type Side } from "../rules/rules";
 import { useCurrentMember, useIsMentorView } from "../session/session";
 import { itemTableBySide } from "./catalogFields";
 import type { CategoryEditorSubject } from "./CategoryEditorDialog";
@@ -23,7 +21,7 @@ import type { CatalogView } from "./catalogView";
 
 export interface NewItemPlace {
   categoryId?: string;
-  authorId?: string;
+  ownerId?: string;
 }
 
 export interface CatalogNodeActions {
@@ -35,14 +33,14 @@ export interface CatalogNodeActions {
   removeItem: (item: Deed | Reward) => void;
   removeDeeds: (title: string, deeds: readonly Deed[]) => void;
   deleteCategory: (categoryId: string) => void;
-  toggleStar: (sourceDeed: Deed) => void;
+  toggleStar: (deed: Deed) => void;
 }
 
 export interface StoreSectionBranch {
   kind: "section";
   value: string;
   label: string;
-  authorId?: string;
+  ownerId?: string;
   deeds: readonly Deed[];
 }
 
@@ -95,16 +93,17 @@ function useCategoryEntries({ editCategory, deleteCategory }: CatalogNodeActions
   const { t } = useI18n();
   const member = useCurrentMember();
   const categories = useRows("categories");
-  return (categoryId: string, authorId: string | undefined): Entries => {
+  return (categoryId: string, sectionOwnerId: string | undefined): Entries => {
     const category = categories.find((row) => row.id === categoryId);
     const canChange = member !== undefined && category !== undefined && canChangeCategory(category, member);
+    const canCreateIn = isMentorView || isSharedOrOwnedBy(category?.ownerId, member?.id);
     const editEntries: Entries = canChange
       ? [{ label: t("catalog.edit.categories"), icon: Pencil, onSelect: () => editCategory({ purpose: "edit", id: categoryId }) }]
       : [];
     const deleteEntries: Entries = canChange && isMentorView
       ? ["-", { label: t("catalog.delete"), icon: Trash2, onSelect: () => deleteCategory(categoryId) }]
       : [];
-    return [...editEntries, ...creationEntries({ categoryId, authorId }), ...deleteEntries];
+    return [...editEntries, ...(canCreateIn ? creationEntries({ categoryId, ownerId: sectionOwnerId }) : []), ...deleteEntries];
   };
 }
 
@@ -112,8 +111,10 @@ function useSectionEntries({ removeDeeds }: CatalogNodeActions, creationEntries:
   const { t } = useI18n();
   return (section: StoreSectionBranch): Entries => {
     if (!isMentorView) return [];
+    const entries = creationEntries({ ownerId: section.ownerId });
+    if (section.ownerId !== undefined) return entries;
     return [
-      ...creationEntries({ authorId: section.authorId }),
+      ...entries,
       "-",
       { label: t("store.deleteSection"), icon: Trash2, onSelect: () => removeDeeds(section.label, section.deeds) },
     ];
@@ -159,18 +160,16 @@ function editEntriesOf<Row>(row: Row, edit: EditAction<Row> | undefined, open: (
   return [{ label: edit.label, icon: Pencil, onSelect: () => open(row) }];
 }
 
-function useStarEntries(toggleStar: (sourceDeed: Deed) => void) {
+function useStarEntries(toggleStar: (deed: Deed) => void) {
   const { t } = useI18n();
-  const sourceDeedOf = useSourceDeedOf();
-  return (storeEntry: Deed): Entries => {
-    const sourceDeed = sourceDeedOf(storeEntry);
-    if (!sourceDeed) return [];
-    const isStarred = sourceDeed.starred === true;
+  return (deed: Deed): Entries => {
+    if (deed.ownerId === undefined) return [];
+    const isStarred = deed.starred === true;
     return [
       {
         label: t(isStarred ? "store.unstar" : "store.star"),
         icon: isStarred ? StarOff : Star,
-        onSelect: () => toggleStar(sourceDeed),
+        onSelect: () => toggleStar(deed),
       },
     ];
   };
@@ -187,7 +186,7 @@ function useManagementEntries(nodeActions: CatalogNodeActions) {
     if (isDeedTable) {
       const deed = row as Deed;
       entries.push({ label: t("plan.addStep"), icon: ListPlus, onSelect: () => nodeActions.addStepTo(deed) });
-      if (isMentor(member) && isPublic(deed)) {
+      if (isMentor(member)) {
         entries.push({ label: t("store.assign"), icon: UserPlus, onSelect: () => nodeActions.assign(deed) });
         entries.push(...starEntries(deed));
       }
@@ -217,7 +216,7 @@ export function useCatalogTreeActions<Row extends Deed | Reward>(rows: CatalogTr
       if (isRoot) return creationEntries({});
       if (isStoreSection(item)) return sectionEntries(item);
       const categoryId = categoryIdOf(item);
-      if (categoryId) return categoryEntries(categoryId, ancestors.find(isStoreSection)?.authorId);
+      if (categoryId) return categoryEntries(categoryId, ancestors.find(isStoreSection)?.ownerId);
       const row = rowOf(item);
       if (!row) return [];
       return [...stepEntriesOf(row, rows.step), ...editEntriesOf(row, rows.edit, rows.open), ...managementEntries(row)];

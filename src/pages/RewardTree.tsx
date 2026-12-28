@@ -9,7 +9,7 @@ import {
   useSpendCommands,
   useSpendRecords,
 } from "../commands/commands";
-import { useRows, type Reward } from "../data/data";
+import { useRows, type Member, type Reward } from "../data/data";
 import { catalogEntries, emptyCategoryFilterOf, isEditableBy, isUnlocked, rewardPriceOf, rowById } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import { useCatalogLeafFilter, useCatalogTreeActions, useCatalogTreeAmounts, type CatalogNodeActions } from "./catalogTreeActions";
@@ -22,13 +22,14 @@ import { useCoins } from "./useCoins";
 
 interface RewardTreeProps {
   purpose: "buy" | "edit";
-  memberId: string;
+  member: Member;
   view: CatalogView;
   onOpen: (reward: Reward) => void;
   nodeActions: CatalogNodeActions;
 }
 
-export function RewardTree({ purpose, memberId, view, onOpen, nodeActions }: RewardTreeProps) {
+export function RewardTree({ purpose, member, view, onOpen, nodeActions }: RewardTreeProps) {
+  const memberId = member.id;
   const { t } = useI18n();
   const coins = useCoins();
   const categories = useRows("categories");
@@ -88,7 +89,7 @@ export function RewardTree({ purpose, memberId, view, onOpen, nodeActions }: Rew
             downLabel: t("spend.removeOne"),
           }
         : undefined,
-    edit: { label: t("item.edit.rewards"), isAllowed: (reward) => isEditableBy(reward, memberId) },
+    edit: { label: t("item.edit.rewards"), isAllowed: (reward) => isEditableBy(reward, member) },
     nodeActions,
   });
 

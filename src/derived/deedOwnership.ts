@@ -1,6 +1,5 @@
 import type { Deed, Member } from "../data/data";
-import type { DeedPayer } from "../rules/rules";
-import { isMentor, isPublic, privateOwnership, publicOwnership, unreviewedPaymentKindOf, type DeedPayment } from "./Publications";
+import { isMentor, isPaidByItsOwner, isPublic, privateOwnership, publicOwnership, unreviewedPaymentKindOf } from "./Publications";
 import { groupedBy } from "./rowMath";
 
 export const bankStoreOwnership = { ...publicOwnership, origin: "written", payer: "bank" } as const;
@@ -17,8 +16,16 @@ export function deedOwnershipFor(member: Member) {
   return isMentor(member) ? bankStoreOwnership : draftDeedFieldsFor(member.id);
 }
 
-export function storeContentOf({ name, examples, steps, tags, categoryId, coin, repeat, estimate }: Deed) {
-  return { name, examples, steps, tags, categoryId, coin, repeat, estimate };
+export function storeContentOf({ name, examples, steps, tags, categoryId, coin, repeat, schedule, estimate }: Deed) {
+  return { name, examples, steps, tags, categoryId, coin, repeat, schedule, estimate };
+}
+
+export function storeDeedsOf(deeds: readonly Deed[]): Deed[] {
+  return deeds.filter((deed) => !deed.archived);
+}
+
+export function commonDeedsOf(deeds: readonly Deed[]): Deed[] {
+  return storeDeedsOf(deeds).filter(isPublic);
 }
 
 export function worksheetOf(deeds: readonly Deed[], memberId: string): Deed[] {
@@ -37,18 +44,19 @@ export function isCountedWithoutReview(fundedDeed: Pick<Deed, "payer" | "stage">
   return unreviewedPaymentKindOf(fundedDeed) !== undefined;
 }
 
-interface StoreFunding {
-  payer: Extract<DeedPayer, "bank" | "sponsor">;
-  sponsorId?: string;
+export function bankPaidDeedFieldsFor(ownerId: string) {
+  return { ...privateOwnership(ownerId), origin: "store", payer: "bank" } as const;
 }
 
-export function storeFundingOf(storeDeed: Deed): StoreFunding {
-  return isPublic(storeDeed) ? { payer: "bank" } : { payer: "sponsor", sponsorId: storeDeed.ownerId };
+function payingMemberIdOf(fundedDeed: Deed): string | undefined {
+  return isPaidByItsOwner(fundedDeed) ? fundedDeed.ownerId : deedSponsorIdOf(fundedDeed);
 }
 
-export function storePaymentOf(storeDeed: Deed): DeedPayment {
-  const { payer, sponsorId } = storeFundingOf(storeDeed);
-  return { kind: payer, sponsorId };
+export function copyOwnershipOf(fundedDeed: Deed, copyOwnerId: string) {
+  if (isBankFunded(fundedDeed)) return bankPaidDeedFieldsFor(copyOwnerId);
+  const sponsorId = payingMemberIdOf(fundedDeed);
+  if (sponsorId === undefined || sponsorId === copyOwnerId) return draftDeedFieldsFor(copyOwnerId);
+  return { ...privateOwnership(copyOwnerId), origin: "store", payer: "sponsor", sponsorId } as const;
 }
 
 const agreedDeedFields = ["name", "examples", "coin", "requestedPayer"] as const;
@@ -57,30 +65,15 @@ export function hasAgreedTermsChanged(before: Deed, after: Deed): boolean {
   return agreedDeedFields.some((fieldName) => JSON.stringify(before[fieldName]) !== JSON.stringify(after[fieldName]));
 }
 
-function authorIdOf(storeDeed: Pick<Deed, "ownerId" | "stage" | "authorId">): string | undefined {
-  return isPublic(storeDeed) ? storeDeed.authorId : storeDeed.ownerId;
-}
-
-export function isStoreCopy(deed: Pick<Deed, "origin">): boolean {
-  return deed.origin === "store";
-}
-
-export function storeCopiesByOwnerId(deeds: readonly Deed[]): Map<string, Deed[]> {
-  return groupedBy(deeds.filter((deed) => isStoreCopy(deed) && !deed.archived), (deed) => deed.ownerId);
-}
-
 interface StoreSections {
   commonDeeds: Deed[];
-  deedsByAuthorId: Map<string, Deed[]>;
+  deedsByOwnerId: Map<string, Deed[]>;
 }
 
 export function storeSectionsOf(storeDeeds: readonly Deed[], memberIds: ReadonlySet<string>): StoreSections {
-  const sectionAuthorIdOf = (deed: Deed) => {
-    const authorId = authorIdOf(deed);
-    return authorId !== undefined && memberIds.has(authorId) ? authorId : undefined;
-  };
+  const isOwnedByMember = ({ ownerId }: Deed) => ownerId !== undefined && memberIds.has(ownerId);
   return {
-    commonDeeds: storeDeeds.filter((deed) => sectionAuthorIdOf(deed) === undefined),
-    deedsByAuthorId: groupedBy(storeDeeds, sectionAuthorIdOf),
+    commonDeeds: storeDeeds.filter((deed) => !isOwnedByMember(deed)),
+    deedsByOwnerId: groupedBy(storeDeeds.filter(isOwnedByMember), (deed) => deed.ownerId!),
   };
 }

@@ -5,12 +5,12 @@ interface ConfirmDeletionDialogProps {
   title: string;
   description: string;
   confirmLabel: string;
-  onConfirm: () => void;
+  onConfirm?: () => void;
   onClose: () => void;
 }
 
 export function ConfirmDeletionDialog({ title, description, confirmLabel, onConfirm, onClose }: ConfirmDeletionDialogProps) {
-  const confirmButton = (
+  const confirmButton = onConfirm && (
     <Button tone="error" onClick={onConfirm}>
       <Icon icon={Trash2} />
       {confirmLabel}

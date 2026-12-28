@@ -54,7 +54,7 @@ function DeleteCategoryButton({ id, onDone }: RowProps) {
 }
 
 function RowEditor({ table, id, onDone }: RowProps & { table: CatalogTable }) {
-  const bankDeedFields = useDeedFields("bank");
+  const deedFields = useDeedFields("store");
   if (table === "categories")
     return (
       <>
@@ -73,7 +73,7 @@ function RowEditor({ table, id, onDone }: RowProps & { table: CatalogTable }) {
         <RecordEditForm
           table="deeds"
           id={id}
-          fields={bankDeedFields}
+          fields={deedFields}
           onSaved={onDone}
         />
       ) : (

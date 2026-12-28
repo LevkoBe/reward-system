@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { deedRow, memoryTable, rewardRow, storeDeedRow } from "../../commands/__tests__/memoryGroup";
 import type { Achievement, Category, Deed, Member, Reward } from "../../data/data";
 import { CatalogImporter } from "../CatalogImporter";
@@ -21,7 +21,7 @@ const sourceCategories = [
 const hero = { id: "hero", name: "Hero", icon: "star", rule: { type: "manual", levels: [1, 2] }, bonusRate: 10, stage: "public", revision: 0 } as Achievement;
 
 const sourceDeeds = [
-  storeDeedRow({ id: "dishes", name: "Dishes", categoryId: "kitchen", examples: ["Plates", "Pans"], estimate: 20, authorId: "ann" }),
+  storeDeedRow({ id: "dishes", name: "Dishes", categoryId: "kitchen", examples: ["Plates", "Pans"], estimate: 20 }),
   deedRow({ id: "annsRun", name: "Ann's run", categoryId: "chores", ownerId: "ann", stage: "sponsored", origin: "written", payer: "nobody" }),
   storeDeedRow({ id: "loose", name: "Loose", categoryId: undefined }),
 ];
@@ -44,8 +44,7 @@ function emptyGroup(categories: Category[] = [], achievements: Achievement[] = [
     rewards: memoryTable(rows.rewards),
     achievements: memoryTable(rows.achievements),
   };
-  const onMentorUpdate = vi.fn();
-  return { rows, onMentorUpdate, importerFor: (member: Member) => new CatalogImporter({ tables, rows, member, onMentorUpdate }) };
+  return { rows, importerFor: (member: Member) => new CatalogImporter({ tables, rows, member }) };
 }
 
 const deedNamed = (group: ReturnType<typeof emptyGroup>, name: string) => group.rows.deeds.find((deed) => deed.name === name)!;
@@ -60,7 +59,7 @@ describe("the exported tree", () => {
 
   it("leaves out who owns and pays for a deed", () => {
     const [{ content }] = fileCategoriesOf(deedNodes())[0].items;
-    for (const fieldName of ["ownerId", "stage", "origin", "payer", "sponsorId", "requestedPayer", "authorId", "categoryId"])
+    for (const fieldName of ["ownerId", "stage", "origin", "payer", "sponsorId", "requestedPayer", "categoryId"])
       expect(content).not.toHaveProperty(fieldName);
   });
 
@@ -99,21 +98,19 @@ describe("the admin's import", () => {
       group.importerFor(mentor).importRewards(fileCategoriesOf(rewardNodes()));
     }
     expect([group.rows.deeds, group.rows.rewards, group.rows.achievements].map((rows) => rows.length)).toEqual([3, 1, 1]);
-    expect(group.onMentorUpdate).not.toHaveBeenCalled();
   });
 
   it("updates an item of the same name and category, and keeps one in another category", () => {
     const group = emptyGroup(sourceCategories.map((category) => ({ ...category })));
     group.rows.deeds.push(
-      storeDeedRow({ id: "same", name: "Dishes", categoryId: "kitchen", coin: "bronze", authorId: "bob" }),
+      storeDeedRow({ id: "same", name: "Dishes", categoryId: "kitchen", coin: "bronze" }),
       storeDeedRow({ id: "other", name: "Dishes", categoryId: "chores", coin: "bronze" }),
     );
     group.importerFor(mentor).importDeeds(fileCategoriesOf(deedNodes()));
     expect(group.rows.deeds.filter(({ name }) => name === "Dishes")).toEqual([
-      expect.objectContaining({ id: "same", coin: "silver", authorId: "bob", estimate: 20 }),
+      expect.objectContaining({ id: "same", coin: "silver", estimate: 20 }),
       expect.objectContaining({ id: "other", coin: "bronze" }),
     ]);
-    expect(group.onMentorUpdate).toHaveBeenCalledWith("deeds", expect.objectContaining({ id: "same", coin: "silver" }));
   });
 
   it("updates an achievement of the same name in place, so its earned levels stay", () => {

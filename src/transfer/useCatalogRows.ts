@@ -1,7 +1,7 @@
 import { useMemo } from "react";
-import { useItemsInView, useStoreDeeds } from "../commands/commands";
+import { useItemsInView } from "../commands/commands";
 import { useRows, type Achievement, type Category, type Deed, type Reward } from "../data/data";
-import { worksheetOf } from "../derived/derived";
+import { commonDeedsOf, worksheetOf } from "../derived/derived";
 
 export interface CatalogRowsInView {
   categories: readonly Category[];
@@ -15,7 +15,7 @@ export function useCatalogRows(memberId: string): CatalogRowsInView {
   const categories = useRows("categories");
   const achievements = useItemsInView("achievements", memberId);
   const deeds = useRows("deeds");
-  const storeDeeds = useStoreDeeds(memberId);
+  const storeDeeds = useMemo(() => commonDeedsOf(deeds), [deeds]);
   const rewardsInView = useItemsInView("rewards", memberId);
   const ownDeeds = useMemo(() => worksheetOf(deeds, memberId), [deeds, memberId]);
   const rewards = useMemo(() => rewardsInView.filter((reward) => !reward.archived), [rewardsInView]);

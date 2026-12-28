@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Achievement, Deed, Publication, Reward } from "../../data/data";
-import { balance, Publications, worksheetOf } from "../../derived/derived";
+import { balance, Publications, storeDeedsOf, worksheetOf } from "../../derived/derived";
 import {
+  approveCoinSetByMentor,
   approvePublication,
   changeDeedTerms,
   claim,
@@ -10,7 +11,6 @@ import {
   draftOf,
   publish,
   settleDeedPayment,
-  syncStoreEntryToSource,
   toggleDeedStar,
 } from "../commands";
 import { deedRow, memoryGroup, memoryTable, nextTime, rewardRow, storeDeedRow } from "./memoryGroup";
@@ -31,7 +31,8 @@ function catalogGroup(deeds: Deed[]) {
     deedTable,
     publicationTables,
     worksheet: (memberId: string) => worksheetOf(fundedDeeds(), memberId),
-    store: (memberId: string) => publications().storeDeedsOf(deeds, memberId),
+    store: () => storeDeedsOf(fundedDeeds()),
+    othersOffers: (memberId: string) => publications().sponsoredByOthersOf(deeds, memberId),
     paymentOf: (deed: Deed) => publications().deedPaymentOf(publications().withApprovedFunding([deed])[0]).kind,
     insert: (deed: Deed) => deedTable.insert(deed) as Deed,
     create: (changes: Partial<Deed>) => {
@@ -72,7 +73,7 @@ describe("who pays for a player's own deed", () => {
     const draft = createDeedIn(group.deedTable, ann, "Wash the car", "one-time", 0, { at: nextTime() });
     expect([draft.stage, draft.requestedPayer, draft.coin, group.paymentOf(draft)]).toEqual(["private", "nobody", "none", "unpaid"]);
     expect(new Publications(group.publications).isAwaitingDecision(draft, "deeds")).toBe(false);
-    expect(group.store(bob)).toEqual([]);
+    expect(group.othersOffers(bob)).toEqual([]);
   });
 
   it("publishes a draft with the chosen coin and payer, and turns it back into a draft when nobody pays", () => {
@@ -86,15 +87,14 @@ describe("who pays for a player's own deed", () => {
     expect([group.deeds[0].stage, group.deeds[0].coin, group.paymentOf(group.deeds[0])]).toEqual(["private", "none", "unpaid"]);
   });
 
-  it("asks the bank for a published deed and keeps it out of the store until the mentor approves", () => {
+  it("asks the bank for a published deed, and an approval pays that same deed without adding another", () => {
     const group = catalogGroup([]);
     const mine = group.create({ name: "Wash the car", coin: "none", requestedPayer: "bank" });
     expect(group.paymentOf(mine)).toBe("awaiting");
     expect(new Publications(group.publications).isAwaitingDecision(mine, "deeds")).toBe(true);
-    expect(group.store(bob)).toEqual([]);
     approvePublication(group.publicationTables, "deeds", mine, gold, nextTime());
     expect(group.paymentOf(group.deeds[0])).toBe("bank");
-    expect(group.store(bob).map((deed) => [deed.name, deed.coin, deed.payer, deed.authorId])).toEqual([["Wash the car", "gold", "bank", ann]]);
+    expect(group.deeds.map((deed) => [deed.id, deed.coin])).toEqual([[mine.id, "gold"]]);
     expect(group.worksheet(ann).map((deed) => [deed.coin, deed.payer])).toEqual([["gold", "bank"]]);
   });
 
@@ -102,17 +102,17 @@ describe("who pays for a player's own deed", () => {
     const group = catalogGroup([]);
     const mine = group.create({ name: "Wash the car", requestedPayer: "owner" });
     expect(group.paymentOf(mine)).toBe("offered");
-    expect(group.store(bob).map((deed) => deed.name)).toEqual(["Wash the car"]);
-    expect(group.store(ann)).toEqual([]);
+    expect(group.othersOffers(bob).map((deed) => deed.name)).toEqual(["Wash the car"]);
+    expect(group.othersOffers(ann)).toEqual([]);
     expect(new Publications(group.publications).isAwaitingDecision(mine, "deeds")).toBe(false);
   });
 
-  it("keeps a deed nobody pays for private and out of the mentor's inbox", () => {
+  it("keeps a deed nobody pays for out of the mentor's inbox", () => {
     const group = catalogGroup([]);
     const mine = group.create({ requestedPayer: "nobody" });
     expect(group.paymentOf(mine)).toBe("unpaid");
     expect(new Publications(group.publications).isAwaitingDecision(mine, "deeds")).toBe(false);
-    expect(group.store(bob)).toEqual([]);
+    expect(group.othersOffers(bob)).toEqual([]);
   });
 
   it("switches between every pair of payers in both directions", () => {
@@ -137,9 +137,9 @@ describe("who pays for a player's own deed", () => {
     const renamed = group.save(moved, { name: "Wash the car twice" });
     expect(group.paymentOf(renamed)).toBe("awaiting");
     expect(new Publications(group.publications).isAwaitingDecision(renamed, "deeds")).toBe(true);
-    approvePublication(group.publicationTables, "deeds", renamed, gold, nextTime(), new Publications(group.publications).publicIdOf(renamed));
+    approvePublication(group.publicationTables, "deeds", renamed, gold, nextTime());
     expect(group.paymentOf(group.deeds[0])).toBe("bank");
-    expect(group.store(bob).map((deed) => deed.name)).toEqual(["Wash the car twice"]);
+    expect(group.store().map((deed) => deed.name)).toEqual(["Wash the car twice"]);
   });
 
   it("asks again after a decline once the declined deed changes", () => {
@@ -162,7 +162,7 @@ describe("who pays for a player's own deed", () => {
     expect(group.paymentOf(changed)).toBe("awaiting");
     approvePublication(group.publicationTables, "deeds", changed, gold, nextTime());
     expect(group.deeds).toHaveLength(2);
-    expect(group.store(bob).map((deed) => [deed.name, deed.coin])).toEqual([["Dishes", "silver"]]);
+    expect(group.deeds[0]).toEqual(stored);
     expect(group.worksheet(ann).map((deed) => [deed.name, deed.coin, deed.payer])).toEqual([["Dishes and pans", "gold", "bank"]]);
   });
 
@@ -173,71 +173,68 @@ describe("who pays for a player's own deed", () => {
     for (const deed of [asked, offered]) group.deedTable.update(deed.id, { archived: true });
     const publications = new Publications(group.publications);
     expect(publications.isAwaitingDecision(group.deeds[0], "deeds")).toBe(false);
-    expect(group.store(bob)).toEqual([]);
+    expect(group.othersOffers(bob)).toEqual([]);
+    expect(group.store()).toEqual([]);
   });
 
-  it("takes a deed its author paid for out of the store when they stop paying", () => {
+  it("stops offering a deed its author paid for when they stop paying", () => {
     const group = catalogGroup([]);
     const mine = group.create({ requestedPayer: "owner" });
     changeDeedTerms(group.deedTable, mine, { requestedPayer: "nobody" });
     expect(group.paymentOf(group.deeds[0])).toBe("unpaid");
-    expect(group.store(bob)).toEqual([]);
+    expect(group.othersOffers(bob)).toEqual([]);
     expect(group.worksheet(ann)).toHaveLength(1);
   });
 });
 
 describe("the mentor editing a player's deed in the store", () => {
-  function approvedDeed() {
-    const group = catalogGroup([]);
-    const mine = group.create({ name: "Wash the car", coin: "silver", requestedPayer: "bank" });
-    approvePublication(group.publicationTables, "deeds", mine, gold, nextTime());
-    const storeEntry = group.store(bob)[0];
-    return { group, storeEntry };
+  function editedByMentor(before: Partial<Deed>, changes: Partial<Deed>) {
+    const group = catalogGroup([writtenDeed(before)]);
+    group.deedTable.update(group.deeds[0].id, changes);
+    if (changes.coin !== undefined) approveCoinSetByMentor(group.publicationTables, group.deeds[0], nextTime());
+    return { group, edited: group.worksheet(ann)[0] };
   }
 
-  it("links the store entry back to the player's own deed", () => {
-    const { group, storeEntry } = approvedDeed();
-    expect(new Publications(group.publications).sourceIdOf(storeEntry)).toBe(group.worksheet(ann)[0].id);
+  it("keeps the category the player moved an approved deed to", () => {
+    const group = catalogGroup([]);
+    const mine = group.create({ coin: "silver", requestedPayer: "bank", categoryId: "chores" });
+    approvePublication(group.publicationTables, "deeds", mine, gold, nextTime());
+    group.save(group.deeds[0], { categoryId: "garage", steps: ["Soap"] });
+    group.deedTable.update(mine.id, { name: "Wash both cars", coin: "unique" });
+    approveCoinSetByMentor(group.publicationTables, group.deeds[0], nextTime());
+    expect(group.store()).toEqual([expect.objectContaining({ id: mine.id, name: "Wash both cars", categoryId: "garage", steps: ["Soap"], coin: "unique", payer: "bank" })]);
   });
 
-  it("reaches the player's own deed, which the bank keeps paying at the mentor's new coin", () => {
-    const { group, storeEntry } = approvedDeed();
-    group.deedTable.update(storeEntry.id, { name: "Wash both cars", coin: "unique", steps: ["Soap"] });
-    const editedEntry = group.deeds.find((deed) => deed.id === storeEntry.id)!;
-    const source = group.deeds.find((deed) => deed.id === new Publications(group.publications).sourceIdOf(editedEntry))!;
-    syncStoreEntryToSource(group.publicationTables, editedEntry, source, nextTime());
-    expect(group.worksheet(ann).map((deed) => [deed.name, deed.coin, deed.payer, deed.steps])).toEqual([["Wash both cars", "unique", "bank", ["Soap"]]]);
-    expect(group.paymentOf(group.worksheet(ann)[0])).toBe("bank");
-    expect(group.store(bob).map((deed) => [deed.id, deed.name, deed.coin])).toEqual([[storeEntry.id, "Wash both cars", "unique"]]);
+  it("makes the bank pay the coin set on a draft, which then has published terms like any paid deed", () => {
+    const { group, edited } = editedByMentor({ stage: "private", requestedPayer: "nobody", coin: "none" }, { coin: "gold" });
+    expect(edited).toMatchObject({ payer: "bank", coin: "gold", stage: "published", requestedPayer: "bank" });
+    expect(group.paymentOf(group.deeds[0])).toBe("bank");
+    expect(new Publications(group.publications).isAwaitingDecision(group.deeds[0], "deeds")).toBe(false);
+    const moved = group.save(group.deeds[0], { dueOn: "2026-12-31" });
+    expect(group.paymentOf(moved)).toBe("bank");
+  });
+
+  it("answers a waiting request with the coin the mentor sets", () => {
+    const { group } = editedByMentor({ stage: "published", coin: "silver" }, { coin: "gold" });
+    expect(group.paymentOf(group.deeds[0])).toBe("bank");
+  });
+
+  it("reprices a deed the player pays for without taking over the payment", () => {
+    const { group } = editedByMentor({ stage: "sponsored", requestedPayer: "owner", coin: "silver" }, { coin: "gold" });
+    expect(group.paymentOf(group.deeds[0])).toBe("offered");
+    expect(group.publications).toEqual([]);
   });
 });
 
 describe("the mentor starring a player's deed", () => {
-  function starredFromStore() {
+  it("stars it and unstars it again, and an approval keeps the star", () => {
     const group = catalogGroup([]);
-    const mine = group.create({ name: "Wash the car", coin: "silver", requestedPayer: "bank" });
+    const mine = group.create({ coin: "silver", requestedPayer: "bank" });
+    toggleDeedStar(group.deedTable, group.deeds[0]);
     approvePublication(group.publicationTables, "deeds", mine, gold, nextTime());
-    const storeEntry = group.store(bob)[0];
-    const sourceOf = () => group.deeds.find((deed) => deed.id === new Publications(group.publications).sourceIdOf(storeEntry))!;
-    return { group, storeEntry, sourceOf };
-  }
-
-  it("stars the player's own deed and unstars it again", () => {
-    const { group, storeEntry, sourceOf } = starredFromStore();
-    toggleDeedStar(group.deedTable, sourceOf());
     expect(group.worksheet(ann)[0].starred).toBe(true);
-    expect(group.deeds.find((deed) => deed.id === storeEntry.id)?.starred).toBeUndefined();
-    toggleDeedStar(group.deedTable, sourceOf());
+    toggleDeedStar(group.deedTable, group.deeds[0]);
     expect(group.worksheet(ann)[0].starred).toBe(false);
-  });
-
-  it("never carries the star into the store entry when the deed is approved again", () => {
-    const { group, storeEntry, sourceOf } = starredFromStore();
-    toggleDeedStar(group.deedTable, sourceOf());
-    const changed = group.save(sourceOf(), { coin: "gold" });
-    approvePublication(group.publicationTables, "deeds", changed, gold, nextTime(), storeEntry.id);
-    expect(group.deeds.find((deed) => deed.id === storeEntry.id)?.starred).toBeUndefined();
-    expect(group.worksheet(ann)[0].starred).toBe(true);
   });
 });
 

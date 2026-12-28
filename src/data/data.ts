@@ -5,6 +5,7 @@ export {
   useTable,
   useReadEveryTable,
   useTableCopies,
+  useHistory,
   useDataStatus,
   NewRecordForm,
   RecordEditForm,

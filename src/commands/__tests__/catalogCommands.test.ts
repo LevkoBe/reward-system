@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { Achievement, Category, Member, Reward } from "../../data/data";
-import { categoryTreeContent, inboxOf, Publications } from "../../derived/derived";
-import { addFromStore, addToCart, moveToCategory, placeOrder, removeAchievement, removeCategoryTree, removeReward } from "../commands";
+import type { Achievement, Category, Deed, Member, Publication, Reward } from "../../data/data";
+import { categoryTreeDeletionBy, duplicateGroupsOf, inboxOf, Publications, suggestedRemovalIdsOf } from "../../derived/derived";
+import { addFromStore, addToCart, moveToCategory, placeOrder, removeAchievement, removeCategoryTree, removeDuplicates, removeReward } from "../commands";
 import { deedRow, memoryGroup, memoryTable, nextTime, rewardRow, storeDeedRow } from "./memoryGroup";
 
 const mentor = { id: "mentor", name: "Mentor", role: "admin" } as Member;
@@ -86,12 +86,48 @@ describe("removing a store deed", () => {
     const storeDeed = storeDeedRow({ name: "Read" });
     const deeds = [storeDeed];
     const table = memoryTable(deeds);
-    addFromStore(table, ann, storeDeed, 1, nextTime());
+    addFromStore({ deeds: table, categories: memoryTable<Category>([]) }, [], ann, storeDeed, 1, nextTime());
 
     table.remove(storeDeed.id);
 
     expect(deeds).toContainEqual(expect.objectContaining({ name: "Read", ownerId: ann }));
     expect(deeds).not.toContainEqual(expect.objectContaining({ id: storeDeed.id }));
+  });
+});
+
+describe("duplicates in Common", () => {
+  const removeSuggested = (deeds: Deed[], publications: Publication[] = [], claims: Parameters<typeof removeDuplicates>[1]["claims"] = []) =>
+    removeDuplicates(memoryTable(deeds), { deeds: [...deeds], claims }, new Set(suggestedRemovalIdsOf(duplicateGroupsOf(deeds, publications))));
+
+  it("groups deeds by name whatever the case and spacing, and keeps the first of each", () => {
+    const deeds = [storeDeedRow({ id: "first", name: "Wash dishes" }), storeDeedRow({ id: "second", name: " wash  Dishes " }), storeDeedRow({ id: "single", name: "Read" })];
+    expect(duplicateGroupsOf(deeds, []).map(({ commonDeeds }) => commonDeeds.map(({ deed }) => deed.id))).toEqual([["first", "second"]]);
+    removeSuggested(deeds);
+    expect(deeds.map((deed) => deed.id)).toEqual(["first", "single"]);
+  });
+
+  it("never lists or removes a deed in a player's list, even when asked to", () => {
+    const playersDeeds = [deedRow({ id: "a", name: "Read", ownerId: ann }), deedRow({ id: "b", name: "Read", ownerId: ann }), deedRow({ id: "c", name: "Read", ownerId: "bob" })];
+    const deeds = [...playersDeeds, storeDeedRow({ id: "common", name: "Read" })];
+    expect(duplicateGroupsOf(deeds, [])).toEqual([]);
+    removeDuplicates(memoryTable(deeds), { deeds: [...deeds], claims: [] }, new Set(["a", "b", "c", "common"]));
+    expect(deeds).toEqual(playersDeeds);
+  });
+
+  it("finds the old copy of an approved deed even after the player renames theirs, but only while they still have it", () => {
+    const approval = { id: "p", itemTable: "deeds", itemId: "mine", revision: 1, verdict: "approved", publicId: "copy", at: nextTime() } as Publication;
+    const mine = deedRow({ id: "mine", name: "Wash both cars", ownerId: ann });
+    const deeds = [mine, storeDeedRow({ id: "copy", name: "Wash the car" })];
+    expect(duplicateGroupsOf([deeds[1]], [approval])).toEqual([]);
+    expect(duplicateGroupsOf([{ ...mine, archived: true }, deeds[1]], [approval])).toEqual([]);
+    removeSuggested(deeds, [approval]);
+    expect(deeds).toEqual([mine]);
+  });
+
+  it("archives a claimed duplicate instead of deleting it", () => {
+    const deeds = [storeDeedRow({ id: "first", name: "Read" }), storeDeedRow({ id: "claimed", name: "Read" })];
+    removeSuggested(deeds, [], [{ id: "c", deedId: "claimed", memberId: ann, sign: 1, cause: "step", at: nextTime(), note: undefined }]);
+    expect(deeds.map((deed) => [deed.id, deed.archived])).toEqual([["first", false], ["claimed", true]]);
   });
 });
 
@@ -102,7 +138,7 @@ describe("removing a category with everything under it", () => {
 
   it("removes its subcategories and their items, archives an ordered reward, and keeps what lies beside it", () => {
     const categories = [categoryRow("toys"), categoryRow("lego", "toys"), categoryRow("books")];
-    const deeds = [deedRow({ id: "build", categoryId: "lego" })];
+    const deeds = [storeDeedRow({ id: "build", categoryId: "lego" })];
     const rewards = [
       rewardRow({ id: "phone", categoryId: "toys" }),
       rewardRow({ id: "set", categoryId: "lego" }),
@@ -111,7 +147,7 @@ describe("removing a category with everything under it", () => {
     const group = orderedGroup(rewards[0]);
     const tables = { categories: memoryTable(categories), deeds: memoryTable(deeds), rewards: memoryTable(rewards) };
 
-    removeCategoryTree(tables, categoryTreeContent({ categories, deeds, rewards }, "toys"), group);
+    removeCategoryTree(tables, categoryTreeDeletionBy(mentor, { categories, deeds, rewards }, "toys").removed, group);
 
     expect(categories.map((category) => category.id)).toEqual(["books"]);
     expect(deeds).toEqual([]);

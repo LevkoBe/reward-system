@@ -72,7 +72,7 @@ function leafOf(row: CatalogRow): CatalogLeaf {
 }
 
 function NewItemForm({ side, order }: { side: Side; order: number }) {
-  const deedFields = useDeedFields("bank");
+  const deedFields = useDeedFields("store");
   return side === "earn" ? (
     <NewRecordForm
       table="deeds"

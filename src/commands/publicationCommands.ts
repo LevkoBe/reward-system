@@ -1,18 +1,17 @@
 import type { Deed } from "../data/data";
 import {
-  bankStoreOwnership,
   deedCoinOf,
   deedPriceOf,
   hasAgreedTermsChanged,
+  isDraftDeed,
   isOffered,
   isPublic,
+  isSponsored,
   privateOwnership,
-  storeContentOf,
   publicOwnership,
   type OwnedItem,
 } from "../derived/derived";
 import {
-  newDeedDefaults,
   stageByRequestedPayer,
   type CoinKind,
   type DeedCoin,
@@ -89,7 +88,6 @@ export function contentOf({
   payer: _payer,
   sponsorId: _sponsorId,
   requestedPayer: _requestedPayer,
-  authorId: _authorId,
   starred: _starred,
   ...content
 }: ItemRow): ItemChanges {
@@ -160,38 +158,23 @@ export function unpublish(items: ItemWriter, item: ItemRow): void {
 function publicIdAfterApproval(
   items: ItemWriter,
   item: ItemRow,
-  publicContent: ItemChanges,
+  approvedFields: ItemChanges,
 ): string {
+  const publicContent = { ...contentOf(item), ...approvedFields };
   if (item.replacesId === undefined)
     return items.insert({ ...publicContent, ...publicOwnership }).id;
   items.update(item.replacesId, publicContent);
   return item.replacesId;
 }
 
-function storeEntryIdAfterApproval(
-  items: ItemWriter,
-  deed: ItemRow,
-  publicContent: ItemChanges,
-  previousPublicId: string | undefined,
-): string | undefined {
-  if (deed.origin !== "written") return undefined;
-  const storeContent = { ...publicContent, dueOn: undefined, archived: false, ...newDeedDefaults };
-  if (previousPublicId !== undefined) {
-    items.update(previousPublicId, storeContent);
-    return previousPublicId;
-  }
-  return items.insert({ ...storeContent, ...bankStoreOwnership, authorId: deed.ownerId }).id;
+function approveDeedInPlace(items: ItemWriter, deed: ItemRow, approvedFields: ItemChanges): undefined {
+  items.update(deed.id, approvedFields);
 }
 
-type PublicIdAfterApproval = (
-  items: ItemWriter,
-  item: ItemRow,
-  publicContent: ItemChanges,
-  previousPublicId: string | undefined,
-) => string | undefined;
+type PublicIdAfterApproval = (items: ItemWriter, item: ItemRow, approvedFields: ItemChanges) => string | undefined;
 
 const publicIdAfterApprovalByTable: Record<OwnedItemTable, PublicIdAfterApproval> = {
-  deeds: storeEntryIdAfterApproval,
+  deeds: approveDeedInPlace,
   rewards: publicIdAfterApproval,
   achievements: publicIdAfterApproval,
 };
@@ -202,11 +185,9 @@ export function approvePublication<Table extends OwnedItemTable>(
   item: ItemRow,
   terms: ApprovalTermsByTable[Table],
   at = now(),
-  previousPublicId?: string,
 ): void {
   const tableTerms = termsByTable[itemTable];
-  const publicContent = { ...contentOf(item), ...tableTerms.fieldsOf(terms) };
-  const publicId = publicIdAfterApprovalByTable[itemTable](tables.items, item, publicContent, previousPublicId);
+  const publicId = publicIdAfterApprovalByTable[itemTable](tables.items, item, tableTerms.fieldsOf(terms));
   tables.publications.insert({
     itemTable,
     itemId: item.id,
@@ -218,11 +199,10 @@ export function approvePublication<Table extends OwnedItemTable>(
   });
 }
 
-export function syncStoreEntryToSource(tables: PublicationTables, storeEntry: Deed, sourceDeed: Deed, at = now()): void {
-  const sourceContent = storeContentOf(storeEntry);
-  tables.items.update(sourceDeed.id, sourceContent);
-  const syncedSource = { ...sourceDeed, ...sourceContent };
-  approvePublication(tables, "deeds", syncedSource, deedPriceOf(storeEntry), at, storeEntry.id);
+export function approveCoinSetByMentor(tables: PublicationTables, deed: Deed, at = now()): void {
+  if (isSponsored(deed)) return;
+  if (isDraftDeed(deed)) tables.items.update(deed.id, { stage: stageByRequestedPayer.bank, requestedPayer: "bank" });
+  approvePublication(tables, "deeds", deed, deedPriceOf(deed), at);
 }
 
 export function declinePublication(

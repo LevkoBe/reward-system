@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useCategoryTreeRemoval } from "../commands/commands";
 import type { Deed } from "../data/data";
+import { isPublic } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import { ConfirmDeletionDialog } from "./ConfirmDeletionDialog";
 
@@ -14,7 +15,8 @@ export function useDeedsDeletion() {
   const removeCategoryTree = useCategoryTreeRemoval();
   const [toConfirm, setToConfirm] = useState<DeedsToDelete>();
   const removeDeeds = (title: string, deeds: readonly Deed[]) => {
-    if (deeds.length > 0) setToConfirm({ title, deeds });
+    const commonDeeds = deeds.filter(isPublic);
+    if (commonDeeds.length > 0) setToConfirm({ title, deeds: commonDeeds });
   };
   const deedsDeletionDialog = toConfirm && (
     <ConfirmDeletionDialog

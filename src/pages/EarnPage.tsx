@@ -11,6 +11,7 @@ import { BalanceStrip } from "./BalanceStrip";
 import { defaultCatalogView, type ShowOption } from "./catalogView";
 import { CatalogViewFilters } from "./CatalogViewFilters";
 import type { OptionalFacet } from "./CatalogFilterSelect";
+import { DuplicatesButton } from "./DuplicatesDialog";
 import { DeedTree } from "./DeedTree";
 import { FilterBar } from "./FilterBar";
 import { RandomDeedButton } from "./RandomDeedButton";
@@ -114,6 +115,7 @@ function MemberEarnPage({ memberId }: { memberId: string }) {
   const [openStoreDeed, setOpenStoreDeed] = useState<Deed>();
   const { editItem: openDeed, nodeActions, createButtons, editorDialogs } = useCatalogEditing("earn");
   const { addFromStore } = useStoreCommands(memberId);
+  const openFromStore = (storeDeed: Deed) => (storeDeed.ownerId === memberId ? openDeed(storeDeed) : setOpenStoreDeed(storeDeed));
   const deedCards = useDeedCards(memberId, view, sort);
 
   return (
@@ -171,7 +173,7 @@ function MemberEarnPage({ memberId }: { memberId: string }) {
               value: "store",
               icon: Store,
               label: t("earn.store"),
-              content: <StoreTree memberId={memberId} view={view} emptyCategories="hide" onOpen={setOpenStoreDeed} nodeActions={nodeActions} />,
+              content: <StoreTree memberId={memberId} view={view} emptyCategories="hide" onOpen={openFromStore} nodeActions={nodeActions} />,
             },
             {
               value: "sponsored",
@@ -182,7 +184,7 @@ function MemberEarnPage({ memberId }: { memberId: string }) {
           ]}
         />
       </DragArea>
-      <StoreDeedDialog storeDeed={openStoreDeed} onAdd={addFromStore} onClose={() => setOpenStoreDeed(undefined)} />
+      <StoreDeedDialog memberId={memberId} storeDeed={openStoreDeed} onAdd={addFromStore} onClose={() => setOpenStoreDeed(undefined)} />
       {editorDialogs}
     </Box>
   );
@@ -193,7 +195,14 @@ function MentorEarnPage({ memberId }: { memberId: string }) {
   const { editItem, nodeActions, createButtons, editorDialogs } = useCatalogEditing("earn");
   return (
     <Box flow="column" width="fill" height="fill">
-      <FilterBar actions={createButtons}>
+      <FilterBar
+        actions={
+          <>
+            <DuplicatesButton />
+            {createButtons}
+          </>
+        }
+      >
         <CatalogViewFilters side="earn" memberId={memberId} view={view} onViewChange={(nextView) => setFilters({ view: nextView })} />
       </FilterBar>
       <StoreTree memberId={memberId} view={view} emptyCategories="show" onOpen={editItem} nodeActions={nodeActions} />

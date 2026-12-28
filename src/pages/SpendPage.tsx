@@ -1,7 +1,7 @@
 import { History, Package, ShoppingBag, ShoppingCart } from "lucide-react";
 import { Box, SlideTabs } from "@levkobe/c7one-dev";
 import type { Member, Reward } from "../data/data";
-import { isEditableBy, isMentor, isSponsored } from "../derived/derived";
+import { isEditableBy, isMentor } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import { useCurrentMember } from "../session/session";
 import { BalanceStrip } from "./BalanceStrip";
@@ -16,8 +16,7 @@ import { defaultCatalogFilters, useRememberedFilters } from "./useRememberedFilt
 
 function useRewardEditing(member: Member) {
   const editing = useCatalogEditing("spend");
-  const isEditable = (reward: Reward) => isEditableBy(reward, member.id) || (isMentor(member) && isSponsored(reward));
-  const openReward = (reward: Reward) => isEditable(reward) && editing.editItem(reward);
+  const openReward = (reward: Reward) => isEditableBy(reward, member) && editing.editItem(reward);
   return { ...editing, openReward };
 }
 
@@ -41,7 +40,7 @@ function MemberSpendPage({ member }: { member: Member }) {
             icon: ShoppingBag,
             label: t("spend.catalog"),
             content: (
-              <RewardTree purpose="buy" memberId={memberId} view={view} onOpen={openReward} nodeActions={nodeActions} />
+              <RewardTree purpose="buy" member={member} view={view} onOpen={openReward} nodeActions={nodeActions} />
             ),
           },
           {
@@ -78,7 +77,7 @@ function MentorSpendPage({ member }: { member: Member }) {
       <FilterBar actions={createButtons}>
         <CatalogViewFilters side="spend" memberId={memberId} view={view} onViewChange={(nextView) => setFilters({ view: nextView })} />
       </FilterBar>
-      <RewardTree purpose="edit" memberId={memberId} view={view} onOpen={openReward} nodeActions={nodeActions} />
+      <RewardTree purpose="edit" member={member} view={view} onOpen={openReward} nodeActions={nodeActions} />
       {editorDialogs}
     </Box>
   );

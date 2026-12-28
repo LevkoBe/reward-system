@@ -3,12 +3,12 @@ import { periodWindow } from "@levkobe/c7one-dev/progression";
 import { periodOptions } from "../../rules/rules";
 import type { Category, LedgerEntry, Member } from "../../data/data";
 import { claim } from "../../commands/commands";
-import { deedRow, memoryGroup, nextTime, rewardRow } from "../../commands/__tests__/memoryGroup";
+import { deedRow, memoryGroup, nextTime, rewardRow, storeDeedRow } from "../../commands/__tests__/memoryGroup";
 import {
   balance,
   catalogEntries,
-  categoryTreeContent,
-  isEmptyTree,
+  categoryTreeDeletionBy,
+  isOneEmptyCategory,
   leaderboard,
   lifetimeEarned,
   type CatalogBranch,
@@ -27,6 +27,7 @@ function categoryRow(id: string, parentId?: string): Category {
   return { id, name: id, parentId, side: "earn", icon: "star" } as Category;
 }
 
+const mentor = memberRow("mentor", "admin");
 const ann = memberRow("ann");
 const bob = memberRow("bob");
 
@@ -103,8 +104,8 @@ describe("catalog editing", () => {
   });
 
   it("a category is empty only without child categories, Deeds or Rewards, archived ones included", () => {
-    const catalog = { categories, deeds: [deedRow({ categoryId: "kitchen", archived: true })], rewards: [rewardRow({ categoryId: "garden" })] };
-    const isEmpty = (catalogNow: typeof catalog, index: number) => isEmptyTree(categoryTreeContent(catalogNow, categories[index].id));
+    const catalog = { categories, deeds: [storeDeedRow({ categoryId: "kitchen", archived: true })], rewards: [rewardRow({ categoryId: "garden" })] };
+    const isEmpty = (catalogNow: typeof catalog, index: number) => isOneEmptyCategory(categoryTreeDeletionBy(mentor, catalogNow, categories[index].id));
     expect(isEmpty(catalog, 0)).toBe(false);
     expect(isEmpty(catalog, 1)).toBe(false);
     expect(isEmpty(catalog, 2)).toBe(false);
@@ -112,11 +113,28 @@ describe("catalog editing", () => {
   });
 
   it("holds a category's subcategories and every item under them, and nothing beside them", () => {
-    const kitchenDeed = deedRow({ categoryId: "kitchen" });
+    const kitchenDeed = storeDeedRow({ categoryId: "kitchen" });
     const gardenReward = rewardRow({ categoryId: "garden" });
-    const content = categoryTreeContent({ categories, deeds: [kitchenDeed], rewards: [gardenReward] }, "home");
+    const content = categoryTreeDeletionBy(mentor, { categories, deeds: [kitchenDeed], rewards: [gardenReward] }, "home").removed;
     expect(content.categoryIds).toEqual(["home", "kitchen"]);
     expect(content.deeds).toEqual([kitchenDeed]);
     expect(content.rewards).toEqual([]);
+  });
+
+  it("keeps players' deeds when the mentor deletes a category, with the categories that hold them", () => {
+    const deeds = [storeDeedRow({ id: "common", categoryId: "kitchen" }), deedRow({ id: "anns", categoryId: "kitchen", ownerId: "ann" })];
+    const deletion = categoryTreeDeletionBy(mentor, { categories: [...categories, categoryRow("attic", "home")], deeds, rewards: [] }, "home");
+    expect(deletion.removed.deeds.map((deed) => deed.id)).toEqual(["common"]);
+    expect(deletion.removed.categoryIds).toEqual(["attic"]);
+    expect([deletion.keptItemCount, deletion.keptCategoryCount]).toEqual([1, 2]);
+  });
+
+  it("keeps a player's own empty category, and everyone else's deeds when a player deletes theirs", () => {
+    const annsCategory = { ...categoryRow("den", "home"), ownerId: "ann" };
+    const withDen = [...categories, annsCategory];
+    expect(categoryTreeDeletionBy(mentor, { categories: withDen, deeds: [], rewards: [] }, "home").removed.categoryIds).toEqual(["kitchen"]);
+    const deeds = [deedRow({ id: "anns", categoryId: "den", ownerId: "ann" }), deedRow({ id: "bobs", categoryId: "den", ownerId: "bob" })];
+    const byAnn = categoryTreeDeletionBy(ann, { categories: withDen, deeds, rewards: [] }, "den");
+    expect(byAnn.removed).toMatchObject({ categoryIds: [], deeds: [deeds[0]] });
   });
 });

@@ -3,7 +3,7 @@ import { CategoryResolver, type CategoryLookOf } from "../commands/CategoryResol
 import { now, type WriterOf } from "../commands/writers";
 import type { Achievement, Category, Deed, Member, NewRowIn, Reward } from "../data/data";
 import { hasValidSchedule } from "../data/scheduleField";
-import { deedOwnershipFor, isManagedBy, isMentor, isPublic, nextOrder, ownershipFor } from "../derived/derived";
+import { deedOwnershipFor, isMentor, isOwnItemOf, isPublic, nextOrder, ownershipFor } from "../derived/derived";
 import { coinKinds, deedCoins, isAchievementRule, isOneOf, newDeedDefaults, repeats } from "../rules/rules";
 import type { FileCategory, FileItem } from "./catalogNodes";
 
@@ -27,7 +27,6 @@ export interface CatalogImportOptions {
   tables: CatalogImportTables;
   rows: CatalogRows;
   member: Member;
-  onMentorUpdate: (table: "deeds" | "rewards", updatedItem: Deed | Reward) => void;
 }
 
 type ItemContent = Record<string, unknown>;
@@ -134,9 +133,7 @@ export class CatalogImporter {
     const changes = withoutUnsetCoin(content);
     if (!this.isUpdating(existing, changes)) return;
     this.tables.deeds.update(existing.id, changes);
-    const updatedDeed = { ...existing, ...changes };
-    if (isMentor(this.member)) this.options.onMentorUpdate("deeds", updatedDeed);
-    else settleDeedPayment(this.tables.deeds, updatedDeed, existing);
+    settleDeedPayment(this.tables.deeds, { ...existing, ...changes }, existing);
   }
 
   private importReward(content: ItemContent): void {
@@ -154,8 +151,7 @@ export class CatalogImporter {
     }
     if (!this.isUpdating(existing, content)) return;
     this.tables.rewards.update(existing.id, content);
-    if (isMentor(this.member)) this.options.onMentorUpdate("rewards", { ...existing, ...content });
-    else unpublish(this.tables.rewards, existing as ItemRow);
+    unpublish(this.tables.rewards, existing as ItemRow);
   }
 
   private importAchievement(content: ItemContent): void {
@@ -174,6 +170,7 @@ export class CatalogImporter {
   private resolverFor(fileCategories: readonly FileCategory[]): CategoryResolver {
     return new CategoryResolver(
       this.options.rows.categories,
+      isMentor(this.member) ? undefined : this.member.id,
       isMentor(this.member) ? this.tables.categories : undefined,
       lookOfCategoriesIn(fileCategories),
     );
@@ -187,10 +184,10 @@ export class CatalogImporter {
 
   private sameNamed<Item extends Deed | Reward | Achievement>(items: readonly Item[], { name, categoryId }: ItemContent): Item | undefined {
     const matches = items.filter((item) => item.name === name && (item as ItemContent).categoryId === categoryId);
-    return matches.find((item) => isManagedBy(item, this.member)) ?? matches.find(isPublic);
+    return matches.find((item) => isOwnItemOf(item, this.member)) ?? matches.find(isPublic);
   }
 
   private isUpdating(existing: Deed | Reward | Achievement, content: ItemContent): boolean {
-    return isManagedBy(existing, this.member) && isChangedBy(existing, content);
+    return isOwnItemOf(existing, this.member) && isChangedBy(existing, content);
   }
 }

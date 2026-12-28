@@ -41,7 +41,7 @@ export { useStoreDeeds } from "./useStoreDeeds";
 export { useStoreCommands } from "./useStoreCommands";
 export { useStoreAssignment } from "./useStoreAssignment";
 export { addFromStore } from "./storeCommands";
-export { moveToCategory, removeAchievement, removeCategoryTree, removeDeed, removeReward } from "./catalogCommands";
+export { moveToCategory, removeAchievement, removeCategoryTree, removeDeed, removeDuplicates, removeReward } from "./catalogCommands";
 export { useCatalogItemRemoval } from "./useCatalogItemRemoval";
 export { useCategoryTreeRemoval } from "./useCategoryTreeRemoval";
 export { replaceMember } from "./memberCommands";
@@ -55,7 +55,7 @@ export {
   changeDeedTerms,
   toggleDeedStar,
   approvePublication,
-  syncStoreEntryToSource,
+  approveCoinSetByMentor,
   declinePublication,
   approvalTermsOf,
   contentOf,
@@ -63,7 +63,8 @@ export {
 export type { PublicationTables, ItemRow, ApprovalTermsByTable, RewardTerms, DeedTerms } from "./publicationCommands";
 export { usePublicationCommands } from "./usePublicationCommands";
 export { useMentorEdit } from "./useMentorEdit";
-export { useSourceDeedOf } from "./useSourceDeedOf";
+export { useAgreedCoinUpdate } from "./useAgreedCoinUpdate";
+export { useDuplicateRemoval } from "./useDuplicateRemoval";
 export { useIdeaConversion } from "./useIdeaConversion";
 export { answerOffer, repay, nameWinner } from "./offerCommands";
 export type { OfferTables } from "./offerCommands";

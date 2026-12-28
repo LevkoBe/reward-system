@@ -5,7 +5,6 @@ import {
   draftOf,
   now,
   settleDeedPayment,
-  useCatalogItemRemoval,
   useMentorEdit,
   usePublicationCommands,
   usePublications,
@@ -45,6 +44,7 @@ import {
 import { PaymentChip } from "./PaymentChip";
 import { PublishDeedDialog } from "./PublishDeedDialog";
 import { StatusTag } from "./StatusTag";
+import { useItemDeletion } from "./useItemDeletion";
 
 type Item = Deed | Reward;
 
@@ -117,14 +117,14 @@ interface ActionBarProps {
   subject: ItemEditorSubject;
   member: Member;
   intent: RefObject<SaveIntent>;
+  onDelete: (item: Item) => void;
   onDone: () => void;
 }
 
-function EditorActionBar({ table, subject, member, intent, onDone }: ActionBarProps) {
+function EditorActionBar({ table, subject, member, intent, onDelete, onDone }: ActionBarProps) {
   const { t } = useI18n();
   const publications = usePublications();
   const { unpublish } = usePublicationCommands(table);
-  const removeItem = useCatalogItemRemoval(table);
   const editedItem = subject.purpose === "edit" ? subject.item : undefined;
   const hasPublishStep = hasPublishStepByTable[table](editedItem);
   const status = editedItem ? publications.statusOf(editedItem) : "draft";
@@ -137,7 +137,7 @@ function EditorActionBar({ table, subject, member, intent, onDone }: ActionBarPr
   return (
     <Box flow="row" width="fill" data-item-editor-actions="" className="inline-flex items-center gap-2">
       {isManaged && (
-        <Button type="button" variant="ghost" tone="error" onClick={closeAfter(() => removeItem(editedItem))}>
+        <Button type="button" variant="ghost" tone="error" onClick={closeAfter(() => onDelete(editedItem))}>
           <Icon icon={Trash2} />
           {t("item.delete")}
         </Button>
@@ -185,11 +185,11 @@ function useSaveThenPublish({ table, subject, member, intent, onPublishDeed, onD
   const isMentorEdit = member !== undefined && isMentor(member) && subject?.purpose === "edit";
   const deedAfterSave = useDeedAfterSave();
   const deedRows = useRows("deeds");
-  const rowBefore = subject?.purpose === "edit" ? deedRows.find((deed) => deed.id === subject.item.id) : undefined;
+  const deedBefore = subject?.purpose === "edit" ? deedRows.find((deed) => deed.id === subject.item.id) : undefined;
   return (row: Item) => {
-    if (isMentorEdit) afterMentorEdit(table, row);
+    if (isMentorEdit) afterMentorEdit(table, row, deedBefore ?? subject.item);
     else if (table === "deeds") {
-      deedAfterSave(row as Deed, rowBefore);
+      deedAfterSave(row as Deed, deedBefore);
       if (intent.current === "publish") onPublishDeed(row as Deed);
     } else {
       if (!isPublic(row)) unpublish(row);
@@ -275,6 +275,7 @@ export function ItemEditorDialog({ table, subject, onClose }: ItemEditorDialogPr
   const intent = useRef<SaveIntent>("save");
   const [publishedDeed, setPublishedDeed] = useState<Deed>();
   const finishSave = useSaveThenPublish({ table, subject, member, intent, onPublishDeed: setPublishedDeed, onDone: onClose });
+  const { deleteItem, itemDeletionDialog } = useItemDeletion(table);
   const ItemForm = formByTable[table];
   const title = subject?.purpose === "edit" ? t(`item.edit.${table}`) : t(`create.${table}`);
   const isReady = subject !== undefined && member !== undefined;
@@ -285,7 +286,7 @@ export function ItemEditorDialog({ table, subject, onClose }: ItemEditorDialogPr
         onOpenChange={(open) => !open && onClose()}
         title={title}
         maxHeight="90vh"
-        footer={isReady ? <EditorActionBar table={table} subject={subject} member={member} intent={intent} onDone={onClose} /> : undefined}
+        footer={isReady ? <EditorActionBar table={table} subject={subject} member={member} intent={intent} onDelete={deleteItem} onDone={onClose} /> : undefined}
       >
         {isReady && (
           <Box flow="column" width="fill" className="gap-3">
@@ -294,6 +295,7 @@ export function ItemEditorDialog({ table, subject, onClose }: ItemEditorDialogPr
           </Box>
         )}
       </Modal>
+      {itemDeletionDialog}
       <PublishDeedDialog deed={publishedDeed} onClose={() => setPublishedDeed(undefined)} />
     </>
   );

@@ -1,5 +1,4 @@
 import type { TransferGroup, TransferPart, TransferSource } from "@levkobe/c7one-dev";
-import { useMentorEdit } from "../commands/commands";
 import { useReadEveryTable, useRows, useTable, useTableCopies, type Member } from "../data/data";
 import { isMentor } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
@@ -12,14 +11,13 @@ function useCatalogParts(member: Member): TransferPart[] {
   const { t } = useI18n();
   const { categories, achievements, ownDeeds, storeDeeds, rewards } = useCatalogRows(member.id);
   const readEveryTable = useReadEveryTable();
-  const onMentorUpdate = useMentorEdit();
   const tables = {
     categories: useTable("categories"),
     deeds: useTable("deeds"),
     rewards: useTable("rewards"),
     achievements: useTable("achievements"),
   };
-  const newImporter = () => new CatalogImporter({ tables, rows: readEveryTable(), member, onMentorUpdate });
+  const newImporter = () => new CatalogImporter({ tables, rows: readEveryTable(), member });
   const uncategorizedLabel = t("category.uncategorized");
   const deedPart = (name: "own" | "store", deeds: typeof ownDeeds): TransferSource => ({
     name,

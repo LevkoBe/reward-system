@@ -9,6 +9,7 @@ export const {
   useTable,
   useReadEveryTable,
   useTableCopies,
+  useHistory,
   useDataStatus,
   NewRecordForm,
   RecordEditForm,
