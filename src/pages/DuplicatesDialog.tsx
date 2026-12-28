@@ -2,21 +2,16 @@ import { useMemo, useState } from "react";
 import { CopyX, Trash2 } from "lucide-react";
 import { Body, Box, Button, Heading, Icon, Modal } from "@levkobe/c7one-dev";
 import { useDuplicateRemoval } from "../commands/commands";
-import { useRows, type Deed } from "../data/data";
-import { deedPriceOf, duplicateGroupsOf, pathByCategoryId, suggestedRemovalIdsOf, type CommonDeed, type DuplicateGroup } from "../derived/derived";
+import { useRows } from "../data/data";
+import { deedPriceOf, duplicateGroupsOf, suggestedRemovalIdsOf, type CommonDeed, type DuplicateGroup } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import { CoinBadge } from "./CoinBadge";
 import { CreateButton } from "./CreateButton";
 import { ItemTextLists } from "./ItemTextLists";
 import { LabelledCheckbox } from "./LabelledCheckbox";
+import { useCategoryPathText } from "./useCategoryPathText";
+import { useIdSet } from "./useIdSet";
 import { useMemberNameById } from "./useMemberNameById";
-
-function useCategoryPathText() {
-  const { t } = useI18n();
-  const categories = useRows("categories");
-  const pathById = useMemo(() => pathByCategoryId(categories), [categories]);
-  return ({ categoryId }: Deed) => pathById.get(categoryId ?? "")?.join(" / ") ?? t("category.uncategorized");
-}
 
 interface DuplicateDeedRowProps {
   commonDeed: CommonDeed;
@@ -49,13 +44,7 @@ function DuplicatesDialog({ groups, onClose }: { groups: readonly DuplicateGroup
   const removeDuplicates = useDuplicateRemoval();
   const nameById = useMemberNameById();
   const categoryPathTextOf = useCategoryPathText();
-  const [removedIds, setRemovedIds] = useState<ReadonlySet<string>>(() => new Set(suggestedRemovalIdsOf(groups)));
-  const setKept = (deedId: string, isKept: boolean) => {
-    const nextIds = new Set(removedIds);
-    if (isKept) nextIds.delete(deedId);
-    else nextIds.add(deedId);
-    setRemovedIds(nextIds);
-  };
+  const [removedIds, setRemoved] = useIdSet(() => suggestedRemovalIdsOf(groups));
   const deleteButton = (
     <Button
       tone="error"
@@ -82,7 +71,7 @@ function DuplicatesDialog({ groups, onClose }: { groups: readonly DuplicateGroup
                 categoryPathText={categoryPathTextOf(commonDeed.deed)}
                 approvedOwnerName={nameById.get(commonDeed.approvedOwnerId ?? "")}
                 isKept={!removedIds.has(commonDeed.deed.id)}
-                onKeptChange={(isKept) => setKept(commonDeed.deed.id, isKept)}
+                onKeptChange={(isKept) => setRemoved(commonDeed.deed.id, !isKept)}
               />
             ))}
           </Box>

@@ -29,7 +29,11 @@ export function commonDeedsOf(deeds: readonly Deed[]): Deed[] {
 }
 
 export function worksheetOf(deeds: readonly Deed[], memberId: string): Deed[] {
-  return deeds.filter((deed) => deed.ownerId === memberId && !deed.archived);
+  return deedsEverOwnedBy(memberId, deeds).filter((deed) => !deed.archived);
+}
+
+export function deedsEverOwnedBy(memberId: string, deeds: readonly Deed[]): Deed[] {
+  return deeds.filter((deed) => deed.ownerId === memberId);
 }
 
 export function deedSponsorIdOf(deed: Pick<Deed, "payer" | "sponsorId">): string | undefined {

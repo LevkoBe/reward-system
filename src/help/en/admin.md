@@ -55,6 +55,8 @@ The menu opens where you right-click. On **Total** (the top of the tree): **New 
 
 **Duplicates** appears next to **New deed** when **Common** holds several deeds with the same name, or an old copy of a deed that a player has in their own list. Untick the ones you don't need and delete them together. It only ever removes deeds from **Common**.
 
+**Deleted** appears there too when a deed that a player had claimed was deleted, by them or by you. It lists those deeds by player, with how many times each was done. The completed ones start ticked: untick what should stay deleted, then **Restore**. A restored deed returns to its player's list with all its progress. A deed nobody claimed is deleted for good.
+
 Selecting and copying deeds works as on a player's Plan (see the player help). In the Spend tree you can also cut public rewards and move them to another category; move store deeds by dragging them in the **Catalog**. **Ctrl+V** or **Paste here** on a store category pastes a to-do list as new bank deeds, without a coin yet, creating the categories its headings name.
 
 ### Inbox

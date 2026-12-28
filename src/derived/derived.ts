@@ -64,6 +64,8 @@ export {
 } from "./Publications";
 export { duplicateGroupsOf, suggestedRemovalIdsOf } from "./duplicateDeeds";
 export type { CommonDeed, DuplicateGroup } from "./duplicateDeeds";
+export { deletedDeedsByOwnerId } from "./deletedDeeds";
+export type { DeletedDeed } from "./deletedDeeds";
 export { deedPaymentKinds } from "./Publications";
 export type { OwnedItem, ItemStatus, DeedPayment, DeedPaymentKind } from "./Publications";
 export {
@@ -72,6 +74,7 @@ export {
   isDraftDeed,
   deedOwnershipFor,
   worksheetOf,
+  deedsEverOwnedBy,
   isBankFunded,
   isCountedWithoutReview,
   bankPaidDeedFieldsFor,

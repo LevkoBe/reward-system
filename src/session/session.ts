@@ -6,6 +6,7 @@ export { useGroupNameFromSettings } from "./useGroupNameFromSettings";
 export { GroupHeaderActions, GroupHeaderControls } from "./GroupHeaderActions";
 export { GroupTransferShortcuts } from "./GroupTransfer";
 export { useLookTitles } from "./useLookTitles";
+export { LatestAppGate } from "./LatestAppGate";
 export { MemberGate } from "./MemberGate";
 export { MemberAvatar } from "./MemberAvatar";
 export { useSheetsSource, joinLinkOf } from "./groupSource";

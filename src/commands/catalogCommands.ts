@@ -32,6 +32,10 @@ export function removeDuplicates(writer: DeedRemover, { deeds, claims }: DeedHis
   for (const deed of removedDeeds) removeDeed(writer, deed, claims);
 }
 
+export function restoreDeeds(deeds: Pick<DeedRemover, "update">, deedIds: Iterable<string>): void {
+  for (const deedId of deedIds) deeds.update(deedId, { archived: false });
+}
+
 export function removeReward(rewards: RewardRemover, reward: Reward, orders: readonly Order[]): void {
   const isOrdered = orders.some((order) => order.rewardId === reward.id);
   if (isOrdered) rewards.update(reward.id, { archived: true });

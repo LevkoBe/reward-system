@@ -12,6 +12,7 @@ import { defaultCatalogView, type ShowOption } from "./catalogView";
 import { CatalogViewFilters } from "./CatalogViewFilters";
 import type { OptionalFacet } from "./CatalogFilterSelect";
 import { DuplicatesButton } from "./DuplicatesDialog";
+import { DeletedDeedsButton } from "./DeletedDeedsDialog";
 import { DeedTree } from "./DeedTree";
 import { FilterBar } from "./FilterBar";
 import { RandomDeedButton } from "./RandomDeedButton";
@@ -198,6 +199,7 @@ function MentorEarnPage({ memberId }: { memberId: string }) {
       <FilterBar
         actions={
           <>
+            <DeletedDeedsButton />
             <DuplicatesButton />
             {createButtons}
           </>

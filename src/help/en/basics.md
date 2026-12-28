@@ -21,3 +21,5 @@ There are five coins: **copper, bronze, silver, gold** and **unique**. Each one 
 | **Admin** | Approves claims and orders for the group's deeds and rewards, approves what players publish, edits the catalog, grants achievements, manages members and settings, judges bets |
 | **Player** | Claims deeds, orders rewards, makes their own deeds, rewards and achievements, pays for their own deeds, trades with others, plays the Kingdom |
 | **NPC** | A member who doesn't earn from deeds but can trade: for example a parent who lends, bets or pays for a job |
+
+When a new version of the app is out, the page asks you to **Reload** before you go on, so an old version can't damage the group's data.

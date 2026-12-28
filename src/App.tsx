@@ -19,6 +19,7 @@ import {
   GroupHeaderControls,
   GroupSession,
   GroupTransferShortcuts,
+  LatestAppGate,
   MemberGate,
   useCurrentMember,
   useGroupNameFromSettings,
@@ -117,8 +118,10 @@ function GroupApp() {
 
 export function App() {
   return (
-    <GroupSession loading={<Loading />}>
-      <GroupApp />
-    </GroupSession>
+    <LatestAppGate>
+      <GroupSession loading={<Loading />}>
+        <GroupApp />
+      </GroupSession>
+    </LatestAppGate>
   );
 }
