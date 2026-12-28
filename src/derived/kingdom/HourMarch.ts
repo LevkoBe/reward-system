@@ -1,4 +1,4 @@
-import { copperValueOf, defendingMultiplier, structureStrength } from "../../rules/rules";
+import { copperValueOf, defendingMultiplier, standReadyDistance, structureStrength } from "../../rules/rules";
 import { groupedBy } from "../rowMath";
 import { foughtOut, type Fighter, type FightResult } from "./fight";
 import { marchGoalBySquareOf, type MarchGoal } from "./goals";
@@ -87,8 +87,13 @@ export class HourMarch {
       if (this.foughtSoldierIds.has(soldier.id)) return false;
       if (round > 0 && this.map.speedOn(square) <= round) return false;
       const distances = this.pathDistancesBySoldierId.get(soldier.id);
-      return distances !== undefined && distances[square] > 0 && distances[square] !== Infinity;
+      const hasWayToGo = distances !== undefined && distances[square] > 0 && distances[square] !== Infinity;
+      return hasWayToGo && !this.isStandingReady(soldier, square);
     });
+  }
+
+  private isStandingReady(soldier: Soldier, square: number): boolean {
+    return this.map.planFor(soldier)?.strategy.contact === "standReady" && this.map.isEnemySoldierWithin(soldier.memberId, square, standReadyDistance);
   }
 
   private nextSquareOf(from: number, moverSet: ReadonlySet<number>): number | undefined {

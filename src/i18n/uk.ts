@@ -736,6 +736,7 @@ export const uk: Translation<typeof en, "uk"> = {
   "choice.goal.path": "Позначки як шлях",
   "choice.contact.attack": "Атакувати",
   "choice.contact.holdLine": "Тримати лінію",
+  "choice.contact.standReady": "Стояти напоготові біля ворога",
   "choice.contact.goAround": "Обходити",
   "choice.protect.home": "Дім",
   "choice.protect.forts": "Форти",

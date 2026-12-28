@@ -18,7 +18,7 @@ export type BuildingKind = (typeof buildingKinds)[number];
 export const goalKinds = ["nearestWarrior", "nearHome", "farFromHome", "path"] as const;
 export type GoalKind = (typeof goalKinds)[number];
 
-export const contactKinds = ["attack", "holdLine", "goAround"] as const;
+export const contactKinds = ["attack", "holdLine", "standReady", "goAround"] as const;
 export type ContactKind = (typeof contactKinds)[number];
 
 export const headcountKinds = ["all", "markCount"] as const;
@@ -80,6 +80,7 @@ export function warriorSymbolFieldOf<Coin extends CoinKind>(coin: Coin): `${Coin
 export const warriorSymbolFields = coinKinds.map(warriorSymbolFieldOf);
 export const defendingMultiplier = 2;
 export const structureStrength = 4;
+export const standReadyDistance = 3;
 export const soldiersPerFusion = 3;
 export const winningTerritoryShare = 0.75;
 export const previewHourCount = 5;

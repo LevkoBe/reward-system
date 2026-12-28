@@ -247,9 +247,17 @@ export class KingdomMap {
     return structure !== undefined && structure.memberId !== memberId;
   }
 
-  isEnemyOccupied(memberId: string, square: number): boolean {
+  isEnemySoldier(memberId: string, square: number): boolean {
     const soldier = this.soldierOn(square);
-    return (soldier !== undefined && soldier.memberId !== memberId) || this.isEnemyStructure(memberId, square);
+    return soldier !== undefined && soldier.memberId !== memberId;
+  }
+
+  isEnemySoldierWithin(memberId: string, square: number, distance: number): boolean {
+    return this.board.squaresWithin(square, distance).some((nearbySquare) => this.isEnemySoldier(memberId, nearbySquare));
+  }
+
+  isEnemyOccupied(memberId: string, square: number): boolean {
+    return this.isEnemySoldier(memberId, square) || this.isEnemyStructure(memberId, square);
   }
 
   vacantSquares(): number[] {

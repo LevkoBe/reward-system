@@ -85,6 +85,15 @@ export class Board {
     return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
   }
 
+  squaresWithin(origin: number, distance: number): number[] {
+    const { x, y } = this.pointOf(origin);
+    const offsets = Array.from({ length: 2 * distance + 1 }, (_, index) => index - distance);
+    return offsets
+      .flatMap((dy) => offsets.filter((dx) => Math.abs(dx) + Math.abs(dy) <= distance).map((dx) => ({ x: x + dx, y: y + dy })))
+      .filter((point) => this.containsPoint(point))
+      .map((point) => this.squareAt(point));
+  }
+
   squaresByDistanceFrom(origin: number): readonly number[] {
     return valueOrInserted(this.spiralOrderByOrigin, origin, () => this.spiralOrderFrom(origin));
   }

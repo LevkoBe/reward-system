@@ -24,6 +24,7 @@ export {
   warriorSymbolFields,
   defendingMultiplier,
   structureStrength,
+  standReadyDistance,
   soldiersPerFusion,
   winningTerritoryShare,
   previewHourCount,

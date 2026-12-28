@@ -707,6 +707,7 @@ export const en = {
   "choice.goal.path": "Marks as path",
   "choice.contact.attack": "Attack",
   "choice.contact.holdLine": "Hold the line",
+  "choice.contact.standReady": "Stand ready near enemies",
   "choice.contact.goAround": "Go around",
   "choice.protect.home": "Home",
   "choice.protect.forts": "Forts",

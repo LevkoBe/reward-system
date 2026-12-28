@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { defaultStrategy } from "../../../rules/rules";
+import { defaultStrategy, type ContactKind } from "../../../rules/rules";
+import type { BoardPoint } from "../Board";
+import type { KingdomMap } from "../KingdomMap";
 import { kingdomScenarios, scenarioMapOf, type ArmySetup } from "../scenarios";
 import { at, kingdomBoard, mapWith, marchScenarioHours, pointsOf } from "./kingdomFixtures";
 
@@ -315,6 +317,74 @@ describe("kingdom strategies", () => {
     holding.setPlan(ann, "all", { targets: [at({ x: 3, y: 0 })], strategy: defaultStrategy });
     marchScenarioHours(holding, 1, 20);
     expect(holding.soldierOn(at({ x: 3, y: 0 }))?.memberId).not.toBe("bob");
+  });
+
+  const marcherWith = (contact: ContactKind): ArmySetup => ({ memberId: ann, home, soldiers: [{ at: { x: 0, y: 0 } }], targets: [{ x: 20, y: 0 }], strategy: { contact } });
+  const bobStandingAt = (point: BoardPoint): ArmySetup => ({ memberId: "bob", home: { x: 25, y: 25 }, soldiers: [{ at: point }] });
+  const setContact = (map: KingdomMap, contact: ContactKind) => map.setPlan(ann, "all", { targets: [at({ x: 20, y: 0 })], strategy: { ...defaultStrategy, contact } });
+
+  it("stand ready stops with two empty cells before an enemy, hold the line right beside it, switching both ways", () => {
+    const map = mapWith([marcherWith("standReady"), bobStandingAt({ x: 8, y: 0 })]);
+    marchScenarioHours(map, 10);
+    expect(pointsOf(map, ann)).toEqual([{ x: 5, y: 0 }]);
+    setContact(map, "holdLine");
+    marchScenarioHours(map, 1, 20);
+    expect(pointsOf(map, ann)).toEqual([{ x: 6, y: 0 }]);
+    setContact(map, "standReady");
+    marchScenarioHours(map, 3, 30);
+    expect(pointsOf(map, ann)).toEqual([{ x: 6, y: 0 }]);
+    setContact(map, "holdLine");
+    marchScenarioHours(map, 5, 40);
+    expect(pointsOf(map, ann)).toEqual([{ x: 7, y: 0 }]);
+  });
+
+  it("stand ready marches on once the enemy is gone", () => {
+    const map = mapWith([marcherWith("standReady"), bobStandingAt({ x: 8, y: 0 })]);
+    marchScenarioHours(map, 10);
+    map.removeSoldier(at({ x: 8, y: 0 }));
+    marchScenarioHours(map, 2, 20);
+    expect(pointsOf(map, ann)).toEqual([{ x: 7, y: 0 }]);
+  });
+
+  it.each([8, 9])("stand ready has stood still for an hour when an enemy from %i cells away arrives beside it", (distance) => {
+    const enemy = { memberId: "bob", home: { x: 25, y: 25 }, soldiers: [{ at: { x: distance, y: 0 } }], targets: [{ x: 0, y: 0 }] };
+    const map = mapWith([marcherWith("standReady"), enemy]);
+    const cellsApart = () => kingdomBoard.manhattanDistance(map.squaresOf(ann)[0], map.squaresOf("bob")[0]);
+    for (let hour = 1; hour <= distance && cellsApart() > 1; hour++) marchScenarioHours(map, 1, hour);
+    expect(cellsApart()).toBe(1);
+    expect(map.isStandingStill(map.squaresOf(ann)[0])).toBe(true);
+  });
+
+  it("stand ready walks up to an empty enemy fort without attacking it", () => {
+    const fort = { x: 6, y: 0 };
+    const map = mapWith([{ ...marcherWith("standReady"), targets: [fort] }, bobStandingAt({ x: 20, y: 20 })], { structures: [{ at: fort, memberId: "bob", coin: "copper" }] });
+    marchScenarioHours(map, 10);
+    expect(pointsOf(map, ann)).toEqual([{ x: 5, y: 0 }]);
+    expect(map.structureOn(at(fort))).toBeDefined();
+  });
+
+  it("stand ready stops midway through an hour on a road", () => {
+    const roads = Array.from({ length: 10 }, (_, x) => ({ at: { x, y: 0 }, coin: "bronze" as const }));
+    const map = mapWith([marcherWith("standReady"), bobStandingAt({ x: 5, y: 0 })], { roads });
+    marchScenarioHours(map, 1);
+    expect(pointsOf(map, ann)).toEqual([{ x: 2, y: 0 }]);
+  });
+
+  it("a comrade marching past swaps with a waiting warrior, but not with one that stands ready", () => {
+    const silverSquareAfterAnHour = (contact: ContactKind) => {
+      const heldMark = { x: 1, y: 1 };
+      const army: ArmySetup = {
+        memberId: ann,
+        home,
+        soldiers: [{ at: heldMark }, { at: { x: 1, y: 0 } }, { at: { x: 2, y: 0 }, coin: "silver" }],
+        planByTroop: { all: { targets: [heldMark], strategy: { contact } }, silver: { targets: [{ x: 0, y: 0 }] } },
+      };
+      const map = mapWith([army, bobStandingAt({ x: 0, y: 2 })]);
+      marchScenarioHours(map, 1);
+      return pointsOf(map, ann).find((point) => map.soldierOn(at(point))!.coin === "silver");
+    };
+    expect(silverSquareAfterAnHour("holdLine")).toEqual({ x: 1, y: 0 });
+    expect(silverSquareAfterAnHour("standReady")).toEqual({ x: 2, y: 0 });
   });
 
   it("go around walks past enemies instead of through them", () => {
