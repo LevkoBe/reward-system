@@ -17,6 +17,14 @@ export function at(point: BoardPoint): number {
   return kingdomBoard.squareAt(point);
 }
 
+export function lineOf(from: BoardPoint, to: BoardPoint): BoardPoint[] {
+  const stepCount = Math.max(Math.abs(to.x - from.x), Math.abs(to.y - from.y));
+  return Array.from({ length: stepCount + 1 }, (_, step) => ({
+    x: from.x + Math.sign(to.x - from.x) * step,
+    y: from.y + Math.sign(to.y - from.y) * step,
+  }));
+}
+
 export function mapWith(armies: readonly ArmySetup[], world: WorldSetup = {}): KingdomMap {
   return scenarioMapOf({ armies, world });
 }

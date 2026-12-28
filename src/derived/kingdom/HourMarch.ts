@@ -1,9 +1,11 @@
 import { copperValueOf, defendingMultiplier, standReadyDistance, structureStrength } from "../../rules/rules";
 import { groupedBy } from "../rowMath";
 import { foughtOut, type Fighter, type FightResult } from "./fight";
+import type { DrawnPath } from "./drawnPaths";
 import { marchGoalBySquareOf, type MarchGoal } from "./goals";
 import { hashedUnit } from "./hashedUnit";
 import type { KingdomMap, Plan, Soldier } from "./KingdomMap";
+import { detourSlowdownOn } from "./pathDistances";
 import { valueOrInserted } from "./valueOrInserted";
 
 interface Intent {
@@ -16,7 +18,6 @@ const attackSalt = 1;
 const arrivalSalt = 2;
 
 export class HourMarch {
-  private readonly pathDistancesBySoldierId = new Map<string, readonly number[]>();
   private readonly goalBySoldierId = new Map<string, MarchGoal>();
   private readonly actedSoldierIds = new Set<string>();
   private readonly foughtSoldierIds = new Set<string>();
@@ -37,24 +38,18 @@ export class HourMarch {
 
   private assignGoals(): void {
     for (const memberId of this.map.memberIds()) {
-      const goalBySquare = marchGoalBySquareOf(this.map, memberId, (plan, goal) => this.pathDistancesOf(memberId, plan, goal));
-      for (const [square, goal] of goalBySquare) {
-        const soldier = this.map.soldierOn(square)!;
-        this.goalBySoldierId.set(soldier.id, goal);
-        this.pathDistancesBySoldierId.set(soldier.id, this.pathDistancesOf(memberId, this.map.planFor(soldier)!, goal.square));
-      }
+      const goalBySquare = marchGoalBySquareOf(this.map, memberId, (plan, goal, path) => this.pathDistancesOf(memberId, plan, goal, path));
+      for (const [square, goal] of goalBySquare) this.goalBySoldierId.set(this.map.soldierOn(square)!.id, goal);
     }
   }
 
-  private pathDistancesOf(memberId: string, plan: Plan, goal: number): readonly number[] {
-    const followsMarks = plan.strategy.goal === "path";
+  private pathDistancesOf(memberId: string, plan: Plan, goal: number, path?: DrawnPath): readonly number[] {
     const heldPosts = this.heldPostsOf(memberId);
     const avoidsEnemies = plan.strategy.contact === "goAround";
-    if (!avoidsEnemies && !followsMarks && heldPosts.size === 0) return this.map.pathDistancesTo(goal);
-    const marks = new Set(plan.targets);
-    const detourSlowdown = this.map.board.squareCount;
-    const isSlow = (square: number) => (followsMarks ? !marks.has(square) : heldPosts.has(square));
-    const key = `${memberId}:${goal}:${avoidsEnemies}:${followsMarks ? plan.targets.join(",") : ""}`;
+    if (!avoidsEnemies && !path && heldPosts.size === 0) return this.map.pathDistancesTo(goal);
+    const detourSlowdown = detourSlowdownOn(this.map.board);
+    const isSlow = (square: number) => (path ? !path.walkSquares.has(square) : heldPosts.has(square));
+    const key = `${memberId}:${goal}:${avoidsEnemies}:${path ? [...path.walkSquares].join(",") : ""}`;
     return valueOrInserted(this.pathDistancesByDetourKey, key, () =>
       this.map.pathDistancesThrough(
         goal,
@@ -86,7 +81,7 @@ export class HourMarch {
       const soldier = this.map.soldierOn(square)!;
       if (this.foughtSoldierIds.has(soldier.id)) return false;
       if (round > 0 && this.map.speedOn(square) <= round) return false;
-      const distances = this.pathDistancesBySoldierId.get(soldier.id);
+      const distances = this.goalBySoldierId.get(soldier.id)?.distances;
       const hasWayToGo = distances !== undefined && distances[square] > 0 && distances[square] !== Infinity;
       return hasWayToGo && !this.isStandingReady(soldier, square);
     });
@@ -98,13 +93,12 @@ export class HourMarch {
 
   private nextSquareOf(from: number, moverSet: ReadonlySet<number>): number | undefined {
     const soldier = this.map.soldierOn(from)!;
-    const distances = this.pathDistancesBySoldierId.get(soldier.id)!;
+    const { square: goalSquare, staysBeside, distances } = this.goalBySoldierId.get(soldier.id)!;
     const { memberId } = soldier;
     const closerSquares = this.map.board
       .neighboursOf(from)
       .filter((neighbour) => distances[neighbour] < distances[from])
       .sort((a, b) => distances[a] - distances[b] || a - b);
-    const { square: goalSquare, staysBeside } = this.goalBySoldierId.get(soldier.id)!;
     const walkableSquares = closerSquares.filter((square) => !staysBeside || square !== goalSquare);
     const freeSquare = walkableSquares.find((square) => this.isEnterable(memberId, square));
     if (freeSquare !== undefined) return freeSquare;

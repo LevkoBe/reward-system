@@ -1,4 +1,15 @@
+import { coinKinds, roadSpeedOf } from "../../rules/rules";
 import type { Board } from "./Board";
+
+const fastestRoadSpeed = Math.max(...coinKinds.map(roadSpeedOf));
+
+export function detourSlowdownOn(board: Board): number {
+  return board.squareCount * fastestRoadSpeed;
+}
+
+export function detourHoursOf(board: Board, distance: number): number {
+  return Math.floor(distance / detourSlowdownOn(board));
+}
 
 class SquareQueueByDistance {
   private readonly heap: { square: number; distance: number }[] = [];

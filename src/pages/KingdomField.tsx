@@ -49,7 +49,7 @@ export function KingdomField({ map, lastSeenMap, memberId, commands, isPlayable,
   const view = useKingdomView(shownMap, memberId, draft);
 
   const clearDraft = () => setDraftSquares(noDraftSquares);
-  const addDraftSquares = (squares: readonly number[]) => setDraftSquares((drafts) => [...new Set([...drafts, ...squares])]);
+  const addDraftSquares = (squares: readonly number[]) => setDraftSquares((drafts) => [...drafts, ...squares]);
   const toggleWarriorsOn = (square: number) => {
     const soldier = shownMap.soldierOn(square);
     if (soldier?.memberId === memberId) marchStrategy.toggleCoin(soldier.coin);

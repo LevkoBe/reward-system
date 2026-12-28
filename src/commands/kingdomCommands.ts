@@ -37,7 +37,7 @@ export function build(
   building: BuildingKind,
   at = now(),
 ): boolean {
-  const ownSquares = squares.filter((square) => map.isHeldBy(memberId, square) && !map.roadCoinOn(square) && !map.structureOn(square));
+  const ownSquares = [...new Set(squares)].filter((square) => map.isHeldBy(memberId, square) && !map.roadCoinOn(square) && !map.structureOn(square));
   if (ownSquares.length === 0 || map.winner) return false;
   tables.kingdomOrders.insert({ memberId, game: map.gameInfo.game, kind: "build", squares: ownSquares, building, at });
   return true;

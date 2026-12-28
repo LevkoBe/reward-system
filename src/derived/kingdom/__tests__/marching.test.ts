@@ -3,7 +3,7 @@ import { defaultStrategy, type ContactKind } from "../../../rules/rules";
 import type { BoardPoint } from "../Board";
 import type { KingdomMap } from "../KingdomMap";
 import { kingdomScenarios, scenarioMapOf, type ArmySetup } from "../scenarios";
-import { at, kingdomBoard, mapWith, marchScenarioHours, pointsOf } from "./kingdomFixtures";
+import { at, kingdomBoard, lineOf, mapWith, marchScenarioHours, pointsOf } from "./kingdomFixtures";
 
 const ann = "ann";
 const home = { x: 8, y: 8 };
@@ -80,10 +80,7 @@ describe("kingdom strategies", () => {
     expect(map.heldTargetsOf(ann).sort((a, b) => a - b)).toEqual(heldMarks.map(at).sort((a, b) => a - b));
   });
 
-  const pathMarks = [
-    ...Array.from({ length: 7 }, (_, index) => ({ x: 4, y: 4 + index })),
-    ...Array.from({ length: 6 }, (_, index) => ({ x: 5 + index, y: 10 })),
-  ];
+  const pathMarks = [...lineOf({ x: 4, y: 4 }, { x: 4, y: 10 }), ...lineOf({ x: 5, y: 10 }, { x: 10, y: 10 })];
 
   it("marks as path walks along the marks to the farthest one instead of cutting the corner", () => {
     const map = mapWith([{ memberId: ann, home: { x: 4, y: 2 }, soldiers: [{ at: { x: 4, y: 3 } }], targets: pathMarks, strategy: { goal: "path" } }]);

@@ -31,7 +31,7 @@ const applyByOrderKind: Record<KingdomOrderKind, (map: KingdomMap, order: NewKin
     if (wantedHome !== undefined) map.settleHome(memberId, wantedHome);
   },
   plan: (map, { memberId, coin, strategy }, squares) => {
-    if (isTroop(coin)) map.setPlan(memberId, coin, { targets: [...new Set(squares)], strategy: validStrategy(strategy) });
+    if (isTroop(coin)) map.setPlan(memberId, coin, { targets: squares, strategy: validStrategy(strategy) });
   },
   hold: (map, { memberId, coin, strategy }) => {
     if (isTroop(coin)) map.hold(memberId, coin, validStrategy(strategy));

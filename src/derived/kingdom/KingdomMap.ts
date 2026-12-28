@@ -184,7 +184,7 @@ export class KingdomMap {
 
   planAfterMarch(memberId: string, { troop, targets, strategy }: MarchOrder): Plan {
     const plannedTargets = this.planByTroopOf(memberId).get(troop)?.targets ?? [];
-    return { targets: [...new Set([...plannedTargets, ...targets])], strategy };
+    return { targets: [...plannedTargets, ...targets], strategy };
   }
 
   targetsOf(memberId: string): number[] {
