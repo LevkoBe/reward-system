@@ -6,19 +6,18 @@ import {
 import type { Achievement, Deed, LedgerEntry, Member } from "../data/data";
 import {
   copperValueOfPrice,
-  missedDaysAllowed,
   priceOfShare,
   streakBonusRate,
   streakBonusThresholds,
   type Price,
 } from "../rules/rules";
 import { deedEvents } from "./deedEvents";
+import { streakTurnOptionsOf } from "./streakOptions";
 import { deedPriceOf } from "./itemPrices";
 import { isPublic } from "./Publications";
 import { isBankFunded } from "./deedOwnership";
 import { groupedBy } from "./rowMath";
 import type { EarnRecords } from "./EarnRecords";
-import type { OfferRecords } from "./OfferRecords";
 import { ledgerAmountOf } from "./balance";
 import { achievementBonusOf } from "./achievementBonus";
 import type { OwedEntry } from "./owedEntry";
@@ -33,7 +32,6 @@ export interface GroupProgress {
   members: readonly Member[];
   catalog: AchievementCatalog;
   records: EarnRecords;
-  offers: OfferRecords;
   ledger: readonly LedgerEntry[];
 }
 
@@ -93,10 +91,7 @@ function streakBonusLevelOf(
   now: Date,
 ): number {
   const deedEventsOnly = events.filter((event) => event.key === deed.id);
-  const { best } = streak(deedEventsOnly, {
-    maxMissedDays: missedDaysAllowed,
-    now,
-  });
+  const { best } = streak(deedEventsOnly, { ...streakTurnOptionsOf(deed), now });
   return levelOf(best, {
     type: "thresholds",
     thresholds: streakBonusThresholds,
@@ -104,8 +99,8 @@ function streakBonusLevelOf(
 }
 
 function streakBonusOf(deed: Deed, level: number): Price {
-  const streakDays = streakBonusThresholds[level - 1];
-  return priceOfShare(copperValueOfPrice(deedPriceOf(deed)) * streakDays, streakBonusRate);
+  const streakLength = streakBonusThresholds[level - 1];
+  return priceOfShare(copperValueOfPrice(deedPriceOf(deed)) * streakLength, streakBonusRate);
 }
 
 function owedStreakBonuses(
@@ -130,7 +125,7 @@ function owedStreakBonuses(
 }
 
 export function owedBonuses(
-  { members, catalog, records, offers, ledger }: GroupProgress,
+  { members, catalog, records, ledger }: GroupProgress,
   now: Date,
 ): OwedEntry[] {
   const automatic = catalog.achievements.filter(
@@ -144,15 +139,8 @@ export function owedBonuses(
       const memberLedger = ledgerByMemberId.get(member.id) ?? [];
       const memberCatalog = { ...catalog, deeds: deedsByOwnerId.get(member.id) ?? [] };
       const habits = memberCatalog.deeds.filter((deed) => isRepeatable(deed) && isBankFunded(deed));
-      const events = deedEvents(records.approvedSteps(member.id));
-      const betsWon = offers.betWinsOf(member.id).length;
-      const achievements = new MemberAchievements(
-        events,
-        betsWon,
-        memberCatalog,
-        memberLedger,
-        now,
-      );
+      const events = deedEvents(records.approvedCompletions(member.id));
+      const achievements = new MemberAchievements(events, memberCatalog, memberLedger, now);
       return [
         ...owedAchievementBonuses(
           member.id,

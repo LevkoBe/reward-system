@@ -65,7 +65,7 @@ The app opens on the Inbox, and its tab shows how many entries wait.
 
 | Entry | What you do |
 | --- | --- |
-| **Day's work** | One player's submitted day: one line per deed the bank pays for, with the net it earned, a line per missed deed, and the payout. Every line starts paid. **×** on a line leaves it unpaid, with an optional note saying why, and the payout updates; **↶** pays it after all. **Pay** (the bank pays the payout) or **Reject** the whole day. An unpaid line doesn't count as done, and the player sees it and your note in the Log. A random-deed or star bonus shows as a badge. A day worth zero or less pays nothing. |
+| **Day's work** | One player's submitted day: one line per deed the bank pays for, with the net it earned, a line per missed deed, a line with a percentage for a deed whose steps are partly done, such as "Read a book · 67%", and the payout. Every line starts paid. **×** on a line leaves it unpaid, with an optional note saying why, and the payout updates; **↶** pays it after all. **Pay** (the bank pays the payout) or **Reject** the whole day. An unpaid line doesn't count as done, and the player sees it and your note in the Log. A random-deed or star bonus shows as a badge. A day worth zero or less pays nothing. |
 | **Order** | An order for a group reward. **Approve**, then **Deliver** once it's given, or **Reject**. |
 | **A request to the bank or the group** | Its first line says what the player asks: that the bank pay for a deed they wrote, that it pay for their changed copy of a store deed, or that the group take a reward or achievement. Under the buttons, the row says what **Approve** and **Decline** each do. Set the price before approving (for an achievement, its bonus rate); the deed's time estimate and examples are shown to help. Approving a deed makes the bank pay that player for it, including claims already waiting. When a player changes the name, examples or coin of a deed the bank pays for, it comes back here by itself. |
 
@@ -75,7 +75,7 @@ Players' own rewards never reach you: their authors deliver them.
 
 | Tool | What you do there |
 | --- | --- |
-| **Achievements and grants** | Automatic achievements are earned by rules. Grant the manual ones to a player, one level at a time. **Edit** changes an achievement's name, icon, rule, levels and bonus rate; bonuses already paid stay as they were. **Delete** removes it for everyone and opens the rewards it locked. |
+| **Achievements and grants** | Automatic achievements are earned by rules. Grant the manual ones to a player, one level at a time. **Edit** changes an achievement's name, icon, rule, levels and bonus rate; bonuses already paid stay as they were. *Completions* can count all deeds together, each deed, or **Chosen deeds**, whose completions add up; *Streak* takes each deed or the best of the chosen ones. Every player's deed is separate, so choose the copy of each player who should earn it: an achievement on a **Common** deed doesn't count the copies taken from it. **Delete** removes it for everyone and opens the rewards it locked. |
 | **Catalog** | Earn (the store) and Spend trees. Add and edit categories, deeds and rewards, and drag rows to reorder or move them. A category's icon is picked by typing part of its name, such as *cart*, and choosing from the matching icons; achievements pick theirs the same way. Archive what you no longer want offered. |
 | **Members** | Add members, set roles, invite by email (shared groups). **Restart** starts a player over as new: their deeds, orders, progress and coins go; their name, email, look and invite stay. |
 | **Settings** | Group name, currency name, money name (used by price caps), level scale, admin PIN, the random-deed bonus, the starred deed bonus, and the exchange fee in copper (0 makes exchanges free; a waiting exchange keeps the fee it was asked with). |
@@ -104,17 +104,13 @@ Under **Advanced**:
 | Price cap | The most real money the item may cost, such as 1000 for "a toy up to 1000 ₴". Players see it on the reward and may pick anything up to it. You set it, and you confirm it when you approve a player's reward. |
 | Required achievement and level | Locked until the player reaches that achievement level |
 
-### Judging bets
-
-When both players have staked, the bet appears on the **Group** page under **Bets to judge**. Press "*name* won".
-
 ### Automatic payouts
 
 The admin's app writes these by itself, so open the app now and then in a shared group:
 
-- **Streak bonuses:** when a habit's best streak reaches 3, 5, 8, 13, 21… days, the player gets 5% of the deed's price for each day of that streak, rounded to whole coins.
+- **Streak bonuses:** when a habit's best streak reaches 3, 5, 8, 13, 21… of its own periods (days for a daily deed, weeks for a weekly one), the player gets 5% of the deed's price for each period of that streak, rounded to whole coins.
 - **Achievement bonuses:** each new level of an automatic achievement pays its **bonus rate** of the level's target, in copper. At 10%, a level at 50 deeds pays 5 copper, and a level at 1000 pays 100 copper (4 gold). A granted level counts its number as the target. A share under half a copper pays nothing but still counts the level.
-- **Transfers:** accepted gifts, trades, loans, repayments and judged bets.
+- **Transfers:** accepted gifts.
 - **Player payments:** what players pay for their own deeds and get for their own rewards.
 - **Exchanges:** coins players swap in their wallets.
 - **Kingdom:** starts the first game, saves the map once a day at dawn so every app replays only one day, awards the trophy when someone wins, and starts the next game.

@@ -1,6 +1,6 @@
 import type { PeriodOptions } from "@levkobe/c7one-dev/progression";
 
-export { coinKinds, coinRankOf, deedCoins, multipliedPrice, noCoins, copperValueOf, copperValueOfPrice, defaultExchangeFee, exchangeYield, highestCoinFirst, nearestCoinOf, priceOfCopper, priceOfShare } from "./coins";
+export { coinKinds, coinRankOf, deedCoins, multipliedPrice, noCoins, copperValueOf, copperValueOfPrice, defaultExchangeFee, exchangeYield, highestCoinFirst, nearestCoinOf, priceOfCopper, priceOfPortion, priceOfShare } from "./coins";
 export type { CoinKind, DeedCoin, Price } from "./coins";
 export {
   terrainKinds,
@@ -55,7 +55,7 @@ export type Role = (typeof roles)[number];
 export const deedKinds = ["one-time", "planned", "repeatable"] as const;
 export type DeedKind = (typeof deedKinds)[number];
 
-export const claimCauses = ["step", "skip", "roll", "miss"] as const;
+export const claimCauses = ["step", "skip", "roll", "miss", "partial"] as const;
 export type ClaimCause = (typeof claimCauses)[number];
 
 export const stages = ["private", "published", "sponsored", "public"] as const;
@@ -116,10 +116,8 @@ export function isSharedOrOwnedBy(categoryOwnerId: unknown, ownerId: unknown): b
   return categoryOwnerId === undefined || categoryOwnerId === ownerId;
 }
 
-export const offerKinds = ["gift", "trade", "bet", "loan"] as const;
-export type OfferKind = (typeof offerKinds)[number];
-export const offerAnswers = ["accepted", "declined"] as const;
-export type OfferAnswer = (typeof offerAnswers)[number];
+export const giftAnswers = ["accepted", "declined"] as const;
+export type GiftAnswer = (typeof giftAnswers)[number];
 export const entryTypes = [
   "earn",
   "spend",
@@ -138,32 +136,44 @@ export const achievementRuleTypes = [
   "distinct",
   "streak",
   "parallelStreaks",
-  "betsWon",
   "achievements",
   "manual",
 ] as const;
 export type AchievementRuleType = (typeof achievementRuleTypes)[number];
-export const countScopes = ["all", "eachDeed"] as const;
+export const streakScopes = ["eachDeed", "chosenDeeds"] as const;
+export const countScopes = ["all", ...streakScopes] as const;
 export type CountScope = (typeof countScopes)[number];
 
+export type DeedScope = { scope: "eachDeed" } | { scope: "chosenDeeds"; deedIds: string[] };
+
 export type AchievementRule =
-  | { type: "count"; scope: CountScope; levels: number[] }
+  | ({ type: "count"; levels: number[] } & ({ scope: "all" } | DeedScope))
   | { type: "distinct"; levels: number[] }
-  | { type: "streak"; levels: number[] }
-  | { type: "parallelStreaks"; days: number; levels: number[] }
-  | { type: "betsWon"; levels: number[] }
+  | ({ type: "streak"; levels: number[] } & DeedScope)
+  | { type: "parallelStreaks"; streakLength: number; levels: number[] }
   | { type: "achievements"; levels: number[] }
   | { type: "manual"; levels: number[] };
+
+export function chosenDeedIdsOf(rule: AchievementRule): string[] {
+  return "deedIds" in rule ? rule.deedIds : [];
+}
 
 export function isOneOf(choices: readonly string[], value: unknown): boolean {
   return typeof value === "string" && choices.includes(value);
 }
 
+const isCompleteRuleByType: Partial<Record<string, (rule: Record<string, unknown>) => boolean>> = {
+  count: (rule) => isOneOf(countScopes, rule.scope),
+  streak: (rule) => isOneOf(streakScopes, rule.scope),
+  parallelStreaks: (rule) => typeof rule.streakLength === "number",
+  distinct: (rule) => rule.of !== "categories",
+};
+
 export function isAchievementRule(value: unknown): value is AchievementRule {
   const rule = (value ?? {}) as Record<string, unknown>;
-  const hasKnownScope = rule.type !== "count" || isOneOf(countScopes, rule.scope);
-  const countsCategories = rule.type === "distinct" && rule.of === "categories";
-  return isOneOf(achievementRuleTypes, rule.type) && Array.isArray(rule.levels) && hasKnownScope && !countsCategories;
+  const isComplete = isCompleteRuleByType[String(rule.type)]?.(rule) ?? true;
+  const namesItsDeeds = rule.scope !== "chosenDeeds" || Array.isArray(rule.deedIds);
+  return isOneOf(achievementRuleTypes, rule.type) && Array.isArray(rule.levels) && isComplete && namesItsDeeds;
 }
 
 export const periodOptions: PeriodOptions = { weekStartsOn: 1 };
@@ -180,7 +190,7 @@ export type DeedSort = (typeof deedSorts)[number];
 export const colorBys = ["category", "tag", "price"] as const;
 export type ColorBy = (typeof colorBys)[number];
 
-export function missedDaysAllowed(streakLength: number): number {
+export function missedTurnsAllowed(streakLength: number): number {
   return String(streakLength).length;
 }
 

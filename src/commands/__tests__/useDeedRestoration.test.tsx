@@ -40,7 +40,7 @@ async function groupWithCompletedDeed() {
     current().achievementTable.insert({
       name: "Steady",
       icon: "flame",
-      rule: { type: "streak", levels: [1] },
+      rule: { type: "streak", scope: "eachDeed", levels: [1] },
       bonusRate: 0,
       stage: "public",
       revision: 0,

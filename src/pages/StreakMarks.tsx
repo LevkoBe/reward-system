@@ -4,13 +4,13 @@ import { IconBadge } from "./IconBadge";
 import { IconRimBadge } from "./IconRimBadge";
 
 export function StreakBadge({ streak }: { streak: number }) {
-  const { tn } = useI18n();
-  return <IconBadge icon={Flame} label={tn("earn.streak", streak)} variant="warning" count={streak} />;
+  const { t } = useI18n();
+  return <IconBadge icon={Flame} label={t("earn.streak", { count: streak })} variant="warning" count={streak} />;
 }
 
 function StreakRimMarker({ streak }: { streak: number }) {
-  const { tn } = useI18n();
-  return <IconRimBadge icon={Flame} label={tn("earn.streak", streak)} variant="warning" count={streak} />;
+  const { t } = useI18n();
+  return <IconRimBadge icon={Flame} label={t("earn.streak", { count: streak })} variant="warning" count={streak} />;
 }
 
 export function streakRimMarkers(streak: number) {

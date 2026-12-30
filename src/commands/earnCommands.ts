@@ -2,7 +2,8 @@ import { addDays, startOfDay } from "@levkobe/c7one-dev";
 import type { Claim, Deed, Submission } from "../data/data";
 import {
   bankPriceLookupOf,
-  deedsAtStake,
+  bankFundedWorkOf,
+  dayWorkOf,
   standingPeriodStartOf,
   ledgerAmountOf,
   revocableMissClaimsThisPeriod,
@@ -11,8 +12,10 @@ import {
   earnsClaimBonus,
   rowById,
   type BonusPriceByKind,
+  type DayWork,
   type DeclinedLine,
   type EarnRecords,
+  type PartialShare,
 } from "../derived/derived";
 import { noCoins, type ClaimCause } from "../rules/rules";
 import { now, type WriterOf } from "./writers";
@@ -45,6 +48,13 @@ function untickEveryStepSince(tables: EarnTables, records: EarnRecords, memberId
   for (const tick of records.stepTicksSince(memberId, deed.id, since)) tables.stepTicks.remove(tick.id);
 }
 
+function sharePaidBeforeCompletion(records: EarnRecords, memberId: string, deed: Deed, delta: StepSign, since: Date | undefined): number | undefined {
+  const completionCount = records.netClaimed(memberId, deed.id, since);
+  const isFirstCompletion = Math.min(completionCount, completionCount + delta) === 0;
+  const paidShare = isFirstCompletion ? records.paidShareSince(memberId, deed.id, since) : 0;
+  return paidShare > 0 ? paidShare : undefined;
+}
+
 export function claim(
   tables: EarnTables,
   records: EarnRecords,
@@ -53,13 +63,14 @@ export function claim(
   delta: StepSign,
   at = now(),
 ): void {
+  const since = standingPeriodStartOf(deed, new Date(at));
   const opposite = records.newestPendingClaim(memberId, deed.id, -delta);
   if (opposite) tables.claims.remove(opposite.id);
   else {
     const cause = stepCauseOf(records, memberId, deed, delta);
-    tables.claims.insert({ memberId, deedId: deed.id, sign: delta, cause, at });
+    const shareBefore = sharePaidBeforeCompletion(records, memberId, deed, delta, since);
+    tables.claims.insert({ memberId, deedId: deed.id, sign: delta, cause, shareBefore, at });
   }
-  const since = standingPeriodStartOf(deed, new Date(at));
   if (records.netClaimed(memberId, deed.id, since) + delta < 1) untickEveryStepSince(tables, records, memberId, deed, since);
 }
 
@@ -137,16 +148,14 @@ export function unskip(tables: EarnTables, records: EarnRecords, memberId: strin
   removeClaims(tables, records.skipClaimsOf(memberId, deed.id, standingPeriodStartOf(deed, today)));
 }
 
-export function submit(
-  tables: EarnTables,
-  records: EarnRecords,
-  memberId: string,
-  missedDeeds: readonly Deed[],
-  at = now(),
-): void {
-  if (!records.hasWorkToSubmit(memberId, missedDeeds)) return;
-  for (const deed of missedDeeds) miss(tables, memberId, deed, at);
-  tables.submissions.insert({ memberId, at });
+function claimPartialShare(tables: EarnTables, memberId: string, { deed, shareBefore, shareAfter }: PartialShare, at: string): void {
+  tables.claims.insert({ memberId, deedId: deed.id, sign: 1, cause: "partial", shareBefore, shareAfter, at });
+}
+
+export function submit(tables: EarnTables, records: EarnRecords, memberId: string, work: DayWork, at = now()): void {
+  for (const deed of work.missedDeeds) miss(tables, memberId, deed, at);
+  for (const share of work.partialShares) claimPartialShare(tables, memberId, share, at);
+  if (records.hasWorkToSubmit(memberId, bankFundedWorkOf(work))) tables.submissions.insert({ memberId, at });
 }
 
 function lastMomentOfDay(day: Date): Date {
@@ -163,8 +172,8 @@ export function submitLastActiveDay(
   const lastActiveAt = records.lastUnsubmittedActivityAt(memberId, startOfDay(today));
   if (lastActiveAt === undefined) return;
   const dayEnd = lastMomentOfDay(new Date(lastActiveAt));
-  const missedDeeds = deedsAtStake(worksheet, { memberId, records: records.asOf(dayEnd), now: dayEnd });
-  submit(tables, records, memberId, missedDeeds, dayEnd.toISOString());
+  const work = dayWorkOf(worksheet, { memberId, records: records.asOf(dayEnd), now: dayEnd });
+  submit(tables, records, memberId, work, dayEnd.toISOString());
 }
 
 const noBonuses: BonusPriceByKind = { roll: noCoins, star: noCoins };

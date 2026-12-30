@@ -1,6 +1,6 @@
 import type { IconName } from "lucide-react/dynamic";
 import type { SeedLocale } from "../i18n/i18n";
-import type { AchievementRule, CoinKind, LevelScale, Period, Side } from "../rules/rules";
+import type { AchievementRuleType, CoinKind, CountScope, DeedCoin, LevelScale, Period, Side } from "../rules/rules";
 import achievementsFile from "./achievements.json";
 import categoriesFile from "./categories.json";
 import economyFile from "./economy.json";
@@ -15,10 +15,18 @@ interface SeedCategory {
   name: LocalizedText;
 }
 
+export interface SeedAchievementRule {
+  type: AchievementRuleType;
+  levels: number[];
+  scope?: CountScope;
+  deedKeys?: string[];
+  streakLength?: number;
+}
+
 interface SeedAchievement {
   key: string;
   icon: IconName;
-  rule: AchievementRule;
+  rule: SeedAchievementRule;
   bonusRate: number;
   name: LocalizedText;
 }
@@ -30,9 +38,11 @@ interface SeedEconomy {
 }
 
 export interface SeedDeed {
+  key?: string;
   name: LocalizedText;
   category: string;
-  coin: CoinKind;
+  coin: DeedCoin;
+  steps?: LocalizedText[];
   repeat?: Period;
   due?: Period;
 }

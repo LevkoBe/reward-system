@@ -46,8 +46,8 @@ function rowFiltersByPart({ claims, submissions }: RowsByTable): Record<Progress
     achievementsEarned: { ledger: isAchievementBonus },
     coinsAndOrders: {
       orders: everyRow,
-      offers: everyRow,
-      acceptances: everyRow,
+      gifts: everyRow,
+      giftAnswers: everyRow,
       exchanges: everyRow,
       reviews: (row) => !isDeedReview(row),
       sponsorReviews: (row) => !isDeedReview(row),

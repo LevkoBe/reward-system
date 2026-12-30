@@ -10,7 +10,7 @@ const firstDay = new Date(2026, 2, 2, 12);
 const thirdDay = new Date(2026, 2, 4, 12);
 
 function claimOn(id: string, at: Date): Claim {
-  return { id, memberId: "ann", deedId: dishes.id, sign: 1, at: at.toISOString() } as Claim;
+  return { id, memberId: "ann", deedId: dishes.id, sign: 1, cause: "step", at: at.toISOString() } as Claim;
 }
 
 function entry(type: LedgerEntry["type"], amount: number, at: Date, requestId?: string): LedgerEntry {

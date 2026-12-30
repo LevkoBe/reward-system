@@ -1,5 +1,5 @@
 import type { Claim, Deed, Reward } from "../data/data";
-import { multipliedPrice, noCoins, type DeedCoin, type Price } from "../rules/rules";
+import { multipliedPrice, noCoins, priceOfPortion, type DeedCoin, type Price } from "../rules/rules";
 import { isBankFunded } from "./deedOwnership";
 import type { DeedPriceLookup } from "./EarnRecords";
 import { Purse } from "./Purse";
@@ -17,8 +17,8 @@ export function stakeOf(deedsAtStake: readonly Deed[]): Purse {
   return Purse.of(deedsAtStake.filter(isBankFunded).map((deed) => multipliedPrice(deedPriceOf(deed), -1)));
 }
 
-export function claimPriceOf(claim: Pick<Claim, "sign">, deed: Pick<Deed, "coin">): Price {
-  return multipliedPrice(deedPriceOf(deed), claim.sign);
+export function claimPriceOf({ sign, shareBefore = 0, shareAfter = 1 }: Claim, deedPrice: Price): Price {
+  return multipliedPrice(priceOfPortion(deedPrice, shareBefore, shareAfter), sign);
 }
 
 export function deedCoinOf(price: Price): DeedCoin {

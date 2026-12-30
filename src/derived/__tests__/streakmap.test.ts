@@ -44,6 +44,14 @@ describe("streakmap", () => {
     expect(row.cells[29].date.getDate()).toBe(31);
   });
 
+  it("counts a weekly deed's streak in weeks and marks only the days it was done", () => {
+    const weekly = deedRow({ id: "weekly", repeat: "week" });
+    const claims = [14, 7, 1].map((dayCount) => claimBefore(dayCount, "step", weekly));
+    const [row] = rowsWith(claims, [weekly]);
+    expect(row.currentStreak).toBe(3);
+    expect(row.cells.filter(({ mark }) => mark === "done").map(({ streak }) => streak)).toEqual([1, 2, 3]);
+  });
+
   it("leaves out one-time deeds and deeds without a mark in those days, longest current streak first", () => {
     const [walk, once, old] = [deedRow({ id: "walk" }), deedRow({ id: "once", repeat: "never" }), deedRow({ id: "old" })];
     const claims = [claimBefore(0, "step"), claimBefore(1, "step", walk), claimBefore(0, "step", walk), claimBefore(0, "step", once), claimBefore(35, "step", old)];

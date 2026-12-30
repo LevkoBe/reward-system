@@ -11,8 +11,8 @@ const sourceRowsByTable: Record<string, TestRow[]> = {
   stepTicks: [],
   rolls: [],
   orders: [{ id: "order" }],
-  offers: [],
-  acceptances: [],
+  gifts: [],
+  giftAnswers: [],
   exchanges: [],
   sponsorReviews: [{ id: "claimSponsorReview", requestId: "claim" }],
   reviews: [

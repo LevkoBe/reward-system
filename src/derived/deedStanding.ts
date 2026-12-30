@@ -25,8 +25,17 @@ export function standingOf(deed: Deed, context: StandingContext): DeedStanding {
   return standingSince(deed, standingPeriodStartOf(deed, context.now), context);
 }
 
+export function tickedShareOf(deed: Deed, { memberId, records, now }: StandingContext): number {
+  const steps = deed.steps ?? [];
+  if (steps.length === 0) return 0;
+  const tickedSteps = records.tickedStepsSince(memberId, deed, standingPeriodStartOf(deed, now));
+  return steps.filter((step) => tickedSteps.has(step)).length / steps.length;
+}
+
 export function deedsAtStake(deeds: readonly Deed[], context: StandingContext): Deed[] {
-  return deeds.filter((deed) => isDueOn(deed, context.now) && standingOf(deed, context) === "open");
+  return deeds.filter(
+    (deed) => isDueOn(deed, context.now) && standingOf(deed, context) === "open" && tickedShareOf(deed, context) === 0,
+  );
 }
 
 export function revocableMissClaimsThisPeriod(deed: Deed, { memberId, records, now }: StandingContext): Claim[] {

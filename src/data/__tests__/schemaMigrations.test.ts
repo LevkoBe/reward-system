@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { schema } from "../schema";
 
-function migrated(tableName: "deeds" | "rewards" | "achievements" | "claims" | "offers" | "ledger" | "exchanges" | "profiles", storedRow: Record<string, unknown>, storedVersion: number) {
+function migrated(tableName: "deeds" | "rewards" | "achievements" | "claims" | "ledger" | "exchanges" | "profiles", storedRow: Record<string, unknown>, storedVersion: number) {
   return schema[tableName].options.migrate!(storedRow, storedVersion)!;
 }
 
@@ -149,6 +149,22 @@ describe("retiring achievements that count categories", () => {
   });
 });
 
+describe("counting streaks in each deed's own periods", () => {
+  const migratedRule = (rule: object) => migrated("achievements", { id: "a", rule, bonusRate: 10 }, 6)?.rule;
+
+  it("lets an old streak rule look at each deed", () => {
+    expect(migratedRule({ type: "streak", levels: [7] })).toEqual({ type: "streak", scope: "eachDeed", levels: [7] });
+  });
+
+  it("turns the days of a parallel-streaks rule into its streak length", () => {
+    expect(migratedRule({ type: "parallelStreaks", days: 7, levels: [2] })).toEqual({ type: "parallelStreaks", streakLength: 7, levels: [2] });
+  });
+
+  it("drops an achievement for won bets", () => {
+    expect(migratedRule({ type: "betsWon", levels: [1] })).toBeUndefined();
+  });
+});
+
 describe("migrating Belevon amounts to coins", () => {
   it("gives an old deed the coin nearest to its Belevons and drops the bills", () => {
     const coinOfBills = (bills: number) => migrated("deeds", { id: "d", repeat: "day", bills }, 6).coin;
@@ -156,9 +172,8 @@ describe("migrating Belevon amounts to coins", () => {
     expect(migrated("deeds", { id: "d", repeat: "day", bills: 3 }, 6)).not.toHaveProperty("bills");
   });
 
-  it("counts every old reward price, offer and ledger amount in bronze", () => {
+  it("counts every old reward price and ledger amount in bronze", () => {
     expect(migrated("rewards", { id: "r", cost: 8 }, 4)).toMatchObject({ cost: 8, coin: "bronze" });
-    expect(migrated("offers", { id: "o", amount: 5, acceptedAt: "2026-01-01" }, 2)).toMatchObject({ amount: 5, coin: "bronze" });
     expect(migrated("ledger", { id: "l", amount: -4 }, 1)).toMatchObject({ amount: -4, coin: "bronze" });
   });
 });

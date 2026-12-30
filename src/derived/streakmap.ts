@@ -1,10 +1,11 @@
-import { addDays, dayKeyOf } from "@levkobe/c7one-dev";
-import { streakDays, type ProgressEvent } from "@levkobe/c7one-dev/progression";
+import { addDays, dayKeyOf, totalByDayKey } from "@levkobe/c7one-dev";
+import { isWithin, streakTurns, type ProgressEvent } from "@levkobe/c7one-dev/progression";
 import type { Claim, Deed } from "../data/data";
-import { missedDaysAllowed, streakmapDayCount } from "../rules/rules";
+import { streakmapDayCount } from "../rules/rules";
 import { daysFrom } from "./daysFrom";
 import { isRepeatable } from "./deedKind";
 import { groupedBy } from "./rowMath";
+import { streakTurnOptionsOf } from "./streakOptions";
 
 export type StreakmapMark = "done" | "missed" | "skipped";
 
@@ -32,18 +33,18 @@ function dayKeysOf(claims: readonly Claim[], cause: Claim["cause"]): Set<string>
 }
 
 function streakmapRowOf(deed: Deed, completions: readonly ProgressEvent[], skipsAndMisses: readonly Claim[], now: Date): StreakmapRow {
-  const days = streakDays(completions, { maxMissedDays: missedDaysAllowed, now });
-  const dayByKey = new Map(days.map((day) => [dayKeyOf(day.date), day]));
+  const turns = streakTurns(completions, { ...streakTurnOptionsOf(deed), now });
+  const completionCountByDayKey = totalByDayKey(completions, (completion) => new Date(completion.at), (completion) => completion.amount);
   const missedDayKeys = dayKeysOf(skipsAndMisses, "miss");
   const skippedDayKeys = dayKeysOf(skipsAndMisses, "skip");
   const markOn = (dayKey: string): StreakmapMark | undefined => {
-    if (dayByKey.get(dayKey)?.isCounted) return "done";
+    if ((completionCountByDayKey.get(dayKey) ?? 0) > 0) return "done";
     if (missedDayKeys.has(dayKey)) return "missed";
     return skippedDayKeys.has(dayKey) ? "skipped" : undefined;
   };
   const cells = daysFrom(addDays(now, 1 - streakmapDayCount), now).map((date) => {
-    const dayKey = dayKeyOf(date);
-    return { date, mark: markOn(dayKey), streak: dayByKey.get(dayKey)?.length ?? 0 };
+    const turn = turns.find((candidate) => isWithin(date, candidate));
+    return { date, mark: markOn(dayKeyOf(date)), streak: turn?.length ?? 0 };
   });
   return { deed, currentStreak: cells[cells.length - 1].streak, cells };
 }

@@ -1,8 +1,26 @@
 # Plans
 
+- [ ] steps count partial completion and reward. For example, if 2/3 steps completed for a bronze task, give 2 copper; if 2/5 steps, round up mathematically, i.e., to 1 copper, etc.
+- [ ] achievements
+  - [ ] change "levels" field to chips, as any other comma-separated-list field
+  - [ ] counts: extend to:
+    - [ ] "Each deed"
+    - [ ] "All together"
+    - [ ] "One deed"
+      - [ ] appears a field for deed selection
+        - [ ] Example 1: "Finish a project" [completions]. This is one of the most advanced deeds. Counts whenever you finish a big project. Give one unique coin. Hence it signifies a complete path from ideation to full implementation and counts as "a thing finished". Therefore, there is a reason to make such a task a pivot for the achievement about carrying things up till the end.
+        - [ ] Example 2: "Restart a failed project" [completions]. This would be a new "deed", but rather a tracker for this achievement. It represents a significant investment of your time and energy which consequently failed, especially if due to external reasons. After which you started anew, repeating all the efforts you've already given. This could be the currently inactive "Never back down" achievement
+        - [ ] Example 3-5: ["Yearly goals"|"Monthly goals"|"Weekly goals"] [complete-completion] [streaks] (could be called "Oracle" achievement). Counts a complete (in this case, 3-step: "define", "break", "complete") completion streaks
+- [ ] custom colors for avatar drawing
+- [ ] remove the bet, trade, and loan features along with any corresponding functionalities like achievements. Also, for the "gift" dialog, keep all fields on a new line
+
 # Ideation
 
-- [ ] steps count partial completion and reward
+- [ ] full-screen map
+- [ ] "announcements": publish a message visible on app open (similar to how achievements show up). Can be published by either party:
+  - [ ] admin: a featured task, a call to action, a recommendation, an update, etc
+  - [ ] player: a sponsored deed, message to all, etc
+  - [ ] app: last update changes
 
 # When I have no other changes to make
 

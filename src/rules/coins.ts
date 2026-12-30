@@ -45,6 +45,17 @@ export function priceOfShare(copper: number, percent: number): Price {
   return priceOfCopper((copper * percent) / 100);
 }
 
+function exactPriceOf(copper: number): Price {
+  if (copper === 0) return noCoins;
+  const coin = highestCoinFirst.find((candidate) => copper % copperValueOf(candidate) === 0) ?? "copper";
+  return { count: copper / copperValueOf(coin), coin };
+}
+
+export function priceOfPortion(price: Price, shareBefore: number, shareAfter: number): Price {
+  const roundedCopperUpTo = (share: number) => Math.round(copperValueOfPrice(price) * share);
+  return exactPriceOf(roundedCopperUpTo(shareAfter) - roundedCopperUpTo(shareBefore));
+}
+
 export const defaultExchangeFee = 1;
 
 export function exchangeYield(from: CoinKind, to: CoinKind, giveCount: number, feeInCopper: number): number {

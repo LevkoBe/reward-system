@@ -6,7 +6,7 @@ import { useI18n } from "../i18n/i18n";
 import { MemberTotals } from "./MemberTotals";
 
 export function ProfileStatsStrip({ memberId }: { memberId: string }) {
-  const { t, tn } = useI18n();
+  const { t } = useI18n();
   const achievements = useRows("achievements");
   const memberAchievements = useMemberAchievements(memberId);
   const stats = useMemberStats(memberId);
@@ -16,7 +16,7 @@ export function ProfileStatsStrip({ memberId }: { memberId: string }) {
   return (
     <Box flow="column" width="fill">
       <MemberTotals memberId={memberId} />
-      <Item icon={Flame} trailing={tn("stats.streakDays", stats.bestStreak())}>
+      <Item icon={Flame} trailing={stats.bestStreak()}>
         {t("profile.bestStreak")}
       </Item>
       <Item

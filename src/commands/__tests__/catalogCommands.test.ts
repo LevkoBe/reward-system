@@ -126,7 +126,7 @@ describe("duplicates in Common", () => {
 
   it("archives a claimed duplicate instead of deleting it", () => {
     const deeds = [storeDeedRow({ id: "first", name: "Read" }), storeDeedRow({ id: "claimed", name: "Read" })];
-    removeSuggested(deeds, [], [{ id: "c", deedId: "claimed", memberId: ann, sign: 1, cause: "step", at: nextTime(), note: undefined }]);
+    removeSuggested(deeds, [], [{ id: "c", deedId: "claimed", memberId: ann, sign: 1, cause: "step", at: nextTime(), note: undefined, shareBefore: undefined, shareAfter: undefined }]);
     expect(deeds.map((deed) => [deed.id, deed.archived])).toEqual([["first", false], ["claimed", true]]);
   });
 });

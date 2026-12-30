@@ -129,11 +129,9 @@ Use two Google accounts: the admin's own, plus a second one in a private window 
 4. Claim a Deed as the player, then approve it as the admin. Both devices show it within about 30 seconds.
 5. Open the spreadsheet in Google Sheets as the player. The `ledger` tab can't be edited.
 
-**v4: offers**
+**v4: gifts**
 1. As the player, send the admin a gift. Accept it on the admin's device.
-2. Lend and repay, from both sides.
-3. Make a bet between two players, then name the winner as the admin.
-4. Draw an avatar on Profile and check it on Group.
+2. Draw an avatar on Profile and check it on Group.
 
 ## 9. Checks before every release
 
@@ -160,5 +158,5 @@ npm run build
 ## 10. Things that are by design
 
 - **The admin PIN** only adds friction on a shared device. It's not security. In a shared group the real protection is Google's: players can't edit the admin's tabs.
-- **Automatic writes happen in the admin's app:** streak and achievement bonuses, and transfers from accepted offers. In a shared group they appear once the admin opens the app.
+- **Automatic writes happen in the admin's app:** streak and achievement bonuses, and transfers from accepted gifts. In a shared group they appear once the admin opens the app.
 - **Unverified on purpose.** Verification for the Sheets scope needs a demo video and Google's review; for a family, the one-time warning and the 100-account cap are fine.

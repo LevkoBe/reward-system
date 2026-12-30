@@ -1,5 +1,6 @@
 import type { Claim, Deed } from "../data/data";
 import type { Price } from "../rules/rules";
+import { isCompletion } from "./claimKinds";
 
 export const claimBonusKinds = ["roll", "star"] as const;
 export type ClaimBonusKind = (typeof claimBonusKinds)[number];
@@ -15,5 +16,5 @@ export function claimBonusKey(kind: ClaimBonusKind, claimId: string): string {
 }
 
 export function earnsClaimBonus(kind: ClaimBonusKind, claim: Claim, deed: Deed | undefined): boolean {
-  return claim.sign > 0 && earnsBonusByKind[kind](claim, deed);
+  return isCompletion(claim) && claim.sign > 0 && earnsBonusByKind[kind](claim, deed);
 }

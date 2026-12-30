@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Member } from "../../data/data";
 import { claim, submit } from "../../commands/commands";
-import { deedRow, memoryGroup, nextTime } from "../../commands/__tests__/memoryGroup";
+import { deedRow, memoryGroup, nextTime, noDayWork } from "../../commands/__tests__/memoryGroup";
 import { inboxOf, Publications } from "../derived";
 
 const mentor = { id: "mentor", name: "Mentor", role: "admin" } as Member;
@@ -15,7 +15,7 @@ describe("a submitted day in the mentor's inbox", () => {
     claim(group.tables, group.records(), ann, brushTeeth, 1, nextTime());
     claim(group.tables, group.records(), ann, brushTeeth, 1, nextTime());
     claim(group.tables, group.records(), ann, tidyRoom, 1, nextTime());
-    submit(group.tables, group.records(), ann, [tidyRoom], nextTime());
+    submit(group.tables, group.records(), ann, { ...noDayWork, missedDeeds: [tidyRoom] }, nextTime());
 
     const [entry] = inboxOf(
       {

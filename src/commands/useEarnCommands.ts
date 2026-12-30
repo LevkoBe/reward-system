@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useTable, type Deed, type Submission } from "../data/data";
-import type { DeclinedLine } from "../derived/derived";
+import type { DayWork, DeclinedLine } from "../derived/derived";
 import { useEarnRecords } from "./useEarnRecords";
 import { useFundedDeeds } from "./useFundedDeeds";
 import { useBonusPriceByKind } from "./useBonusPriceByKind";
@@ -45,7 +45,7 @@ export function useEarnCommands() {
     unmiss: (memberId: string, deed: Deed) => unmiss(tables, records, memberId, deed),
     roll: (memberId: string, candidateDeeds: readonly Deed[]) =>
       roll(tables, records, memberId, candidateDeeds),
-    submit: (memberId: string, missedDeeds: readonly Deed[]) => submit(tables, records, memberId, missedDeeds),
+    submit: (memberId: string, work: DayWork) => submit(tables, records, memberId, work),
     submitLastActiveDay: (memberId: string, worksheet: readonly Deed[]) =>
       submitLastActiveDay(tables, records, memberId, worksheet),
     reviewSubmission: (submission: Submission, verdict: Verdict, declinedLines: readonly DeclinedLine[] = []) =>

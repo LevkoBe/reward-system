@@ -12,7 +12,7 @@ export function BalanceStrip({ memberId }: { memberId: string }) {
   const { t } = useI18n();
   const wallet = useWallet(memberId);
   const day = useDaySubmission(memberId);
-  const pendingWithStake = wallet.pending.plus(day.stake);
+  const pendingAfterSubmit = wallet.pending.plus(day.expectedPay);
   const [isExchanging, setIsExchanging] = useState(false);
   return (
     <Box flow="row" width="fill" className="c7-align flex-wrap gap-x-4 gap-y-2 px-4 py-2 sm:gap-x-6 sm:px-6">
@@ -22,8 +22,8 @@ export function BalanceStrip({ memberId }: { memberId: string }) {
         icon={Hourglass}
         label={t("earn.pending")}
         value={
-          <Unit as="span" data-pending-at-stake={pendingWithStake.copperValue() < 0 || undefined} className="data-pending-at-stake:opacity-50">
-            <PurseBadges purse={pendingWithStake} />
+          <Unit as="span" data-pending-at-stake={pendingAfterSubmit.copperValue() < 0 || undefined} className="data-pending-at-stake:opacity-50">
+            <PurseBadges purse={pendingAfterSubmit} />
           </Unit>
         }
       />

@@ -10,8 +10,8 @@ import { MemberAvatar, useCurrentMember } from "../session/session";
 import { LeaderboardCard } from "./LeaderboardCard";
 import { MemberProfileDialog } from "./MemberProfileDialog";
 import { MemberTotals } from "./MemberTotals";
-import { OfferDialog } from "./OfferDialog";
-import { PendingOffers } from "./PendingOffers";
+import { GiftDialog } from "./GiftDialog";
+import { PendingGifts } from "./PendingGifts";
 import { PeriodSelect } from "./PeriodSelect";
 import { PlayersEarningsCard } from "./PlayersEarningsCard";
 
@@ -70,7 +70,7 @@ function MemberCards({ viewerId }: { viewerId: string }) {
   const members = useRows("members");
   const [shownMember, setShownMember] = useState<Member>();
   const [receiver, setReceiver] = useState<Member>();
-  const startOffer = () => {
+  const startGift = () => {
     setReceiver(shownMember);
     setShownMember(undefined);
   };
@@ -86,11 +86,11 @@ function MemberCards({ viewerId }: { viewerId: string }) {
       {shownMember && (
         <MemberProfileDialog
           member={shownMember}
-          onOffer={shownMember.id === viewerId ? undefined : startOffer}
+          onGift={shownMember.id === viewerId ? undefined : startGift}
           onClose={() => setShownMember(undefined)}
         />
       )}
-      <OfferDialog fromId={viewerId} receiver={receiver} onClose={() => setReceiver(undefined)} />
+      <GiftDialog fromId={viewerId} receiver={receiver} onClose={() => setReceiver(undefined)} />
     </>
   );
 }
@@ -101,7 +101,7 @@ export function GroupPage() {
   return (
     <Box flow="column" width="fill" className="gap-6 p-6">
       <MemberCards viewerId={currentMember.id} />
-      <PendingOffers memberId={currentMember.id} isJudge={currentMember.role === "admin"} />
+      <PendingGifts memberId={currentMember.id} />
       <GroupStandings />
     </Box>
   );

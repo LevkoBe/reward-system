@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Trophy } from "lucide-react";
 import {
   Box,
@@ -11,75 +11,96 @@ import { isMentor, ownershipFor } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import {
   achievementRuleTypes,
+  chosenDeedIdsOf,
   countScopes,
+  streakScopes,
   defaultBonusRate,
   type AchievementRule,
   type AchievementRuleType,
   type CountScope,
+  type DeedScope,
 } from "../rules/rules";
 import { CreateButton } from "./CreateButton";
+import { useDeedChoiceItems } from "./useDeedChoiceItems";
 
-type RuleField = "scope" | "days";
 type RuleValues = Record<string, unknown>;
 
-const ruleFieldsByType: Record<AchievementRuleType, readonly RuleField[]> = {
-  count: ["scope"],
-  distinct: [],
-  streak: [],
-  parallelStreaks: ["days"],
-  betsWon: [],
-  achievements: [],
-  manual: [],
+const scopesByRuleType: Partial<Record<AchievementRuleType, readonly CountScope[]>> = {
+  count: countScopes,
+  streak: streakScopes,
 };
 
 const defaultAchievementIcon = "award";
-const defaultStreakDays = 2;
+const defaultStreakLength = 2;
 
-function ruleOf(
-  type: AchievementRuleType,
-  levels: number[],
-  values: RuleValues,
-): AchievementRule {
-  if (type === "count") return { type, scope: values.scope as CountScope, levels };
-  if (type === "parallelStreaks") return { type, days: Number(values.days), levels };
+function deedScopeOf(values: RuleValues): DeedScope {
+  return values.scope === "chosenDeeds" ? { scope: "chosenDeeds", deedIds: values.deedIds as string[] } : { scope: "eachDeed" };
+}
+
+function ruleOf(type: AchievementRuleType, levels: number[], values: RuleValues): AchievementRule {
+  if (type === "count") return { type, levels, ...(values.scope === "all" ? { scope: "all" } : deedScopeOf(values)) };
+  if (type === "streak") return { type, levels, ...deedScopeOf(values) };
+  if (type === "parallelStreaks") return { type, streakLength: Number(values.streakLength), levels };
   return { type, levels };
 }
 
-function levelsOf(text: string): number[] {
-  return text
-    .split(",")
-    .map((part) => part.trim())
-    .filter(Boolean)
-    .map(Number);
+function levelsOf(levelTexts: readonly string[]): number[] {
+  return [...new Set(levelTexts.map(Number))].sort((left, right) => left - right);
 }
 
-function hasValidLevels(text: string): boolean {
-  const levels = levelsOf(text);
+function areValidLevels(levelTexts: readonly string[]): boolean {
+  const levels = levelsOf(levelTexts);
   return levels.length > 0 && levels.every((level) => Number.isInteger(level) && level > 0);
 }
 
-function useRuleFieldItems(type: AchievementRuleType, savedRule: RuleValues) {
+function useDeedIdsItem(savedRule: AchievementRule | undefined) {
   const { t } = useI18n();
-  const itemByField = {
-    scope: {
-      name: "scope",
-      type: "select" as const,
-      label: t("rule.scope"),
-      validate: true as const,
-      props: {
-        items: countScopes.map((value) => ({ value, label: t(`choice.scope.${value}`) })),
-        defaultValue: String(savedRule.scope ?? countScopes[0]),
-      },
+  const savedDeedIds = useMemo(() => (savedRule ? chosenDeedIdsOf(savedRule) : []), [savedRule]);
+  const items = useDeedChoiceItems(savedDeedIds);
+  return {
+    name: "deedIds",
+    type: "multiCombobox",
+    label: t("rule.deedIds"),
+    description: t("rule.deedIdsHint"),
+    validate: true,
+    props: {
+      items,
+      defaultValues: savedDeedIds.filter((deedId) => items.some(({ value }) => value === deedId)),
+      placeholder: t("rule.deedIdsPlaceholder"),
     },
-    days: {
-      name: "days",
-      type: "number" as const,
-      label: t("rule.days"),
-      validate: true as const,
-      props: { min: 1, defaultValue: Number(savedRule.days ?? defaultStreakDays) },
+  } as const;
+}
+
+function useScopeItems(type: AchievementRuleType, savedRule: AchievementRule | undefined) {
+  const { t } = useI18n();
+  const scopes = scopesByRuleType[type] ?? [];
+  const [scope, setScope] = useState<string | undefined>(savedRule && "scope" in savedRule ? savedRule.scope : scopes[0]);
+  const deedIdsItem = useDeedIdsItem(savedRule);
+  if (scopes.length === 0) return [];
+  const scopeItem = {
+    name: "scope",
+    type: "select",
+    label: t("rule.scope"),
+    validate: true,
+    props: {
+      items: scopes.map((value) => ({ value, label: t(`choice.scope.${value}`) })),
+      defaultValue: scope,
+      onSelect: setScope,
     },
-  };
-  return ruleFieldsByType[type].map((field) => itemByField[field]);
+  } as const;
+  return scope === "chosenDeeds" ? [scopeItem, deedIdsItem] : [scopeItem];
+}
+
+function useStreakLengthItems(type: AchievementRuleType, savedRule: AchievementRule | undefined) {
+  const { t } = useI18n();
+  const streakLengthItem = {
+    name: "streakLength",
+    type: "number",
+    label: t("rule.streakLength"),
+    validate: true,
+    props: { min: 1, defaultValue: savedRule?.type === "parallelStreaks" ? savedRule.streakLength : defaultStreakLength },
+  } as const;
+  return type === "parallelStreaks" ? [streakLengthItem] : [];
 }
 
 function useBonusItems(isMentor: boolean, savedBonusRate = defaultBonusRate) {
@@ -106,7 +127,9 @@ interface AchievementFormProps {
 
 function AchievementContentForm({ member, achievement, submit, onSubmit, type }: AchievementFormProps & { type: AchievementRuleType }) {
   const { t } = useI18n();
-  const ruleFieldItems = useRuleFieldItems(type, { ...achievement?.rule });
+  const savedRule = achievement?.rule.type === type ? achievement.rule : undefined;
+  const scopeItems = useScopeItems(type, savedRule);
+  const streakLengthItems = useStreakLengthItems(type, savedRule);
   const bonusItems = useBonusItems(isMentor(member), achievement?.bonusRate);
   return (
     <Form
@@ -124,14 +147,15 @@ function AchievementContentForm({ member, achievement, submit, onSubmit, type }:
           validate: true,
           props: { defaultValue: achievement?.icon ?? defaultAchievementIcon },
         },
-        ...ruleFieldItems,
+        ...scopeItems,
+        ...streakLengthItems,
         {
           name: "levels",
+          type: "chips",
           label: t("rule.levels"),
           description: t("rule.levelsHint"),
-          validate: (text: string) =>
-            hasValidLevels(text) ? undefined : t("rule.levelsInvalid"),
-          props: { defaultValue: achievement?.rule.levels.join(", ") },
+          validate: (levelTexts) => (areValidLevels(levelTexts) ? undefined : t("rule.levelsInvalid")),
+          props: { defaultValues: achievement?.rule.levels.map(String) },
         },
         ...bonusItems,
       ]}
@@ -140,7 +164,7 @@ function AchievementContentForm({ member, achievement, submit, onSubmit, type }:
         onSubmit({
           name: String(values.name),
           icon: String(values.icon),
-          rule: ruleOf(type, levelsOf(String(values.levels)), values),
+          rule: ruleOf(type, levelsOf(values.levels), values),
           bonusRate: Number(values.bonusRate ?? 0),
         })
       }

@@ -1,13 +1,13 @@
 import type {
-  Acceptance,
   Claim,
   Deed,
   Exchange,
+  Gift,
+  GiftAnswerRow,
   KingdomCheckpoint,
   KingdomGame,
   KingdomOrder,
   LedgerEntry,
-  Offer,
   Order,
   Publication,
   Review,
@@ -20,11 +20,14 @@ import type {
 import {
   EarnRecords,
   ExchangeRecords,
-  OfferRecords,
+  GiftRecords,
   rewardPriceOf,
   SpendRecords,
 } from "../../derived/derived";
-import { reviewSubmission, submit, type EarnTables, type ReviewDetails, type KingdomTables, type KingdomUpkeepTables, type OfferTables, type SpendTables, type Verdict, type WalletTables } from "../commands";
+import { reviewSubmission, submit, type EarnTables, type ReviewDetails, type KingdomTables, type KingdomUpkeepTables, type GiftTables, type SpendTables, type Verdict, type WalletTables } from "../commands";
+import type { WriterOf } from "../writers";
+
+export const noDayWork = { missedDeeds: [], partialShares: [] };
 
 let nextId = 0;
 let clock = Date.parse("2026-01-01T00:00:00Z");
@@ -40,6 +43,9 @@ export function memoryTable<Row extends { id: string }>(rows: Row[]) {
       const row = { ...newRow, id: `id-${nextId++}` } as Row;
       rows.push(row);
       return row;
+    },
+    insertRows: (newRows: readonly Row[]) => {
+      rows.push(...newRows);
     },
     update: (id: string, patch: Partial<Row>) => {
       const index = rows.findIndex((row) => row.id === id);
@@ -93,8 +99,8 @@ export function memoryGroup(rewards: readonly Reward[] = []) {
   const orders: Order[] = [];
   const ledger: LedgerEntry[] = [];
   const reviews: Review[] = [];
-  const offers: Offer[] = [];
-  const acceptances: Acceptance[] = [];
+  const gifts: Gift[] = [];
+  const giftAnswers: GiftAnswerRow[] = [];
   const publications: Publication[] = [];
   const rolls: Roll[] = [];
   const kingdomGames: KingdomGame[] = [];
@@ -109,8 +115,8 @@ export function memoryGroup(rewards: readonly Reward[] = []) {
     orders: memoryTable(orders),
     ledger: memoryTable(ledger),
     reviews: memoryTable(reviews),
-    offers: memoryTable(offers),
-    acceptances: memoryTable(acceptances),
+    gifts: memoryTable(gifts),
+    giftAnswers: memoryTable(giftAnswers),
     publications: memoryTable(publications),
     rolls: memoryTable(rolls),
     kingdomGames: memoryTable(kingdomGames),
@@ -120,7 +126,7 @@ export function memoryGroup(rewards: readonly Reward[] = []) {
     exchanges: memoryTable(exchanges),
     stepTicks: memoryTable(stepTicks),
     submissions: memoryTable(submissions),
-  } as unknown as EarnTables & SpendTables & OfferTables & KingdomTables & KingdomUpkeepTables & WalletTables;
+  } as unknown as EarnTables & SpendTables & GiftTables & { gifts: WriterOf<"gifts"> } & KingdomTables & KingdomUpkeepTables & WalletTables;
   const priceOf = (rewardId: string) => {
     const reward = rewards.find((candidate) => candidate.id === rewardId);
     return reward ? rewardPriceOf(reward) : { count: 0, coin: "bronze" as const };
@@ -128,7 +134,7 @@ export function memoryGroup(rewards: readonly Reward[] = []) {
   const records = () => new EarnRecords(claims, ledger, reviews, rolls, new Map(), stepTicks, submissions);
   const reviewBatch = (memberId: string, deeds: readonly Deed[], verdict: Verdict, details: Omit<ReviewDetails, "note"> = {}) => {
     const at = details.at ?? nextTime();
-    submit(tables, records(), memberId, [], at);
+    submit(tables, records(), memberId, noDayWork, at);
     reviewSubmission(tables, records(), submissions[submissions.length - 1], deeds, verdict, { ...details, at });
   };
   return {
@@ -138,7 +144,6 @@ export function memoryGroup(rewards: readonly Reward[] = []) {
     orders,
     ledger,
     reviews,
-    offers,
     publications,
     rolls,
     kingdomGames,
@@ -150,7 +155,7 @@ export function memoryGroup(rewards: readonly Reward[] = []) {
     submissions,
     records,
     reviewBatch,
-    offerRecords: () => new OfferRecords(offers, acceptances, ledger, reviews),
+    giftRecords: () => new GiftRecords(gifts, giftAnswers, ledger),
     spendRecords: () => new SpendRecords(orders, ledger, reviews, priceOf, new Map(), new ExchangeRecords(exchanges, ledger)),
   };
 }

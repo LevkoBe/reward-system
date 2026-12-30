@@ -6,7 +6,7 @@ The pages are in the top bar: **Earn, Spend, Kingdom, Profile, Group, Stats, Log
 
 The balance strip at the top shows your **Balance**, what's **Available** to spend, and what's **Pending**, with the **Exchange** and **Submit the day** buttons. On a phone the labels and buttons shrink to icons: tap an icon to see its name. The filter bar has three icon menus: **filter** (on the Plan, **Show**: done deeds and steps; categories, tags, and on the Hierarchy, kinds), **sort** (on the Hierarchy, the period instead) and **color** (by category, tag or price coin). This device remembers your choices for each player.
 
-**Your day.** Each day, Pending starts at minus the price of every deed due today, dimmed while it's below zero. Each deed you do raises it, and it brightens once it reaches zero. **Submit the day** sends your work to the admin, and every deed still due counts as missed and takes its price off. If you don't submit, the last day you were active is sent by itself the next time you open the app. A **−** or a missed deed lowers only Pending, never your balance, and a day that comes out below zero pays nothing. **Skip** is neutral: it neither pays nor costs.
+**Your day.** Each day, Pending starts at minus the price of every deed due today, dimmed while it's below zero. Each deed you do raises it, and it brightens once it reaches zero. **Submit the day** sends your work to the admin, and every deed still due counts as missed and takes its price off, unless you ticked some of its steps: then it pays that share instead. If you don't submit, the last day you were active is sent by itself the next time you open the app. A **−** or a missed deed lowers only Pending, never your balance, and a day that comes out below zero pays nothing. **Skip** is neutral: it neither pays nor costs.
 
 | Tab | What it's for |
 | --- | --- |
@@ -85,7 +85,7 @@ Under **Advanced**:
 | Field | Meaning |
 | --- | --- |
 | Examples | What counts as doing it. A card with examples shows a list icon; hover it, or press and hold, to read them. |
-| Steps | The parts of the deed, one per line. On the Plan, a card with steps unfolds into a sub-card per step, and **Show → Steps** in the filter menu unfolds them all. Tick steps one by one: ticking the last one claims the deed, claiming the deed ticks them all, and taking the claim back unticks them. Ticks reset with the deed's period. **+ Add step** at the end of the list adds one; paste several lines into it to add a step per line. |
+| Steps | The parts of the deed, one per line. On the Plan, a card with steps unfolds into a sub-card per step, and **Show → Steps** in the filter menu unfolds them all. Tick steps one by one: ticking the last one claims the deed, claiming the deed ticks them all, and taking the claim back unticks them. Ticks reset with the deed's period. **Part of the work pays part of the price:** each time a day is submitted, by you or by itself, you get the share of the steps you ticked so far, rounded to whole coppers, minus what this deed already paid you in its period. 2 of 3 steps of a bronze deed pay 2 copper, and finishing it later pays the last one. A deed with a ticked step doesn't count as missed. Only the finished deed counts for streaks, levels, achievements and bonuses. **+ Add step** at the end of the list adds one; paste several lines into it to add a step per line. |
 | Tags | Your own labels, such as *health* or *home*. Filter, sort and color your deeds by them. Rewards have tags too. Paste *home, health* or several lines to add several at once; **Copy all** copies them, one per line. |
 | Time estimate | How long it takes, in minutes, hours or days, shown on the card |
 
@@ -176,37 +176,28 @@ Pick **Roads** or **Forts** among the tool icons, mark your own soldiers and pre
 
 ### Profile
 
-- **Avatar:** draw one on the pad, or upload a picture.
+- **Avatar:** draw one on the pad, or upload a picture. The last swatch opens a picker for any other color.
 - **Display name, warriors and kingdom color.** Each coin's warrior gets its own symbol on the map; empty ones are shapes that gain corners with the coin (● ▲ ■ ◆ ★). If all five are the same, the map tells the coins apart by case, bold and underline.
 - **Your numbers:** balance, lifetime earned, best streak, and how many achievements you've reached.
 - **Trophies:** every Kingdom game you won, as a framed picture of the final map.
 - **Jar of completion:** every deed you get paid for drops a coin in it. Bonuses don't, so your balance can be more than the jar.
 - **Achievements:** every badge with its level and the progress to the next one. Click a badge to see what it counts, your count now, every level with its target and bonus, and the coins it has paid you.
-- **Overdue loans:** shown at the top if you owe someone past the due date.
 
 ### Group
 
-Everyone's cards with their balances. **Click a member** to see their achievements. **Make an offer** there sends them coins:
-
-| Offer | What happens |
-| --- | --- |
-| **Gift** | Coins go to them once they accept |
-| **Trade** | The same as a gift, for a favor or an item; say what for in the note |
-| **Loan** | Coins go to them now with a **due date**. They repay from **Loans to repay**; you accept the repayment. |
-| **Bet** | You stake an amount. When they accept, they stake the same amount back to you, and you accept that. The admin then names the winner, and the loser's stake goes to the winner. |
+Everyone's cards with their balances. **Click a member** to see their achievements. **Send a gift** there gives them coins: an amount, a coin and a note.
 
 Below the cards:
-- **Offers to you:** Accept or Decline.
-- **Loans to repay:** Repay.
-- **Your open offers:** waiting for an answer.
+- **Gifts to you:** Accept or Decline. The coins move to you only if you accept.
+- **Your gifts on the way:** waiting for an answer.
 - **Leaderboard:** players ranked by what they **earned** for all time, this month or this week. Spending and transfers don't lower it.
 - **Everyone's earnings per day:** all players layered in their kingdom colors, the one who earned most in the chosen period at the back.
 
-The coins move once the admin's app settles the offer.
+The coins move once the admin's app settles the gift.
 
 ### Stats, Log
 
-- **Stats:** your earnings per day, earnings by category, each bar in its category's color, deeds completed per day, and the **Streakmap**: your repeating deeds against the last 30 days, with the current streak beside each deed and each row tinted in its category's color. A filled cell is a day you did it, with the length of the streak that day; **✕** is missed and **−** is skipped. A deed counts once it is approved, and deleting a deed keeps its streak and achievements.
+- **Stats:** your earnings per day, earnings by category, each bar in its category's color, deeds completed per day, and the **Streakmap**: your repeating deeds against the last 30 days, with the current streak beside each deed and each row tinted in its category's color. A filled cell is a day you did it, with the length of the streak by then, counted in the deed's own periods (weeks for a weekly deed); **✕** is missed and **−** is skipped. A deed counts once it is approved, and deleting a deed keeps its streak and achievements.
 - **Log:** every coin that moved, filterable by member and type (earn, spend, bonus, transfer, adjustment, exchange, game, edit). A payout for a day says what it was for: each deed with its count, missed deeds, and deeds the admin didn't pay for. Click the row to see them with the admin's notes. **Edit** rows show the admin's changes to your deeds and rewards. A deed you delete after it was paid is only archived, so the log can still name it. **Advanced** shows it as plain text lines, filtered by any text or, with **Regex**, by a regular expression.
 
 ### Export and import

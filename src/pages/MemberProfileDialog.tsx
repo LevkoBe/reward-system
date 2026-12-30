@@ -7,11 +7,11 @@ import { useMemberNameById } from "./useMemberNameById";
 
 interface MemberProfileDialogProps {
   member: Member;
-  onOffer?: () => void;
+  onGift?: () => void;
   onClose: () => void;
 }
 
-export function MemberProfileDialog({ member, onOffer, onClose }: MemberProfileDialogProps) {
+export function MemberProfileDialog({ member, onGift, onClose }: MemberProfileDialogProps) {
   const { t } = useI18n();
   const memberNameById = useMemberNameById();
   const publicAchievements = useRows("achievements").filter(isPublic);
@@ -22,8 +22,8 @@ export function MemberProfileDialog({ member, onOffer, onClose }: MemberProfileD
       title={memberNameById.get(member.id) ?? ""}
       description={t("profile.achievements")}
       footer={
-        onOffer && (
-          <Button onClick={onOffer}>{t("offers.make")}</Button>
+        onGift && (
+          <Button onClick={onGift}>{t("gifts.make")}</Button>
         )
       }
     >

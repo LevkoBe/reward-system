@@ -1,6 +1,6 @@
 import { bankStoreOwnership, dueOnFor, publicOwnership } from "../derived/derived";
 import type { WriterOf } from "../commands/writers";
-import { newDeedDefaults } from "../rules/rules";
+import { newDeedDefaults, type AchievementRule } from "../rules/rules";
 import type { SeedLocale } from "../i18n/i18n";
 import {
   deedPacks,
@@ -8,6 +8,7 @@ import {
   seedAchievements,
   seedCategories,
   seedEconomy,
+  type SeedAchievementRule,
   type SeedDeed,
   type SeedPack,
   type SeedReward,
@@ -31,17 +32,18 @@ function insertCategories(locale: SeedLocale, categories: SeedTables["categories
   return Object.fromEntries(entries);
 }
 
-function insertAchievements(locale: SeedLocale, achievements: SeedTables["achievements"]): IdByKey {
-  const entries = seedAchievements.map(({ key, icon, rule, bonusRate, name }) => [
-    key,
-    achievements.insert({
-      name: name[locale],
-      icon,
-      rule,
-      bonusRate,
-      ...publicOwnership,
-    }).id,
-  ]);
+function ruleWithDeedIds({ deedKeys, ...rule }: SeedAchievementRule, deedIdByKey: IdByKey): AchievementRule | undefined {
+  if (deedKeys === undefined) return rule as AchievementRule;
+  const deedIds = deedKeys.flatMap((deedKey) => deedIdByKey[deedKey] ?? []);
+  return deedIds.length > 0 ? ({ ...rule, deedIds } as AchievementRule) : undefined;
+}
+
+function insertAchievements(locale: SeedLocale, achievements: SeedTables["achievements"], deedIdByKey: IdByKey): IdByKey {
+  const entries = seedAchievements.flatMap(({ key, icon, rule: seedRule, bonusRate, name }) => {
+    const rule = ruleWithDeedIds(seedRule, deedIdByKey);
+    if (!rule) return [];
+    return [[key, achievements.insert({ name: name[locale], icon, rule, bonusRate, ...publicOwnership }).id]];
+  });
   return Object.fromEntries(entries);
 }
 
@@ -49,12 +51,13 @@ function dueOf(deed: SeedDeed, today: Date) {
   return deed.due ? { dueOn: dueOnFor(deed.due, today) } : {};
 }
 
-function insertDeeds(locale: SeedLocale, seedDeeds: readonly SeedDeed[], deeds: SeedTables["deeds"], categoryIdByKey: IdByKey): void {
+function insertDeeds(locale: SeedLocale, seedDeeds: readonly SeedDeed[], deeds: SeedTables["deeds"], categoryIdByKey: IdByKey): IdByKey {
   const today = new Date();
   const createdAt = today.toISOString();
-  seedDeeds.forEach((deed, order) => {
-    deeds.insert({
+  const entries = seedDeeds.flatMap((deed, order) => {
+    const { id } = deeds.insert({
       name: deed.name[locale],
+      steps: deed.steps?.map((step) => step[locale]),
       categoryId: categoryIdByKey[deed.category],
       coin: deed.coin,
       repeat: deed.repeat ?? "never",
@@ -65,7 +68,9 @@ function insertDeeds(locale: SeedLocale, seedDeeds: readonly SeedDeed[], deeds: 
       archived: false,
       createdAt,
     });
+    return deed.key === undefined ? [] : [[deed.key, id]];
   });
+  return Object.fromEntries(entries);
 }
 
 function insertRewards(
@@ -101,8 +106,8 @@ export function loadSeed(locale: SeedLocale, tables: SeedTables, packIds: readon
   const rewards = itemsOfPickedPacks(rewardPacks, pickedPackIds);
   const usedCategoryKeys = new Set([...deeds, ...rewards].map(({ category }) => category));
   const categoryIdByKey = insertCategories(locale, tables.categories, usedCategoryKeys);
-  const achievementIdByKey = insertAchievements(locale, tables.achievements);
-  insertDeeds(locale, deeds, tables.deeds, categoryIdByKey);
+  const deedIdByKey = insertDeeds(locale, deeds, tables.deeds, categoryIdByKey);
+  const achievementIdByKey = insertAchievements(locale, tables.achievements, deedIdByKey);
   insertRewards(locale, rewards, tables.rewards, categoryIdByKey, achievementIdByKey);
 }
 

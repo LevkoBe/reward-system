@@ -16,12 +16,12 @@ function CellContent({ mark, streak }: Pick<StreakmapCell, "streak"> & { mark: S
 }
 
 function useCellLabel() {
-  const { t, tn, locale } = useI18n();
+  const { t, locale } = useI18n();
   const dateFormat = useMemo(() => new Intl.DateTimeFormat(locale, { dateStyle: "medium" }), [locale]);
   return ({ date, mark, streak }: StreakmapCell) => {
     const day = dateFormat.format(date);
     if (mark === undefined) return day;
-    return `${day}: ${mark === "done" ? tn("earn.streak", streak) : t(`stats.day.${mark}`)}`;
+    return `${day}: ${mark === "done" ? t("earn.streak", { count: streak }) : t(`stats.day.${mark}`)}`;
   };
 }
 

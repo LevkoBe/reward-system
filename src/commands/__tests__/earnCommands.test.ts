@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { balance, bankPriceLookupOf, deedsAtStake, rowById } from "../../derived/derived";
+import { balance, bankPriceLookupOf, dayWorkOf, rowById } from "../../derived/derived";
 import { claim, miss, roll, skip, submit, submitLastActiveDay, unmiss, unskip } from "../commands";
 import { noCoins } from "../../rules/rules";
-import { deedRow, memoryGroup, nextTime } from "./memoryGroup";
+import { deedRow, memoryGroup, nextTime, noDayWork } from "./memoryGroup";
 
 const ann = "ann";
 const bob = "bob";
@@ -84,7 +84,7 @@ describe("a submitted batch", () => {
     const group = memoryGroup();
     const deed = deedRow();
     claim(group.tables, group.records(), ann, deed, 1, nextTime());
-    submit(group.tables, group.records(), ann, [], nextTime());
+    submit(group.tables, group.records(), ann, noDayWork, nextTime());
     claim(group.tables, group.records(), ann, deed, -1, nextTime());
     expect(group.claims.map((unit) => unit.sign)).toEqual([1, -1]);
   });
@@ -167,22 +167,23 @@ describe("submitting a day", () => {
     const group = memoryGroup();
     const daily = deedRow({ coin: "bronze", repeat: "day", ownerId: ann });
     const weekly = deedRow({ coin: "silver", repeat: "week", ownerId: ann });
-    const atStake = (now: Date) => deedsAtStake([daily, weekly], { memberId: ann, records: group.records(), now });
-    return { group, daily, weekly, atStake };
+    const workOn = (now: Date) => dayWorkOf([daily, weekly], { memberId: ann, records: group.records(), now });
+    const atStake = (now: Date) => workOn(now).missedDeeds;
+    return { group, daily, weekly, workOn, atStake };
   }
 
   it("charges a miss for each deed due today and left open", () => {
-    const { group, daily, atStake } = dayGroup();
+    const { group, daily, workOn, atStake } = dayGroup();
     expect(atStake(morning)).toEqual([daily]);
-    submit(group.tables, group.records(), ann, atStake(morning), morning.toISOString());
+    submit(group.tables, group.records(), ann, workOn(morning), morning.toISOString());
     expect(group.claims.map((row) => [row.cause, row.sign])).toEqual([["miss", -1]]);
     expect(group.submissions).toHaveLength(1);
     expect(group.records().pendingPurse(ann, bankPriceLookupOf([daily])).isEmpty()).toBe(true);
   });
 
   it("starts a new batch after a mid-day submit, without charging today's stake again", () => {
-    const { group, daily, atStake } = dayGroup();
-    submit(group.tables, group.records(), ann, atStake(morning), morning.toISOString());
+    const { group, daily, workOn, atStake } = dayGroup();
+    submit(group.tables, group.records(), ann, workOn(morning), morning.toISOString());
     expect(atStake(evening)).toEqual([]);
     claim(group.tables, group.records(), ann, daily, 1, evening.toISOString());
     expect(group.records().unsubmittedClaims(ann).map((row) => row.cause)).toEqual(["step"]);
@@ -199,11 +200,11 @@ describe("submitting a day", () => {
   });
 
   it("lowers Pending by a deed marked missed, and does not charge it again on submit", () => {
-    const { group, daily, atStake } = dayGroup();
+    const { group, daily, workOn, atStake } = dayGroup();
     miss(group.tables, ann, daily, morning.toISOString());
     expect(group.records().pendingPurse(ann, bankPriceLookupOf([daily])).prices()).toEqual([{ count: -1, coin: "bronze" }]);
     expect(atStake(evening)).toEqual([]);
-    submit(group.tables, group.records(), ann, atStake(evening), evening.toISOString());
+    submit(group.tables, group.records(), ann, workOn(evening), evening.toISOString());
     expect(group.claims.map((row) => [row.cause, row.sign])).toEqual([["miss", -1]]);
   });
 
@@ -213,7 +214,7 @@ describe("submitting a day", () => {
     unmiss(group.tables, group.records(), ann, daily, morning);
     expect(group.claims).toEqual([]);
     miss(group.tables, ann, daily, morning.toISOString());
-    submit(group.tables, group.records(), ann, [], evening.toISOString());
+    submit(group.tables, group.records(), ann, noDayWork, evening.toISOString());
     unmiss(group.tables, group.records(), ann, daily, evening);
     expect(group.claims.map((row) => row.cause)).toEqual(["miss"]);
   });

@@ -10,7 +10,7 @@ import {
   storeDeedsOf,
 } from "../../derived/derived";
 import { addFromStore, addToCart, approvePublication, claim, placeOrder, reviewAsSponsor, settle, submit } from "../commands";
-import { deedRow, memoryTable, nextTime, rewardRow, storeDeedRow } from "./memoryGroup";
+import { deedRow, memoryTable, nextTime, noDayWork, rewardRow, storeDeedRow } from "./memoryGroup";
 
 const mentor = { id: "mentor", name: "Mentor", role: "admin" } as Member;
 const ann = { id: "ann", name: "Ann", role: "player" } as Member;
@@ -61,7 +61,7 @@ function sponsoredGroup() {
     sponsoredByOthers: (member: Member) => new Publications(publications).sponsoredByOthersOf(deeds, member.id),
     claimOn: (member: Member, deed: Deed) => claim(tables, earn(), member.id, deed, 1, nextTime()),
     claimOnCopy: (member: Member) => claim(tables, earn(), member.id, copyFor(member), 1, nextTime()),
-    submitFor: (member: Member) => submit(tables, earn(), member.id, [], nextTime()),
+    submitFor: (member: Member) => submit(tables, earn(), member.id, noDayWork, nextTime()),
     inbox: (member: Member) =>
       inboxOf(
         {

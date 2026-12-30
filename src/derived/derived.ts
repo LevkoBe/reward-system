@@ -8,7 +8,7 @@ export type { CoinExchange } from "./ExchangeRecords";
 export type { OrderState, RewardMetrics } from "./SpendRecords";
 export { balance, copperValueOfEntry, ledgerAmountOf, lifetimeEarned, priceOfEntry, purseOfEntries } from "./balance";
 export { Purse } from "./Purse";
-export { bankPriceLookupOf, claimPriceOf, stakeOf, deedCoinOf, deedPriceOf, rewardPriceOf } from "./itemPrices";
+export { bankPriceLookupOf, claimPriceOf, deedCoinOf, deedPriceOf, rewardPriceOf } from "./itemPrices";
 export { jarCoinsOf } from "./jarCoins";
 export { bonusesAfter } from "./newBonuses";
 export { byAt, latestByAt, sum } from "./rowMath";
@@ -41,8 +41,7 @@ export type { AchievementCatalog } from "./MemberAchievements";
 export { owedBonuses, streakBonusKey } from "./owedBonuses";
 export type { GroupProgress } from "./owedBonuses";
 export type { OwedEntry } from "./owedEntry";
-export { OfferRecords, isOpeningOffer } from "./OfferRecords";
-export type { OfferState, BetWin } from "./OfferRecords";
+export { GiftRecords } from "./GiftRecords";
 export { categoryTreeDeletionBy, isOneEmptyCategory, removesNothing } from "./categoryTreeContent";
 export type { CategoryTreeContent, CategoryTreeDeletion } from "./categoryTreeContent";
 export { memberName, profileOf } from "./memberName";
@@ -87,14 +86,13 @@ export {
 } from "./deedOwnership";
 export { dueOnFor, isDueOn, isOverdue } from "./duePeriods";
 export { kindOf, isRepeatable } from "./deedKind";
-export { deedsAtStake, revocableMissClaimsThisPeriod, standingOf, standingPeriodStartOf } from "./deedStanding";
+export { revocableMissClaimsThisPeriod, standingOf, standingPeriodStartOf } from "./deedStanding";
 export type { DeedStanding, StandingContext } from "./deedStanding";
 export { deedCards, deedColumnOf, isSettled, placementFor, orderAtIndex } from "./deedBoard";
 export { sortedCards } from "./deedSort";
 export type { DeedCard, DeedColumn } from "./deedBoard";
 export { catalogDropUpdates } from "./catalogDrop";
 export type { CatalogNode } from "./catalogDrop";
-export { dateOfDayKey } from "./dateOfDayKey";
 export { textHash } from "./textHash";
 export { primaryTagOf, tagFilter, tagsOf } from "./tags";
 export type { Tagged } from "./tags";
@@ -113,7 +111,10 @@ export type {
 } from "./MemberStats";
 export { inboxOf } from "./inbox";
 export type { InboxEntry, InboxSources } from "./inbox";
+export { partialShareOf } from "./submissionLines";
 export type { DeclinedLine, SubmissionLine } from "./submissionLines";
+export { bankFundedWorkOf, dayWorkOf, expectedPayOf } from "./dayWork";
+export type { DayWork, PartialShare } from "./dayWork";
 export {
   playKingdom,
   playKingdomAsOf,

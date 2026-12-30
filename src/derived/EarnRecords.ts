@@ -1,8 +1,11 @@
 import { periodWindow, sumInPeriod } from "@levkobe/c7one-dev/progression";
 import type { Claim, Deed, LedgerEntry, Review, Roll, StepTick, Submission } from "../data/data";
-import { multipliedPrice, periodOptions, type ClaimCause, type EarnMode, type Price } from "../rules/rules";
+import { periodOptions, type ClaimCause, type EarnMode, type Price } from "../rules/rules";
 import { Batches } from "./Batches";
+import { isCompletion, isPaid, isPartial, isSkipOrMiss } from "./claimKinds";
+import type { DayWork } from "./dayWork";
 import { isCountedWithoutReview } from "./deedOwnership";
+import { claimPriceOf } from "./itemPrices";
 import { RequestLog } from "./RequestLog";
 import { Purse } from "./Purse";
 import { groupedBy, latestByAt, memberDeedKey, rowsAfter, rowsBefore, rowsSince, sum } from "./rowMath";
@@ -15,14 +18,6 @@ export type DeedMetrics = {
   pending: number;
   completions: number;
 };
-
-function isStep(claim: Claim): boolean {
-  return claim.cause === "step" || claim.cause === "roll";
-}
-
-export function isPaid(claim: Claim): boolean {
-  return claim.cause !== "skip";
-}
 
 export type DeedPriceLookup = (deedId: string) => Price | undefined;
 
@@ -105,7 +100,7 @@ export class EarnRecords {
     return Purse.of(
       claims.filter(isPaid).flatMap((claim) => {
         const price = priceOfDeed(claim.deedId);
-        return price ? [multipliedPrice(price, claim.sign)] : [];
+        return price ? [claimPriceOf(claim, price)] : [];
       }),
     );
   }
@@ -118,8 +113,8 @@ export class EarnRecords {
     return this.batches.unsubmittedClaims(memberId);
   }
 
-  hasWorkToSubmit(memberId: string, missedDeeds: readonly Deed[]): boolean {
-    return this.unsubmittedClaims(memberId).length > 0 || missedDeeds.length > 0;
+  hasWorkToSubmit(memberId: string, { missedDeeds, partialShares }: DayWork): boolean {
+    return this.unsubmittedClaims(memberId).length > 0 || missedDeeds.length > 0 || partialShares.length > 0;
   }
 
   lastUnsubmittedActivityAt(memberId: string, before: Date): string | undefined {
@@ -157,16 +152,20 @@ export class EarnRecords {
     );
   }
 
-  approvedSteps(memberId: string): Claim[] {
-    return this.claimsInState("approved", memberId).filter(isStep);
+  approvedCompletions(memberId: string): Claim[] {
+    return this.claimsInState("approved", memberId).filter(isCompletion);
+  }
+
+  approvedWork(memberId: string): Claim[] {
+    return this.claimsInState("approved", memberId).filter((claim) => isCompletion(claim) || isPartial(claim));
   }
 
   skipsAndMisses(memberId: string): Claim[] {
-    return this.claims.filter((claim) => claim.memberId === memberId && !isStep(claim) && this.isStanding(claim));
+    return this.claims.filter((claim) => claim.memberId === memberId && isSkipOrMiss(claim) && this.isStanding(claim));
   }
 
   completedAtByRequestId(memberId: string): Map<string, string> {
-    const claimEntries = this.approvedSteps(memberId).map((claim): [string, string] => [claim.id, claim.at]);
+    const claimEntries = this.approvedWork(memberId).map((claim): [string, string] => [claim.id, claim.at]);
     const submissionEntries = this.batches.submissionsOf(memberId).map((submission): [string, string] => [submission.id, submission.at]);
     return new Map([...claimEntries, ...submissionEntries]);
   }
@@ -185,13 +184,13 @@ export class EarnRecords {
     sign: number,
   ): Claim | undefined {
     const matching = this.claimsOfMemberDeed(memberId, deedId).filter(
-      (claim) => this.isRevocable(claim) && isStep(claim) && claim.sign === sign,
+      (claim) => this.isRevocable(claim) && isCompletion(claim) && claim.sign === sign,
     );
     return latestByAt(matching);
   }
 
   netClaimed(memberId: string, deedId: string, since?: Date): number {
-    return sum(this.standingClaimsOf(memberId, deedId, since).filter(isStep).map((claim) => claim.sign));
+    return sum(this.standingClaimsOf(memberId, deedId, since).filter(isCompletion).map((claim) => claim.sign));
   }
 
   isFinishedSince(memberId: string, deedId: string, since?: Date): boolean {
@@ -207,6 +206,15 @@ export class EarnRecords {
     return new Set(this.stepTicksSince(memberId, deed.id, since).map((tick) => tick.step));
   }
 
+  paidShareSince(memberId: string, deedId: string, since?: Date): number {
+    return Math.max(0, ...this.claimsOfCause("partial", memberId, deedId, since).map((claim) => claim.shareAfter ?? 0));
+  }
+
+  hasUnclaimedTick(memberId: string, deedId: string, since?: Date): boolean {
+    const latestPartialClaim = latestByAt(this.claimsOfMemberDeed(memberId, deedId).filter(isPartial));
+    return rowsAfter(this.stepTicksSince(memberId, deedId, since), latestPartialClaim?.at).length > 0;
+  }
+
   skipClaimsOf(memberId: string, deedId: string, since?: Date): Claim[] {
     return this.claimsOfCause("skip", memberId, deedId, since);
   }
@@ -218,7 +226,7 @@ export class EarnRecords {
   latestStepAtByDeedId(memberId: string): Map<string, string> {
     const latestStepAtByDeedId = new Map<string, string>();
     for (const claim of this.claims) {
-      if (claim.memberId !== memberId || !isStep(claim) || this.claimState(claim) === "rejected") continue;
+      if (claim.memberId !== memberId || !isCompletion(claim) || this.claimState(claim) === "rejected") continue;
       const latestAt = latestStepAtByDeedId.get(claim.deedId);
       if (latestAt === undefined || claim.at > latestAt) latestStepAtByDeedId.set(claim.deedId, claim.at);
     }
@@ -250,8 +258,8 @@ export class EarnRecords {
     const claims = this.claimsOfMemberDeed(memberId, deed.id);
     const isUnreviewed = isCountedWithoutReview(deed);
     const isCounted = (claim: Claim) => this.claimState(claim) === "approved" || (isUnreviewed && this.isOpen(claim));
-    const countedSteps = claims.filter((claim) => isStep(claim) && isCounted(claim));
-    const open = isUnreviewed ? [] : claims.filter((claim) => isStep(claim) && this.isOpen(claim));
+    const countedSteps = claims.filter((claim) => isCompletion(claim) && isCounted(claim));
+    const open = isUnreviewed ? [] : claims.filter((claim) => isCompletion(claim) && this.isOpen(claim));
     const stepEvents = countedSteps.map((claim) => ({ at: claim.at, amount: claim.sign, key: deed.id }));
     return {
       done: sumInPeriod(stepEvents, periodWindow(mode, now, periodOptions)),

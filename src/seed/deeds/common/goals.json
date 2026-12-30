@@ -1,0 +1,53 @@
+{
+  "title": {"en": "Goals and projects", "uk": "Цілі й проєкти"},
+  "items": [
+    {
+      "key": "finishProject",
+      "name": {"en": "Finish a project", "uk": "Завершити проєкт"},
+      "category": "milestones",
+      "coin": "unique"
+    },
+    {
+      "key": "restartProject",
+      "name": {"en": "Restart a failed project", "uk": "Почати заново проєкт, що не вдався"},
+      "category": "milestones",
+      "coin": "none"
+    },
+    {
+      "key": "weeklyGoals",
+      "name": {"en": "Weekly goals", "uk": "Цілі на тиждень"},
+      "category": "milestones",
+      "repeat": "week",
+      "coin": "bronze",
+      "steps": [
+        {"en": "Define", "uk": "Визначити"},
+        {"en": "Break down", "uk": "Розбити на частини"},
+        {"en": "Complete", "uk": "Виконати"}
+      ]
+    },
+    {
+      "key": "monthlyGoals",
+      "name": {"en": "Monthly goals", "uk": "Цілі на місяць"},
+      "category": "milestones",
+      "repeat": "month",
+      "coin": "silver",
+      "steps": [
+        {"en": "Define", "uk": "Визначити"},
+        {"en": "Break down", "uk": "Розбити на частини"},
+        {"en": "Complete", "uk": "Виконати"}
+      ]
+    },
+    {
+      "key": "yearlyGoals",
+      "name": {"en": "Yearly goals", "uk": "Цілі на рік"},
+      "category": "milestones",
+      "repeat": "year",
+      "coin": "gold",
+      "steps": [
+        {"en": "Define", "uk": "Визначити"},
+        {"en": "Break down", "uk": "Розбити на частини"},
+        {"en": "Complete", "uk": "Виконати"}
+      ]
+    }
+  ]
+}

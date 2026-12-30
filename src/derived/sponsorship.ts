@@ -2,7 +2,7 @@ import type { Claim, Deed, Order, Review, Reward, SponsorReview } from "../data/
 import { multipliedPrice, type Price } from "../rules/rules";
 import { ledgerAmountOf } from "./balance";
 import type { EarnRecords } from "./EarnRecords";
-import { claimPriceOf, rewardPriceOf } from "./itemPrices";
+import { claimPriceOf, deedPriceOf, rewardPriceOf } from "./itemPrices";
 import type { OwedEntry } from "./owedEntry";
 import { rowById } from "./rowMath";
 import type { SpendRecords } from "./SpendRecords";
@@ -37,7 +37,7 @@ export function sponsorIdByRequest<Item, Asked extends Request>(
 }
 
 function asReview({ id, requestId, verdict, at }: SponsorReview): Review {
-  return { id, requestId, verdict, at, winnerId: undefined, note: undefined };
+  return { id, requestId, verdict, at, note: undefined };
 }
 
 export function withTrustedSponsorReviews(
@@ -75,12 +75,14 @@ function paymentEntriesOf({ requestId, requesterId, sponsorId, requesterType, re
 function owedForClaim(earnRecords: EarnRecords, claim: Claim, deed: Deed | undefined, sponsorId: string): OwedEntry[] {
   const isUnpaidApproval = earnRecords.requestState(claim.id) === "approved" && earnRecords.payoutsOf(claim).length === 0;
   if (!deed || !isUnpaidApproval) return [];
+  const requesterPrice = claimPriceOf(claim, deedPriceOf(deed));
+  if (requesterPrice.count === 0) return [];
   return paymentEntriesOf({
     requestId: claim.id,
     requesterId: claim.memberId,
     sponsorId,
     requesterType: "earn",
-    requesterPrice: claimPriceOf(claim, deed),
+    requesterPrice,
     note: deed.name,
   });
 }

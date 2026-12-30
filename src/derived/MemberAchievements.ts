@@ -9,7 +9,8 @@ import {
 } from "@levkobe/c7one-dev/progression";
 import { isRepeatable } from "./deedKind";
 import type { Achievement, Deed, LedgerEntry } from "../data/data";
-import { missedDaysAllowed, type AchievementRule, type CountScope } from "../rules/rules";
+import type { AchievementRule, CountScope, DeedScope } from "../rules/rules";
+import { streakTurnOptionsOf } from "./streakOptions";
 
 export interface AchievementCatalog {
   deeds: readonly Deed[];
@@ -40,9 +41,13 @@ function keyIs(deedId: string): EventMatch {
 
 function ruleByDeedId(
   deeds: readonly Deed[],
-  ruleOf: (deedId: string) => MilestoneRule,
+  ruleOf: (deed: Deed) => MilestoneRule,
 ): MilestoneRuleById {
-  return Object.fromEntries(deeds.map(({ id }) => [id, ruleOf(id)]));
+  return Object.fromEntries(deeds.map((deed) => [deed.id, ruleOf(deed)]));
+}
+
+function deedsInScope(scope: DeedScope, deeds: readonly Deed[]): readonly Deed[] {
+  return scope.scope === "chosenDeeds" ? deeds.filter(({ id }) => scope.deedIds.includes(id)) : deeds;
 }
 
 function progressAt(
@@ -84,32 +89,35 @@ export function grantedLevelOf(
   return Math.max(0, ...grantedLevels);
 }
 
-const countRulesByScope: Record<
-  CountScope,
-  (levels: number[], deeds: readonly Deed[]) => MilestoneRuleById
-> = {
-  all: (levels) => ({ [wholeGroup]: { type: "total", levels } }),
-  eachDeed: (levels, deeds) =>
-    ruleByDeedId(deeds, (deedId) => ({
-      type: "total",
-      where: keyIs(deedId),
-      levels,
-    })),
+type CountRuleOfScope<Scope extends CountScope> = Extract<RuleOfType<"count">, { scope: Scope }>;
+
+const countRulesByScope: {
+  [Scope in CountScope]: (rule: CountRuleOfScope<Scope>, deeds: readonly Deed[]) => MilestoneRuleById;
+} = {
+  all: ({ levels }) => ({ [wholeGroup]: { type: "total", levels } }),
+  eachDeed: ({ levels }, deeds) => ruleByDeedId(deeds, ({ id }) => ({ type: "total", where: keyIs(id), levels })),
+  chosenDeeds: ({ levels, deedIds }) =>
+    Object.fromEntries(deedIds.map((deedId) => [deedId, { type: "total", where: { by: "key", oneOf: deedIds }, levels }])),
 };
+
+function countRulesOf(rule: RuleOfType<"count">, deeds: readonly Deed[]): MilestoneRuleById {
+  const countRulesOfThisScope = countRulesByScope[rule.scope] as (rule: RuleOfType<"count">, deeds: readonly Deed[]) => MilestoneRuleById;
+  return countRulesOfThisScope(rule, deeds);
+}
 
 const milestoneRulesByType: {
   [Type in AchievementRule["type"]]?: MilestoneRulesOf<Type>;
 } = {
-  count: (rule, deeds) => countRulesByScope[rule.scope](rule.levels, deeds),
+  count: countRulesOf,
   distinct: (rule) => ({
     [wholeGroup]: { type: "distinct", by: "key", levels: rule.levels },
   }),
   streak: (rule, deeds) =>
-    ruleByDeedId(deeds.filter(isRepeatable), (deedId) => ({
+    ruleByDeedId(deedsInScope(rule, deeds).filter(isRepeatable), (deed) => ({
       type: "streak",
-      where: keyIs(deedId),
+      where: keyIs(deed.id),
       levels: rule.levels,
-      maxMissedDays: missedDaysAllowed,
+      ...streakTurnOptionsOf(deed),
     })),
 };
 
@@ -124,10 +132,9 @@ export class MemberAchievements {
     distinct: (_, achievement) => this.furthestTargetProgressOf(achievement),
     streak: (_, achievement) => this.furthestTargetProgressOf(achievement),
     parallelStreaks: (rule) =>
-      progressAt(this.habitsOnStreakOf(rule.days), rule.levels),
+      progressAt(this.habitsOnStreakOf(rule.streakLength), rule.levels),
     achievements: (rule) =>
       progressAt(this.levelsReachedElsewhere(), rule.levels),
-    betsWon: (rule) => progressAt(this.betsWon, rule.levels),
     manual: (_, achievement) =>
       progressAt(
         grantedLevelOf(this.memberLedger, achievement.id),
@@ -137,7 +144,6 @@ export class MemberAchievements {
 
   constructor(
     private readonly events: readonly ProgressEvent[],
-    private readonly betsWon: number,
     private readonly catalog: AchievementCatalog,
     private readonly memberLedger: readonly LedgerEntry[],
     private readonly now: Date,
@@ -211,18 +217,15 @@ export class MemberAchievements {
     return progressByTarget;
   }
 
-  private habitsOnStreakOf(dayCount: number): number {
+  private habitsOnStreakOf(streakLength: number): number {
     return this.catalog.deeds
       .filter(isRepeatable)
-      .filter((deed) => this.currentStreakOf(deed) >= dayCount).length;
+      .filter((deed) => this.currentStreakOf(deed) >= streakLength).length;
   }
 
   private currentStreakOf(deed: Deed): number {
     const deedEvents = this.events.filter((event) => event.key === deed.id);
-    return streak(deedEvents, {
-      maxMissedDays: missedDaysAllowed,
-      now: this.now,
-    }).current;
+    return streak(deedEvents, { ...streakTurnOptionsOf(deed), now: this.now }).current;
   }
 
   private levelsReachedElsewhere(): number {

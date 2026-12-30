@@ -9,7 +9,6 @@ import { warriorSymbolFields } from "../rules/rules";
 import { NewAchievementButton } from "./AchievementDialog";
 import { AchievementShowcase } from "./AchievementShowcase";
 import { CompletionJar } from "./CompletionJar";
-import { OverdueLoans } from "./OverdueLoans";
 import { ProfileStatsStrip } from "./ProfileStatsStrip";
 import { TrophyShelf, useTrophiesOf } from "./TrophyShelf";
 
@@ -48,7 +47,6 @@ export function ProfilePage() {
   const profile = profileOf(member.id, profiles);
   return (
     <Box flow="column" width="fill" className="c7-align gap-4 p-6">
-      <OverdueLoans memberId={member.id} />
       <Surface elevated width="fill<40rem" title={memberName(member, profiles)}>
         <Box flow="row" width="fill" className="c7-align gap-4">
           <MemberAvatar member={member} size="xl" />

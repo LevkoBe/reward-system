@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { seedLocales } from "../../i18n/i18n";
+import { isAchievementRule } from "../../rules/rules";
 import { deedPacks, loadSeed, rewardPacks, type SeedTables } from "../seed";
 import { seedAchievements, seedCategories, seedEconomy, type LocalizedText } from "../seedData";
 
@@ -63,7 +64,7 @@ describe("seed packs", () => {
     ...seedAchievements.map(({ name }) => name),
     seedEconomy.currencyName,
     seedEconomy.moneyName,
-    ...[...deedPacks, ...rewardPacks].flatMap((pack) => [pack.title, ...pack.items.map(({ name }) => name)]),
+    ...[...deedPacks, ...rewardPacks].flatMap((pack) => [pack.title, ...pack.items.flatMap((item) => [item.name, ...("steps" in item ? (item.steps ?? []) : [])])]),
   ];
 
   it("finds the deed and reward pack files by their folders", () => {
@@ -92,15 +93,27 @@ describe("seed packs", () => {
     const rows = seededRows("en", [pickedDeedPack.id]);
     expect(rows.deeds.map(({ name }) => name)).toEqual(pickedDeedPack.items.map(({ name }) => name.en));
     expect(rows.rewards).toEqual([]);
-    expect(rows.achievements).toHaveLength(seedAchievements.length);
     const expectedKeys = new Set(pickedDeedPack.items.map(({ category }) => category));
     const expectedNames = seedCategories.filter(({ key }) => expectedKeys.has(key)).map(({ name }) => name.en);
     expect(rows.categories.map(({ name }) => name)).toEqual(expectedNames);
   });
 
-  it("loads nothing but the achievements when no pack is picked", () => {
+  it("loads nothing but the achievements that need no chosen deed when no pack is picked", () => {
     const rows = seededRows("en", []);
     expect([rows.categories, rows.deeds, rows.rewards]).toEqual([[], [], []]);
-    expect(rows.achievements).toHaveLength(seedAchievements.length);
+    expect(rows.achievements.map(({ name }) => name)).toContain("Living Legend");
+    expect(rows.achievements.map(({ name }) => name)).not.toContain("Never Back Down");
+  });
+
+  it("points an achievement on chosen deeds at the deeds it loaded", () => {
+    const rows = seededRows("en", ["deeds/common/goals"]);
+    const deedIdOf = (deedName: string) => rows.deeds.find(({ name }) => name === deedName)?.id;
+    const ruleOf = (achievementName: string) => rows.achievements.find(({ name }) => name === achievementName)?.rule;
+    expect(ruleOf("Never Back Down")).toMatchObject({ scope: "chosenDeeds", deedIds: [deedIdOf("Restart a failed project")] });
+    expect(ruleOf("Weekly Oracle")).toMatchObject({ type: "streak", deedIds: [deedIdOf("Weekly goals")] });
+  });
+
+  it("gives every achievement a complete rule", () => {
+    for (const { name, rule } of seededRows("en").achievements) expect(isAchievementRule(rule), String(name)).toBe(true);
   });
 });

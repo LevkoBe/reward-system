@@ -4,7 +4,7 @@ import { owedBonuses, owedSponsorPayments, type OwedEntry } from "../derived/der
 import { settle } from "./progressCommands";
 import { useEarnRecords } from "./useEarnRecords";
 import { useFundedDeeds } from "./useFundedDeeds";
-import { useOfferRecords } from "./useOfferRecords";
+import { useGiftRecords } from "./useGiftRecords";
 import { useSpendRecords } from "./useSpendRecords";
 
 function entryKeyOf(entry: OwedEntry): string {
@@ -19,7 +19,7 @@ export function useSettle(isSettling: boolean): void {
   const status = useDataStatus();
   const records = useEarnRecords();
   const spendRecords = useSpendRecords();
-  const offers = useOfferRecords();
+  const giftRecords = useGiftRecords();
   const members = useRows("members");
   const deeds = useFundedDeeds();
   const rewards = useRows("rewards");
@@ -36,8 +36,8 @@ export function useSettle(isSettling: boolean): void {
     lastLedgerLength.current = ledger.length;
     const catalog = { deeds, achievements };
     const owed = [
-      ...owedBonuses({ members, catalog, records, offers, ledger }, new Date()),
-      ...offers.owedTransfers(),
+      ...owedBonuses({ members, catalog, records, ledger }, new Date()),
+      ...giftRecords.owedTransfers(),
       ...owedSponsorPayments({ earnRecords: records, spendRecords, deeds, rewards }),
       ...spendRecords.exchangeRecords.owedEntries(),
     ];
@@ -51,7 +51,7 @@ export function useSettle(isSettling: boolean): void {
     status,
     records,
     spendRecords,
-    offers,
+    giftRecords,
     members,
     deeds,
     rewards,

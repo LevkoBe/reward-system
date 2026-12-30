@@ -13,7 +13,7 @@ export function useMemberStats(memberId: string): MemberStats {
       new MemberStats(
         memberId,
         ledger,
-        records.approvedSteps(memberId),
+        records.approvedWork(memberId),
         { categories, deeds: deedsEverOwnedBy(memberId, deeds) },
         new Date(),
         records.completedAtByRequestId(memberId),

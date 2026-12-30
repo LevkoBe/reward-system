@@ -19,8 +19,7 @@ import {
   nearestCoinOf,
   entryTypes,
   levelScales,
-  offerAnswers,
-  offerKinds,
+  giftAnswers,
   ownedItemTables,
   publicationVerdicts,
   repeats,
@@ -155,15 +154,21 @@ function withDefaultBonusRate(storedRow: StoredRow): StoredRow {
   return { ...withoutFields("bonusPerLevel", "coin")(storedRow), bonusRate: defaultBonusRate };
 }
 
-function migratedAchievement(storedRow: StoredRow, storedVersion: number): StoredRow | undefined {
-  if (!isAchievementRule(storedRow.rule)) return undefined;
-  const publicRow = storedVersion < 3 ? asPublic(storedRow) : storedRow;
-  return storedVersion < 5 ? withDefaultBonusRate(publicRow) : publicRow;
+const ruleInDeedPeriodsByType: Partial<Record<string, (rule: StoredRow) => StoredRow>> = {
+  streak: (rule) => ({ ...rule, scope: "eachDeed" }),
+  parallelStreaks: ({ days, ...rule }) => ({ ...rule, streakLength: days }),
+};
+
+function withStreaksInDeedPeriods(storedRow: StoredRow): StoredRow {
+  const rule = { ...(storedRow.rule as StoredRow | undefined) };
+  return { ...storedRow, rule: ruleInDeedPeriodsByType[String(rule.type)]?.(rule) ?? rule };
 }
 
-function migratedOffer(storedRow: StoredRow, storedVersion: number): StoredRow {
-  const withoutAcceptance = storedVersion < 2 ? withoutFields("acceptedAt")(storedRow) : storedRow;
-  return storedVersion < 3 ? withAmountsInBronze("coin")(withoutAcceptance) : withoutAcceptance;
+function migratedAchievement(storedRow: StoredRow, storedVersion: number): StoredRow | undefined {
+  const streaksConverted = storedVersion < 7 ? withStreaksInDeedPeriods(storedRow) : storedRow;
+  if (!isAchievementRule(streaksConverted.rule)) return undefined;
+  const publicRow = storedVersion < 3 ? asPublic(streaksConverted) : streaksConverted;
+  return storedVersion < 5 ? withDefaultBonusRate(publicRow) : publicRow;
 }
 
 const publicationState = {
@@ -319,7 +324,7 @@ export const schema = defineSchema({
       bonusRate: field.number(),
       ...ownership,
     },
-    { labelField: "name", ownedBy: "ownerId", version: 6, migrate: migratedAchievement },
+    { labelField: "name", ownedBy: "ownerId", version: 7, migrate: migratedAchievement },
   ),
   publications: table(
     {
@@ -349,6 +354,8 @@ export const schema = defineSchema({
       deedId: field.ref("deeds"),
       sign: field.number(),
       cause: field.choice(claimCauses),
+      shareBefore: field.number().optional(),
+      shareAfter: field.number().optional(),
       at: field.datetime(),
       note: field.text().optional(),
     },
@@ -397,24 +404,21 @@ export const schema = defineSchema({
     },
     { ownedBy: "memberId" },
   ),
-  offers: table(
+  gifts: table(
     {
       fromId: field.ref("members"),
       toId: field.ref("members"),
       amount: field.number(),
       coin: field.choice(coinKinds),
-      kind: field.choice(offerKinds),
-      dueAt: field.date().optional(),
-      replyToId: field.ref("offers").optional(),
       note: field.text().optional(),
     },
-    { ownedBy: "fromId", version: 3, migrate: migratedOffer },
+    { ownedBy: "fromId" },
   ),
-  acceptances: table(
+  giftAnswers: table(
     {
-      offerId: field.ref("offers"),
+      giftId: field.ref("gifts"),
       memberId: field.ref("members"),
-      answer: field.choice(offerAnswers),
+      answer: field.choice(giftAnswers),
       at: field.datetime(),
     },
     { ownedBy: "memberId" },
@@ -423,7 +427,6 @@ export const schema = defineSchema({
     {
       requestId: field.text(),
       verdict: field.choice(verdicts),
-      winnerId: field.ref("members").optional(),
       note: field.text().optional(),
       at: field.datetime(),
     },

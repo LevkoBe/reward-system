@@ -73,7 +73,6 @@ function averageMonths(monthCount: number) {
     members: [player],
     catalog: { ...catalog, deeds: [habit, chore, practice, quest] },
     records: group.records(),
-    offers: group.offerRecords(),
     ledger: group.ledger,
   };
   return { earned: copperOf(group.ledger), bonuses: owedBonuses(progress, now) };

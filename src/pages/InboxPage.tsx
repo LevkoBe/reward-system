@@ -41,6 +41,8 @@ import {
 import type { Claim, Deed } from "../data/data";
 import {
   claimPriceOf,
+  deedPriceOf,
+  partialShareOf,
   bankPriceLookupOf,
   isMentor,
   Purse,
@@ -66,6 +68,7 @@ import { ApprovalTermsInput } from "./ApprovalTermsInput";
 import { useCoins } from "./useCoins";
 import { useMemberNameById } from "./useMemberNameById";
 import { useSharedInbox, type InboxRowContext } from "./useInbox";
+import { partialWorkTextOf } from "./partialWorkText";
 import { useSubmissionLineLabel } from "./useSubmissionLineLabel";
 
 type EntryOfKind<Kind extends InboxEntry["kind"]> = Extract<InboxEntry, { kind: Kind }>;
@@ -85,6 +88,8 @@ const panelByTool: Record<ToolPanel, ComponentType> = {
 const iconByTool = { achievements: Award, catalog: FolderTree, members: Users, settings: Settings };
 
 function claimTitleOf(claim: Claim, deed: Deed): string {
+  const partialShare = partialShareOf(claim);
+  if (partialShare !== undefined) return partialWorkTextOf(deed.name, partialShare);
   return `${deed.name} ${claim.sign > 0 ? "+1" : "−1"}`;
 }
 
@@ -278,7 +283,7 @@ function SubmissionLines({ lines, noteByDeclinedLine, onDeclinedNoteChange }: Su
             trailing={
               <Box flow="row" className="inline-flex items-center gap-2">
                 {!isDeclined && <LineBonusBadges line={line} bonusPriceByKind={bonusPriceByKind} />}
-                <CoinBadge price={line.price} />
+                <PurseBadges purse={line.purse} />
                 <LineDeclineToggle {...declineProps} />
               </Box>
             }
@@ -401,7 +406,7 @@ function canAfford(available: Purse, price: Price): boolean {
 function SponsoredClaimRow({ entry, context }: RowProps<"sponsoredClaim">) {
   const { t } = useI18n();
   const { claim, deed } = entry;
-  const price = claimPriceOf(claim, deed);
+  const price = claimPriceOf(claim, deedPriceOf(deed));
   return (
     <RequestRow title={claimTitleOf(claim, deed)} description={useRequestDescription(t("inbox.kind.sponsoredClaim"), claim)} price={price}>
       <SponsorActions

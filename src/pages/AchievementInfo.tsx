@@ -2,9 +2,9 @@ import { Check, Lock, Target } from "lucide-react";
 import type { MilestoneProgress } from "@levkobe/c7one-dev/progression";
 import { Body, Box, Icon, Item, Table, type ColumnDef } from "@levkobe/c7one-dev";
 import { useRows, type Achievement } from "../data/data";
-import { achievementBonusOf, balance, thresholdsOf, type Purse } from "../derived/derived";
+import { achievementBonusOf, balance, rowById, thresholdsOf, type Purse } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
-import type { AchievementRule, Price } from "../rules/rules";
+import { chosenDeedIdsOf, type AchievementRule, type Price } from "../rules/rules";
 import { CoinBadge, PurseBadges } from "./CoinBadge";
 
 type LevelState = "reached" | "next" | "locked";
@@ -21,12 +21,14 @@ function levelStateOf(level: number, reachedLevel: number): LevelState {
 
 function useRuleSentence(rule: AchievementRule): string {
   const { t } = useI18n();
+  const deedById = rowById(useRows("deeds"));
+  const chosenDeedNamesIn = (scopedRule: AchievementRule) =>
+    [...new Set(chosenDeedIdsOf(scopedRule).flatMap((deedId) => deedById.get(deedId)?.name ?? []))].join(", ");
   const sentenceByRuleType: SentenceByRuleType = {
-    count: ({ scope }) => t(`achievement.counts.count.${scope}`),
+    count: (countRule) => t(`achievement.counts.count.${countRule.scope}`, { deeds: chosenDeedNamesIn(countRule) }),
     distinct: () => t("achievement.counts.distinct"),
-    parallelStreaks: ({ days }) => t("achievement.counts.parallelStreaks", { days }),
-    streak: () => t("achievement.counts.streak"),
-    betsWon: () => t("achievement.counts.betsWon"),
+    parallelStreaks: ({ streakLength }) => t("achievement.counts.parallelStreaks", { length: streakLength }),
+    streak: (streakRule) => t(`achievement.counts.streak.${streakRule.scope}`, { deeds: chosenDeedNamesIn(streakRule) }),
     achievements: () => t("achievement.counts.achievements"),
     manual: () => t("achievement.counts.manual"),
   };
