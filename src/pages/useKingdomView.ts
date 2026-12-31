@@ -56,7 +56,7 @@ function targetLookOf(owner: KingdomOwner, troop: Troop): MarkLook {
 }
 
 export function pieceOf(soldier: Soldier, square: number, owner: KingdomOwner, isStandingStill: boolean): GridPiece {
-  return { id: soldier.id, cell: square, color: coinColor(soldier.coin), isFramed: isStandingStill, ...warriorLookOf(owner, soldier.coin) };
+  return { id: soldier.id, cell: square, color: coinColor(soldier.coin), background: owner.color, isFramed: isStandingStill, ...warriorLookOf(owner, soldier.coin) };
 }
 
 export interface MarchDraft {
@@ -100,18 +100,18 @@ class KingdomViewBuilder {
     const terrain = this.map.board.terrainOf(square);
     const territoryOwner = this.ownerOf(this.map.territoryOwnerOf(square));
     const facts = this.factsOf(square, terrain, territoryOwner);
-    const structureColor = this.ownerOf(this.map.structureOn(square)?.memberId)?.color;
+    const structure = this.map.structureOn(square);
     const background = kingdomSquareBackground({
       season: this.map.gameInfo.season,
       terrain,
       territoryColor: territoryOwner?.color,
       roadCoin: this.map.roadCoinOn(square),
-      structureColor,
+      structureOwnerColor: this.ownerOf(structure?.memberId)?.color,
     });
     const look = facts.find((fact) => fact.mark !== undefined)?.mark;
     return {
       background,
-      frameColor: structureColor,
+      frameColor: structure && coinColor(structure.coin),
       label: facts.map((fact) => fact.label).join("; "),
       mark: look?.mark,
       isMarkBold: look?.isBold,

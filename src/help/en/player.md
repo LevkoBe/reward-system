@@ -165,7 +165,7 @@ The **Sandbox** button above the map opens a practice map where you play every s
 
 - **Each hour**, every soldier with a goal takes one step closer to it, and all soldiers on the map move **at the same time**. A soldier standing on a target holds it. Spare soldiers head for the nearest target nobody of yours holds yet; once every target is held, they wait beside the targets. When your own warrior without a goal, or a spare one, blocks the only way forward, the two swap places, and so do two of your warriors that meet head-on. Otherwise a warrior that holds a target, guards a protected place or stands ready near an enemy keeps its square; the others walk around it.
 - **When warriors of different players meet, they fight**: a step onto an enemy, two enemies swapping squares, or two stepping into the same square. Each side's chance of death is the other side's value divided by its own, at most 100%. A soldier that stood still for the past hour counts double. So a copper attacking a standing silver always dies, and the silver dies 1 time in 18 (1 ÷ (2 × 9)). Equal soldiers both die. A survivor takes the square.
-- **A soldier that stood still for a whole hour** is drawn as a filled, crossed box, like a crate, and counts double in fights.
+- **A soldier that stood still for a whole hour** is drawn in a crossed frame, like a crate, and counts double in fights.
 - **New soldiers** appear at dawn on the free square nearest your home, strongest first.
 - **Merging.** A soldier is a single piece and never changes on its own. Only when there's no free square left near your home for a new soldier do three of your weakest kind merge into one of the next coin, to make room: three copper become one bronze, worth the same.
 - **Coins taken back** remove a soldier: the weakest one worth at least that coin, farthest from your targets.
@@ -174,13 +174,13 @@ The **Sandbox** button above the map opens a practice map where you play every s
 
 Pick **Roads** or **Forts** among the tool icons, mark your own soldiers and press **Build**. Each one becomes that building on its square for good; a building never turns back into a soldier, and a square holds one building.
 
-- **Road:** every soldier, yours or an enemy's, takes extra steps per hour while it walks along it: a copper road 2, bronze 4, silver 8, gold 16, unique 32. Each square of the road is built separately, so a fast road is expensive.
-- **Fort** (a thick wall around its square): your soldiers walk over it like land, and it counts as your territory. An enemy can't stand on it: an attack on the square fights the fort instead of the soldier on it, and the fort counts four times its coin. Only once the fort falls is the soldier on it attacked.
+- **Road** (crossing lines in its coin's color): every soldier, yours or an enemy's, takes extra steps per hour while it walks along it: a copper road 2, bronze 4, silver 8, gold 16, unique 32. Each square of the road is built separately, so a fast road is expensive.
+- **Fort** (a thick wall around its square, in its coin's color): your soldiers walk over it like land, and it counts as your territory. An enemy can't stand on it: an attack on the square fights the fort instead of the soldier on it, and the fort counts four times its coin. Only once the fort falls is the soldier on it attacked.
 
 ### Profile
 
 - **Avatar:** draw one on the pad, or upload a picture. The last swatch opens a picker for any other color.
-- **Display name, warriors and kingdom color.** Each coin's warrior gets its own symbol on the map; empty ones are shapes that gain corners with the coin (● ▲ ■ ◆ ★). A warrior wears the color of its coin, and the ground under it has its owner's color. If all five are the same, the map tells the coins apart by case, bold and underline.
+- **Display name, warriors and kingdom color.** Each coin's warrior gets its own symbol on the map; empty ones are shapes that gain corners with the coin (● ▲ ■ ◆ ★). The background always has the owner's color: your warriors, your forts and your land. The lines have the coin's color: a warrior's symbol and frame, a fort's wall and a road. If all five are the same, the map tells the coins apart by case, bold and underline.
 - **Your numbers:** balance, lifetime earned, best streak, and how many achievements you've reached.
 - **Trophies:** every Kingdom game you won, as a framed picture of the final map.
 - **Jar of completion:** every deed you get paid for drops a coin in it. Bonuses don't, so your balance can be more than the jar.
