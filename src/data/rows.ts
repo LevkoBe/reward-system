@@ -23,6 +23,7 @@ export type Achievement = RowIn<"achievements">;
 export type Idea = RowIn<"ideas">;
 export type Gift = RowIn<"gifts">;
 export type GiftAnswerRow = RowIn<"giftAnswers">;
+export type Announcement = RowIn<"announcements">;
 export type Publication = RowIn<"publications">;
 export type ItemEdit = RowIn<"itemEdits">;
 export type Campaign = RowIn<"campaigns">;

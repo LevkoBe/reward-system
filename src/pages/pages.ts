@@ -24,4 +24,5 @@ export { defaultPageByRole, pageValuesByRole } from "./pageValues";
 export type { PageValue } from "./pageValues";
 export { Loading } from "./Loading";
 export { NewRewardsDialog } from "./NewRewardsDialog";
+export { NewNoticesDialog } from "./NewNoticesDialog";
 export { InboxContext, useInbox } from "./useInbox";

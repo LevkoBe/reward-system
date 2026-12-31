@@ -24,6 +24,7 @@ const deviceSchema = defineSchema({
       currentMemberId: field.text().optional(),
       kingdomSeenAt: field.datetime().optional(),
       rewardsSeenAtByMemberId: field.json<Record<string, string>>().optional(),
+      seenNoticeIdsByMemberId: field.json<Record<string, string[]>>().optional(),
       filtersByMemberId: field.json<Record<string, FiltersBySide>>().optional(),
     },
     { labelField: "name" },

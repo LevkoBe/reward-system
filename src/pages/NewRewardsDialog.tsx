@@ -1,28 +1,13 @@
-import { useEffect } from "react";
 import { Award } from "lucide-react";
 import { Box, Button, Item, Modal } from "@levkobe/c7one-dev";
-import { now } from "../commands/commands";
-import { useRows } from "../data/data";
-import { bonusesAfter, latestByAt, priceOfEntry } from "../derived/derived";
+import { priceOfEntry } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
-import { useGroups } from "../session/session";
 import { CoinBadge } from "./CoinBadge";
+import { useNewBonuses } from "./useNewBonuses";
 
 export function NewRewardsDialog({ memberId }: { memberId: string }) {
   const { t } = useI18n();
-  const { currentGroup, rememberRewardsSeen } = useGroups();
-  const ledger = useRows("ledger");
-  const seenAt = currentGroup?.rewardsSeenAtByMemberId?.[memberId];
-  const newBonuses = seenAt === undefined ? [] : bonusesAfter(memberId, ledger, seenAt);
-
-  useEffect(() => {
-    if (currentGroup && seenAt === undefined) rememberRewardsSeen(currentGroup, memberId, now());
-  }, [currentGroup, memberId, seenAt]);
-
-  const collect = () => {
-    const latest = latestByAt(newBonuses);
-    if (currentGroup && latest) rememberRewardsSeen(currentGroup, memberId, latest.at);
-  };
+  const { newBonuses, collect } = useNewBonuses(memberId);
 
   return (
     <Modal

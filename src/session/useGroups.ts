@@ -48,6 +48,10 @@ export function useGroups() {
       groupTable.update(group.id, {
         rewardsSeenAtByMemberId: { ...group.rewardsSeenAtByMemberId, [memberId]: seenAt },
       }),
+    rememberNoticesSeen: (group: DeviceGroup, memberId: string, noticeIds: string[]) =>
+      groupTable.update(group.id, {
+        seenNoticeIdsByMemberId: { ...group.seenNoticeIdsByMemberId, [memberId]: noticeIds },
+      }),
     rememberFilters: (group: DeviceGroup, memberId: string, side: Side, filters: object) =>
       groupTable.update(group.id, {
         filtersByMemberId: { ...group.filtersByMemberId, [memberId]: { ...group.filtersByMemberId?.[memberId], [side]: filters } },

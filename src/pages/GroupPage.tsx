@@ -7,6 +7,7 @@ import { memberName } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import { periodOptions, type ReportPeriod } from "../rules/rules";
 import { MemberAvatar, useCurrentMember } from "../session/session";
+import { AnnouncementsCard } from "./AnnouncementsCard";
 import { LeaderboardCard } from "./LeaderboardCard";
 import { MemberProfileDialog } from "./MemberProfileDialog";
 import { MemberTotals } from "./MemberTotals";
@@ -102,6 +103,9 @@ export function GroupPage() {
     <Box flow="column" width="fill" className="gap-6 p-6">
       <MemberCards viewerId={currentMember.id} />
       <PendingGifts memberId={currentMember.id} />
+      <Box width="fill" className="c7-align">
+        <AnnouncementsCard viewer={currentMember} />
+      </Box>
       <GroupStandings />
     </Box>
   );

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { FlaskConical } from "lucide-react";
-import { Body, Box, Button, useIsMobile } from "@levkobe/c7one-dev";
+import { Body, Box, Button, FullscreenButton, useIsMobile } from "@levkobe/c7one-dev";
 import { useKingdomCommands, useKingdomMap, useLastSeenKingdomMap } from "../commands/commands";
 import { useDataStatus, useHasLoadedOnce } from "../data/data";
 import type { KingdomMap } from "../derived/derived";
@@ -33,12 +33,15 @@ function KingdomBoard({ map, memberId, onSandboxOpen }: KingdomBoardProps) {
   const hasStarted = Date.now() >= map.gameInfo.startsAtMs;
   const isOnline = useDataStatus() !== "offline";
   const isPlayable = hasStarted && isOnline && !map.winner;
-  const isClockInToolbar = useIsMobile() && isPlayable;
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const fullscreen = { isFullscreen, onFullscreenChange: setIsFullscreen };
+  const isClockInToolbar = (useIsMobile() || isFullscreen) && isPlayable;
   const clock = <NextMoveCountdown />;
   return (
     <Box flow="column" width="fill" height="fill">
       <KingdomStatus map={map} memberId={memberId} clock={!isClockInToolbar && clock}>
         <OpenSandboxButton onOpen={onSandboxOpen} />
+        <FullscreenButton {...fullscreen} />
       </KingdomStatus>
       <KingdomBanner map={map} hasStarted={hasStarted} isOnline={isOnline} />
       <KingdomField
@@ -49,6 +52,7 @@ function KingdomBoard({ map, memberId, onSandboxOpen }: KingdomBoardProps) {
         isPlayable={isPlayable}
         toolbarClock={isClockInToolbar && clock}
         currentTime={() => new Date()}
+        {...fullscreen}
       />
     </Box>
   );

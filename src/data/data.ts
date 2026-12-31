@@ -34,6 +34,7 @@ export type {
   Idea,
   Gift,
   GiftAnswerRow,
+  Announcement,
   Publication,
   ItemEdit,
   Campaign,

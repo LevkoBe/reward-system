@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { ArrowLeft } from "lucide-react";
-import { Box, Button, Unit, useIsMobile } from "@levkobe/c7one-dev";
+import { Box, Button, FullscreenButton, Unit, useIsMobile } from "@levkobe/c7one-dev";
 import { kingdomCommandsOf, type KingdomTables } from "../commands/commands";
 import { KingdomSandbox, kingdomScenarios, sandboxArmyIds, type SandboxArmyId } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
@@ -52,7 +52,9 @@ export function KingdomSandboxPage({ onLeave }: { onLeave: () => void }) {
   const [armyId, setArmyId] = useState<SandboxArmyId>(sandboxArmyIds[0]);
   const { map } = sandbox;
   const isPlayable = !map.winner;
-  const isClockInToolbar = useIsMobile() && isPlayable;
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const fullscreen = { isFullscreen, onFullscreenChange: setIsFullscreen };
+  const isClockInToolbar = (useIsMobile() || isFullscreen) && isPlayable;
   const clock = <SandboxClock sandbox={sandbox} />;
   const tables: KingdomTables = {
     kingdomOrders: { insert: (order) => setSandbox((current) => current.withOrder(order)) },
@@ -64,6 +66,7 @@ export function KingdomSandboxPage({ onLeave }: { onLeave: () => void }) {
           <Button variant="secondary" size="sm" icon={ArrowLeft} onClick={onLeave}>
             {t("kingdom.sandbox.leave")}
           </Button>
+          <FullscreenButton {...fullscreen} />
         </KingdomStatus>
         <KingdomSandboxBar
           sandbox={sandbox}
@@ -82,6 +85,7 @@ export function KingdomSandboxPage({ onLeave }: { onLeave: () => void }) {
           isPlayable={isPlayable}
           toolbarClock={isClockInToolbar && clock}
           currentTime={() => sandbox.time}
+          {...fullscreen}
         />
       </Box>
     </KingdomOwnerByIdContext>

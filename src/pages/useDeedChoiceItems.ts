@@ -3,7 +3,9 @@ import { useRows, type Deed } from "../data/data";
 import { useI18n } from "../i18n/i18n";
 import { useMemberNameById } from "./useMemberNameById";
 
-export function useDeedChoiceItems(savedDeedIds: readonly string[]) {
+const noDeedIds: readonly string[] = [];
+
+export function useDeedChoiceItems(savedDeedIds = noDeedIds) {
   const { t, locale } = useI18n();
   const deeds = useRows("deeds");
   const memberNameById = useMemberNameById();

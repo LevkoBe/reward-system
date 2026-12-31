@@ -11,6 +11,8 @@ export { Purse } from "./Purse";
 export { bankPriceLookupOf, claimPriceOf, deedCoinOf, deedPriceOf, rewardPriceOf } from "./itemPrices";
 export { jarCoinsOf } from "./jarCoins";
 export { bonusesAfter } from "./newBonuses";
+export { noticesOf, unseenNoticesOf } from "./notices";
+export type { AnnouncementNotice, Notice } from "./notices";
 export { byAt, latestByAt, sum } from "./rowMath";
 export { visibleDeeds } from "./visibleDeeds";
 export type { VisibleDeeds } from "./visibleDeeds";

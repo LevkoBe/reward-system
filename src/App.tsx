@@ -8,6 +8,7 @@ import {
   defaultPageByRole,
   InboxContext,
   Loading,
+  NewNoticesDialog,
   NewRewardsDialog,
   pageByValue,
   pageValuesByRole,
@@ -70,6 +71,7 @@ function MemberPages({ member }: { member: Member }) {
         onUnknownRoute={ignoreUnknownRoute}
       />
       <NewRewardsDialog memberId={member.id} />
+      <NewNoticesDialog viewer={member} />
     </InboxContext.Provider>
   );
 }

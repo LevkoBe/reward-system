@@ -131,6 +131,7 @@ A square map that you share with the other players. It is always 32 × 32 with t
 - **Marks** are always shown: a cross (✕) for everyone, or the symbol of the kind they are for. A pale mark isn't sent yet.
 - **Own orders come first:** a kind with its own orders keeps to them, and all the others follow the orders for everyone. Without either, a kind stands still. **Rejoin the rest** deletes the chosen kind's own orders.
 - **Preview:** the **eye** button beside **Strategy** plays the next 5 hours of your march on the map, then returns to now. It includes marks and strategy changes you haven't sent yet, so you can try a strategy before you press **March**. Other armies stand still in it, and your soldiers stop where they meet one; soldiers that arrive at dawn aren't shown.
+- **Full screen:** the corner-frame button beside **Sandbox** fills the screen with the map and its order buttons. Press it again, or **Esc**, to leave. Your marks stay.
 - Orders need a connection: while you're offline, the map says so and its order buttons are hidden until you're back.
 - If an enemy holds your home, you get no new soldiers until you win it back. If you also lose your whole army, pick a new home and start again.
 - **Kingdoms** beside the map ranks everyone by territory. On a phone it is folded under the map: tap it to open.
@@ -190,6 +191,7 @@ Everyone's cards with their balances. **Click a member** to see their achievemen
 Below the cards:
 - **Gifts to you:** Accept or Decline. The coins move to you only if you accept.
 - **Your gifts on the way:** waiting for an answer.
+- **Announcements:** messages from everyone, newest first, and what changed in the app. **New announcement** publishes yours, with a deed from the store if you like, for example one you pay for. The others see it when they next open the app, unless it is over 14 days old by then, and players can add its deed to their own. The last 20 of each person are kept, and you can delete yours.
 - **Leaderboard:** players ranked by what they **earned** for all time, this month or this week. Spending and transfers don't lower it.
 - **Everyone's earnings per day:** all players layered in their kingdom colors, the one who earned most in the chosen period at the back.
 

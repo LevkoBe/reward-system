@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { Box, cn, useIsMobile } from "@levkobe/c7one-dev";
+import { Box, cn, FullscreenBox, FullscreenButton, useIsMobile } from "@levkobe/c7one-dev";
 import { CellGrid } from "@levkobe/c7one-dev/drawing";
 import type { KingdomCommands } from "../commands/commands";
 import type { KingdomMap } from "../derived/derived";
@@ -23,12 +23,28 @@ interface KingdomFieldProps {
   isPlayable: boolean;
   toolbarClock?: ReactNode;
   currentTime: () => Date;
+  isFullscreen: boolean;
+  onFullscreenChange: (isFullscreen: boolean) => void;
 }
 
-export function KingdomField({ map, lastSeenMap, memberId, commands, isPlayable, toolbarClock, currentTime }: KingdomFieldProps) {
+export function KingdomField({
+  map,
+  lastSeenMap,
+  memberId,
+  commands,
+  isPlayable,
+  toolbarClock,
+  currentTime,
+  isFullscreen,
+  onFullscreenChange,
+}: KingdomFieldProps) {
   const { t } = useI18n();
   const isMobile = useIsMobile();
-  const fieldHeight = isMobile ? "content" : "fill";
+  const isStacked = isMobile && !isFullscreen;
+  const fieldHeight = isStacked ? "content" : "fill";
+  const leaveFullscreenButton = isFullscreen && (
+    <FullscreenButton isFullscreen onFullscreenChange={onFullscreenChange} className="ml-auto" />
+  );
   const marchStrategy = useMarchStrategy(map, memberId);
   const [tool, setTool] = useState<KingdomTool>("targets");
   const [draftSquares, setDraftSquares] = useState<readonly number[]>(noDraftSquares);
@@ -77,7 +93,8 @@ export function KingdomField({ map, lastSeenMap, memberId, commands, isPlayable,
   };
 
   return (
-    <Box flow="column" width="fill" height={fieldHeight}>
+    <FullscreenBox isFullscreen={isFullscreen} onFullscreenChange={onFullscreenChange} flow="column" width="fill" height={fieldHeight}>
+      {!isPlayable && leaveFullscreenButton}
       {isPlayable && (
         <KingdomToolbar
           needsHome={needsHome}
@@ -94,6 +111,7 @@ export function KingdomField({ map, lastSeenMap, memberId, commands, isPlayable,
           onBuild={build}
           onClearDraft={clearDraft}
           clock={toolbarClock}
+          leaveFullscreenButton={leaveFullscreenButton}
           strategyButton={
             <KingdomStrategyDialog
               disabled={isBuilding}
@@ -106,7 +124,7 @@ export function KingdomField({ map, lastSeenMap, memberId, commands, isPlayable,
           }
         />
       )}
-      <Box flow={isMobile ? "column" : "row"} width="fill" height={fieldHeight}>
+      <Box flow={isStacked ? "column" : "row"} width="fill" height={fieldHeight}>
         <CellGrid
           columns={map.board.side}
           items={view.items}
@@ -116,10 +134,10 @@ export function KingdomField({ map, lastSeenMap, memberId, commands, isPlayable,
           onStroke={onStroke}
           height={fieldHeight}
           aria-label={t("kingdom.map")}
-          className={cn("p-4", isMobile && "aspect-square shrink-0 p-2")}
+          className={cn("p-4", isMobile && "p-2", isStacked && "aspect-square shrink-0")}
         />
-        <KingdomLeaderboard map={map} />
+        {!isFullscreen && <KingdomLeaderboard map={map} />}
       </Box>
-    </Box>
+    </FullscreenBox>
   );
 }

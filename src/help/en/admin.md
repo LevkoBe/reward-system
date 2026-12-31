@@ -104,6 +104,10 @@ Under **Advanced**:
 | Price cap | The most real money the item may cost, such as 1000 for "a toy up to 1000 ₴". Players see it on the reward and may pick anything up to it. You set it, and you confirm it when you approve a player's reward. |
 | Required achievement and level | Locked until the player reaches that achievement level |
 
+### Announcements
+
+**Group → Announcements → New announcement** shows a message to everyone when they next open the app: a featured task, a call to action, a recommendation. You can attach a deed from the store, and players can add it to their own from the message. Anyone may publish without your approval; you can delete any announcement.
+
 ### Automatic payouts
 
 The admin's app writes these by itself, so open the app now and then in a shared group:

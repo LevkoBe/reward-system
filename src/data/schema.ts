@@ -414,6 +414,15 @@ export const schema = defineSchema({
     },
     { ownedBy: "fromId" },
   ),
+  announcements: table(
+    {
+      memberId: field.ref("members"),
+      text: field.text(),
+      deedId: field.ref("deeds").optional(),
+      at: field.datetime(),
+    },
+    { ownedBy: "memberId" },
+  ),
   giftAnswers: table(
     {
       giftId: field.ref("gifts"),

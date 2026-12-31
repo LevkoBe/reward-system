@@ -78,8 +78,9 @@ VITE_GOOGLE_CLIENT_ID=1234-abc.apps.googleusercontent.com
 ## 5. Deploy to GitHub Pages
 
 1. In the `reward-system` repo, **Settings → Pages → Source** is **GitHub Actions**.
-2. Every push to `main` runs `.github/workflows/deploy.yml`. It installs the library from GitHub Packages with the repo's own token, then tests, builds and deploys the app.
-3. The site is served at `https://levkobe.github.io/reward-system/`. The `base` in `vite.config.ts` matches that path. Files in `public/` (the privacy policy and terms) are served next to it as is.
+2. Before a release players should hear about, add an entry to `src/updates/updates.json`: a new `id`, the release day in `at`, and the text in every language. The app shows it once to everyone who opens it within 14 days of that day.
+3. Every push to `main` runs `.github/workflows/deploy.yml`. It installs the library from GitHub Packages with the repo's own token, then tests, builds and deploys the app.
+4. The site is served at `https://levkobe.github.io/reward-system/`. The `base` in `vite.config.ts` matches that path. Files in `public/` (the privacy policy and terms) are served next to it as is.
 
 ## 6. Cut the stage tags
 

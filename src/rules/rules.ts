@@ -196,6 +196,10 @@ export function missedTurnsAllowed(streakLength: number): number {
 
 export const streakmapDayCount = 30;
 
+export const maxAnnouncementsPerMember = 20;
+
+export const popUpNoticeMaxAgeInDays = 14;
+
 export const streakBonusRate = 5;
 
 export const defaultBonusRate = 10;
