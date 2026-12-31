@@ -1,5 +1,6 @@
 import type { Campaign, KingdomCheckpoint, KingdomGame, KingdomOrder, LedgerEntry, Trophy } from "../data/data";
 import {
+  checkpointMapOf,
   checkpointRowsOf,
   currentGameOf,
   kingdomBoard,
@@ -51,12 +52,16 @@ function inputsOf(game: KingdomGame, rows: KingdomUpkeepRows): KingdomInputs {
 
 function writeCheckpointIfDawnPassed(tables: KingdomUpkeepTables, game: KingdomGame, rows: KingdomUpkeepRows, now: Date): void {
   const lastDawnMs = startOfDayMs(now.getTime());
-  const coveredUntilMs = latestCheckpointDawnMs(game, rows.checkpoints) ?? Date.parse(game.startsAt);
-  if (lastDawnMs <= coveredUntilMs) return;
-  const map = playKingdom(inputsOf(game, rows), new Date(lastDawnMs));
+  const previousDawnMs = latestCheckpointDawnMs(game, rows.checkpoints);
+  if (lastDawnMs <= (previousDawnMs ?? Date.parse(game.startsAt))) return;
+  const inputs = inputsOf(game, rows);
+  const map = playKingdom(inputs, new Date(lastDawnMs));
+  const oldestReplayableMap = previousDawnMs === undefined ? map : checkpointMapOf(inputs, previousDawnMs);
   const dawn = new Date(lastDawnMs).toISOString();
-  const staleCheckpointIds = rows.checkpoints.map((checkpoint) => checkpoint.id);
-  const spentOrderIds = rows.orders.filter((order) => map.hasApplied(order.id) || order.game !== game.game).map((order) => order.id);
+  const staleCheckpointIds = rows.checkpoints
+    .filter((checkpoint) => checkpoint.game !== game.game || Date.parse(checkpoint.dawn) !== previousDawnMs)
+    .map((checkpoint) => checkpoint.id);
+  const spentOrderIds = rows.orders.filter((order) => oldestReplayableMap.hasApplied(order.id) || order.game !== game.game).map((order) => order.id);
   for (const row of checkpointRowsOf(map)) tables.kingdomCheckpoints.insert({ game: game.game, dawn, ...row });
   for (const checkpointId of staleCheckpointIds) tables.kingdomCheckpoints.remove(checkpointId);
   for (const orderId of spentOrderIds) tables.kingdomOrders.remove(orderId);

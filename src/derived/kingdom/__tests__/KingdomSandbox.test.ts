@@ -5,7 +5,7 @@ import { defaultStrategy } from "../../../rules/rules";
 import type { BoardPoint } from "../Board";
 import { KingdomSandbox } from "../KingdomSandbox";
 import { playKingdom } from "../playKingdom";
-import type { SandboxArmyId } from "../scenarios";
+import { kingdomScenarios, sandboxArmyIds, type SandboxArmyId } from "../scenarios";
 import { at, atHour, earned, inputsWith, planOrder, pointsOf, settleOrder } from "./kingdomFixtures";
 
 function commanded(sandbox: KingdomSandbox, armyId: SandboxArmyId, command: (commands: KingdomCommands) => void) {
@@ -69,5 +69,17 @@ describe("kingdom sandbox", () => {
     const real = playKingdom(inputsWith({ orders, ledger: [earned("first", "silver", 2, 1)] }), new Date(atHour(27)));
     expect(pointsOf(sandbox.map, "first")).toEqual(pointsOf(real, "first"));
     expect(pointsOf(real, "first")).not.toContainEqual(home);
+  });
+});
+
+describe("sandbox replay", () => {
+  it("keeps the last 24 hours, also when a whole day is skipped, and starts over with a new situation", () => {
+    const scenario = kingdomScenarios.find(({ name }) => name === "dispersedOneMark")!;
+    const start = KingdomSandbox.startingFrom(scenario);
+    const hourly = [start, start.afterHour(), start.afterHour().afterHour()];
+    const armyId = sandboxArmyIds[0];
+    expect(hourly[2].pastMaps.map((map) => map.squaresOf(armyId))).toEqual(hourly.slice(0, 2).map(({ map }) => map.squaresOf(armyId)));
+    expect(start.afterDawn().afterDawn().pastMaps).toHaveLength(24);
+    expect(KingdomSandbox.startingFrom(scenario).pastMaps).toEqual([]);
   });
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { defaultStrategy, type Strategy } from "../../../rules/rules";
 import type { KingdomMap } from "../KingdomMap";
-import { playKingdom, playKingdomAsOf, type KingdomInputs } from "../playKingdom";
+import { hasKingdomPast, pastKingdomMapsOf, playKingdom, playKingdomAsOf, type KingdomInputs } from "../playKingdom";
 import {
   at,
   atHour,
@@ -151,6 +151,14 @@ describe("kingdom checkpoints", () => {
     const inputs = inputsWith({ orders, ledger, checkpoints });
     expect(playKingdomAsOf(inputs, new Date(atHour(2 * firstDawn - 1)))).toBeUndefined();
     expect(playKingdomAsOf(inputs, new Date(atHour(2 * firstDawn + 1)))).toBeDefined();
+  });
+});
+
+describe("kingdom replay", () => {
+  it("goes back no further than the start of the game", () => {
+    const inputs = inputsWith({ orders: [settleOrder(ann, annHome)] });
+    expect(hasKingdomPast(inputs, new Date(atHour(0.5)))).toBe(false);
+    expect(pastKingdomMapsOf(inputs, new Date(atHour(5.5))).map((map) => map.homeOf(ann))).toEqual(new Array(5).fill(at(annHome)));
   });
 });
 

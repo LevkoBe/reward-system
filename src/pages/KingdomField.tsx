@@ -7,17 +7,17 @@ import { useI18n } from "../i18n/i18n";
 import { KingdomLeaderboard } from "./KingdomLeaderboard";
 import { KingdomStrategyDialog } from "./KingdomStrategyDialog";
 import { isBuildingTool, KingdomToolbar, type KingdomTool } from "./KingdomToolbar";
-import { MarchPreviewButton } from "./MarchPreviewButton";
+import { MapPlaybackButtons } from "./MapPlaybackButtons";
 import { useKingdomView } from "./useKingdomView";
-import { useMarchPreview } from "./useMarchPreview";
+import { useMapPlayback } from "./useMapPlayback";
 import { useMarchStrategy } from "./useMarchStrategy";
 
 const noDraftSquares: readonly number[] = [];
-const maxPreviewChangeSeconds = 0.8;
 
 interface KingdomFieldProps {
   map: KingdomMap;
   lastSeenMap?: KingdomMap;
+  pastMaps: (() => readonly KingdomMap[]) | undefined;
   memberId: string;
   commands: KingdomCommands;
   isPlayable: boolean;
@@ -30,6 +30,7 @@ interface KingdomFieldProps {
 export function KingdomField({
   map,
   lastSeenMap,
+  pastMaps,
   memberId,
   commands,
   isPlayable,
@@ -59,9 +60,13 @@ export function KingdomField({
     () => (hasUnsentOrder ? { troop, targets: draftSquares, strategy } : undefined),
     [hasUnsentOrder, troop, draftSquares, strategy],
   );
-  const preview = useMarchPreview(map, memberId, unsentOrder, currentTime);
-  const shownMap = preview.shownMap ?? map;
-  const draft = useMemo(() => ({ troop: isBuilding ? undefined : troop, squares: draftSquares }), [isBuilding, troop, draftSquares]);
+  const playback = useMapPlayback({ map, pastMaps, memberId, unsentOrder, currentTime });
+  const isReplaying = playback.kind === "replay";
+  const shownMap = playback.shownMap ?? map;
+  const draft = useMemo(
+    () => ({ troop: isBuilding ? undefined : troop, squares: isReplaying ? noDraftSquares : draftSquares }),
+    [isBuilding, isReplaying, troop, draftSquares],
+  );
   const view = useKingdomView(shownMap, memberId, draft);
 
   const clearDraft = () => setDraftSquares(noDraftSquares);
@@ -71,6 +76,7 @@ export function KingdomField({
     if (soldier?.memberId === memberId) marchStrategy.toggleCoin(soldier.coin);
   };
   const onStroke = (squares: readonly number[]) => {
+    if (isReplaying) return playback.stop();
     if (!isPlayable) return;
     if (needsHome) commands.settleHome(squares[0]);
     else if (tool === "warriors") toggleWarriorsOn(squares[0]);
@@ -80,7 +86,7 @@ export function KingdomField({
     setTool(nextTool);
     if (!isBuilding && !isBuildingTool(nextTool)) return;
     clearDraft();
-    preview.stop();
+    playback.stop();
   };
   const march = () => {
     if (commands.march({ troop, targets: draftSquares, strategy })) clearDraft();
@@ -92,9 +98,23 @@ export function KingdomField({
     if (isBuildingTool(tool) && commands.build(draftSquares, tool)) clearDraft();
   };
 
+  const playbackButtons = (
+    <MapPlaybackButtons
+      playingKind={playback.kind}
+      hoursFromNow={playback.hoursFromNow}
+      isAvailableByKind={{ replay: pastMaps !== undefined, preview: isPlayable && !isBuilding && map.squaresOf(memberId).length > 0 }}
+      onToggle={playback.toggle}
+    />
+  );
+
   return (
     <FullscreenBox isFullscreen={isFullscreen} onFullscreenChange={onFullscreenChange} flow="column" width="fill" height={fieldHeight}>
-      {!isPlayable && leaveFullscreenButton}
+      {!isPlayable && (pastMaps || isFullscreen) && (
+        <Box flow="row" width="fill" className="c7-align px-4 py-2 sm:px-6">
+          {pastMaps && playbackButtons}
+          {leaveFullscreenButton}
+        </Box>
+      )}
       {isPlayable && (
         <KingdomToolbar
           needsHome={needsHome}
@@ -119,9 +139,7 @@ export function KingdomField({
               onStrategyChange={marchStrategy.changeStrategy}
             />
           }
-          previewButton={
-            <MarchPreviewButton hour={preview.hour} disabled={isBuilding || map.squaresOf(memberId).length === 0} onToggle={preview.toggle} />
-          }
+          playbackButtons={playbackButtons}
         />
       )}
       <Box flow={isStacked ? "column" : "row"} width="fill" height={fieldHeight}>
@@ -130,7 +148,7 @@ export function KingdomField({
           items={view.items}
           pieces={view.pieces}
           animateFrom={lastSeenView}
-          maxChangeSeconds={preview.shownMap && maxPreviewChangeSeconds}
+          maxChangeSeconds={playback.maxChangeSeconds}
           onStroke={onStroke}
           height={fieldHeight}
           aria-label={t("kingdom.map")}

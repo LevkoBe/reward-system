@@ -1,4 +1,4 @@
-export { playKingdom, playKingdomAsOf, latestCheckpointDawnMs, msUntilNextTick } from "./playKingdom";
+export { playKingdom, playKingdomAsOf, pastKingdomMapsOf, hasKingdomPast, checkpointMapOf, latestCheckpointDawnMs, msUntilNextTick } from "./playKingdom";
 export type { KingdomInputs } from "./playKingdom";
 export { marchPreviewOf } from "./marchPreview";
 export type { KingdomMap, MarchOrder, Soldier } from "./KingdomMap";

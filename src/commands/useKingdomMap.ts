@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useNow } from "@levkobe/c7one-dev";
 import { useRows } from "../data/data";
-import { currentGameOf, playKingdom, type KingdomInputs, type KingdomMap } from "../derived/derived";
+import { currentGameOf, hasKingdomPast, pastKingdomMapsOf, playKingdom, type KingdomInputs, type KingdomMap } from "../derived/derived";
 import { tickMs } from "../rules/rules";
 
 export function useKingdomInputs(): KingdomInputs | undefined {
@@ -19,4 +19,13 @@ export function useKingdomMap(): KingdomMap | undefined {
   const inputs = useKingdomInputs();
   const hourTick = useNow(tickMs);
   return useMemo(() => inputs && playKingdom(inputs, new Date()), [inputs, hourTick]);
+}
+
+export function usePastKingdomMaps(): (() => readonly KingdomMap[]) | undefined {
+  const inputs = useKingdomInputs();
+  const hourTick = useNow(tickMs);
+  return useMemo(() => {
+    if (!inputs || !hasKingdomPast(inputs, new Date())) return undefined;
+    return () => pastKingdomMapsOf(inputs, new Date());
+  }, [inputs, hourTick]);
 }

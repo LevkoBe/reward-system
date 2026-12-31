@@ -86,7 +86,7 @@ export type { KingdomCommands, KingdomTables } from "./kingdomCommands";
 export { keepKingdom } from "./kingdomUpkeep";
 export type { KingdomUpkeepTables, KingdomUpkeepRows } from "./kingdomUpkeep";
 export { useKingdomCommands } from "./useKingdomCommands";
-export { useKingdomMap, useKingdomInputs } from "./useKingdomMap";
+export { useKingdomMap, useKingdomInputs, usePastKingdomMaps } from "./useKingdomMap";
 export { useKingdomUpkeep } from "./useKingdomUpkeep";
 export { useLastSeenKingdomMap } from "./useLastSeenKingdomMap";
 export { reviewAsSponsor } from "./sponsorCommands";

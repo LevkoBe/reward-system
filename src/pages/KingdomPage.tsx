@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { FlaskConical } from "lucide-react";
 import { Body, Box, Button, FullscreenButton, useIsMobile } from "@levkobe/c7one-dev";
-import { useKingdomCommands, useKingdomMap, useLastSeenKingdomMap } from "../commands/commands";
+import { useKingdomCommands, useKingdomMap, useLastSeenKingdomMap, usePastKingdomMaps } from "../commands/commands";
 import { useDataStatus, useHasLoadedOnce } from "../data/data";
 import type { KingdomMap } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
@@ -29,6 +29,7 @@ interface KingdomBoardProps {
 
 function KingdomBoard({ map, memberId, onSandboxOpen }: KingdomBoardProps) {
   const lastSeenMap = useLastSeenKingdomMap();
+  const pastMaps = usePastKingdomMaps();
   const commands = useKingdomCommands(memberId, map);
   const hasStarted = Date.now() >= map.gameInfo.startsAtMs;
   const isOnline = useDataStatus() !== "offline";
@@ -47,6 +48,7 @@ function KingdomBoard({ map, memberId, onSandboxOpen }: KingdomBoardProps) {
       <KingdomField
         map={map}
         lastSeenMap={lastSeenMap}
+        pastMaps={pastMaps}
         memberId={memberId}
         commands={commands}
         isPlayable={isPlayable}

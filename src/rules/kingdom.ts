@@ -84,6 +84,7 @@ export const standReadyDistance = 3;
 export const soldiersPerFusion = 3;
 export const winningTerritoryShare = 0.75;
 export const previewHourCount = 5;
+export const replayHourCount = 24;
 
 export const kingdomBoardSide = 32;
 

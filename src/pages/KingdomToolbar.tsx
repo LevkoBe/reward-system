@@ -30,14 +30,14 @@ interface KingdomToolbarProps {
   clock: ReactNode;
   leaveFullscreenButton: ReactNode;
   strategyButton: ReactNode;
-  previewButton: ReactNode;
+  playbackButtons: ReactNode;
 }
 
 const toolbarClassName = "c7-align flex-wrap gap-3 px-4 py-2 sm:px-6";
 
-type HomeToolbarProps = Pick<KingdomToolbarProps, "clock" | "leaveFullscreenButton" | "hasLostHome" | "onRandomHome">;
+type HomeToolbarProps = Pick<KingdomToolbarProps, "clock" | "playbackButtons" | "leaveFullscreenButton" | "hasLostHome" | "onRandomHome">;
 
-function HomeToolbar({ clock, leaveFullscreenButton, hasLostHome, onRandomHome }: HomeToolbarProps) {
+function HomeToolbar({ clock, playbackButtons, leaveFullscreenButton, hasLostHome, onRandomHome }: HomeToolbarProps) {
   const { t } = useI18n();
   return (
     <Box flow="row" width="fill" className={toolbarClassName}>
@@ -46,6 +46,7 @@ function HomeToolbar({ clock, leaveFullscreenButton, hasLostHome, onRandomHome }
       <Button variant="secondary" size="sm" icon={Dices} onClick={onRandomHome}>
         {t("kingdom.randomHome")}
       </Button>
+      {hasLostHome && playbackButtons}
       {leaveFullscreenButton}
     </Box>
   );
@@ -98,13 +99,13 @@ function StandingOrderButtons({ tool, canRejoinTheRest, onHold, onRejoinTheRest 
 
 export function KingdomToolbar(props: KingdomToolbarProps) {
   const isMobile = useIsMobile();
-  const { needsHome, clock, leaveFullscreenButton, strategyButton, previewButton } = props;
+  const { needsHome, clock, leaveFullscreenButton, strategyButton, playbackButtons } = props;
   if (needsHome) return <HomeToolbar {...props} />;
   if (isMobile)
     return (
       <Box flow="row" width="fill" className={toolbarClassName}>
         {clock}
-        {previewButton}
+        {playbackButtons}
         {strategyButton}
         <StandingOrderButtons {...props} />
         <ToolSwitch {...props} />
@@ -118,7 +119,7 @@ export function KingdomToolbar(props: KingdomToolbarProps) {
       <DraftButtons {...props} />
       <StandingOrderButtons {...props} />
       {strategyButton}
-      {previewButton}
+      {playbackButtons}
       {clock}
       {leaveFullscreenButton}
     </Box>

@@ -120,6 +120,9 @@ export type { DayWork, PartialShare } from "./dayWork";
 export {
   playKingdom,
   playKingdomAsOf,
+  pastKingdomMapsOf,
+  hasKingdomPast,
+  checkpointMapOf,
   latestCheckpointDawnMs,
   msUntilNextTick,
   marchPreviewOf,

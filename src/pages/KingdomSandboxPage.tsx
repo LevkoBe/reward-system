@@ -80,6 +80,7 @@ export function KingdomSandboxPage({ onLeave }: { onLeave: () => void }) {
         <KingdomField
           key={`${armyId}:${startCount}`}
           map={map}
+          pastMaps={sandbox.pastMaps.length > 0 ? () => sandbox.pastMaps : undefined}
           memberId={armyId}
           commands={kingdomCommandsOf(tables, map, armyId)}
           isPlayable={isPlayable}

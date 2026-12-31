@@ -131,6 +131,7 @@ A square map that you share with the other players. It is always 32 × 32 with t
 - **Marks** are always shown: a cross (✕) for everyone, or the symbol of the kind they are for. A pale mark isn't sent yet.
 - **Own orders come first:** a kind with its own orders keeps to them, and all the others follow the orders for everyone. Without either, a kind stands still. **Rejoin the rest** deletes the chosen kind's own orders.
 - **Preview:** the **eye** button beside **Strategy** plays the next 5 hours of your march on the map, then returns to now. It includes marks and strategy changes you haven't sent yet, so you can try a strategy before you press **March**. Other armies stand still in it, and your soldiers stop where they meet one; soldiers that arrive at dawn aren't shown.
+- **Replay:** the **clock with an arrow** beside the eye plays the last 24 hours of the whole map, every army included, at half a second per hour. Click the map or the button to stop. In a new game it goes back as far as the game does.
 - **Full screen:** the corner-frame button beside **Sandbox** fills the screen with the map and its order buttons. Press it again, or **Esc**, to leave. Your marks stay.
 - Orders need a connection: while you're offline, the map says so and its order buttons are hidden until you're back.
 - If an enemy holds your home, you get no new soldiers until you win it back. If you also lose your whole army, pick a new home and start again.

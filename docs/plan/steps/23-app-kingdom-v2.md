@@ -13,6 +13,7 @@ Make the Kingdom cheap to replay, fair, and hard to corrupt, and add strategies,
   - **Orders** are per-player rows (`kingdomOrders`, `ownedBy: memberId`).
   - **Checkpoints** are the map at a dawn (`kingdomCheckpoints`), written only by the admin's app.
   - A browser plays from the latest checkpoint with the orders since then.
+  - The checkpoint before the latest one is kept too, with the orders since it, so the last 24 hours can be replayed across a dawn.
 - **The library takes a row's owner from its tab's name**, never from the cell, so a player can't write orders for another army.
 - **Time:**
   - An order takes effect at the next hour.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Campaign } from "../../data/data";
-import { currentGameOf, playKingdom, startOfDayMs, trophyOwnerIdAt } from "../../derived/derived";
+import { currentGameOf, pastKingdomMapsOf, playKingdom, startOfDayMs, trophyOwnerIdAt } from "../../derived/derived";
 import { kingdomBoard, checkpointsOf, mapWith, marchScenarioHours } from "../../derived/kingdom/__tests__/kingdomFixtures";
 import { dayMs, defaultStrategy } from "../../rules/rules";
 import { build, rejoinTheRest, hold, keepKingdom, march, settleHome } from "../commands";
@@ -149,6 +149,33 @@ describe("kingdom upkeep", () => {
     expect(mapOf(group, dayLater).soldierCoinsOf(ann)).toEqual(["silver"]);
     keepKingdom(group.tables, upkeepRowsOf(group), new Date(dayLater));
     expect(group.kingdomCheckpoints).toHaveLength(2);
+  });
+
+  it("keep the last two dawns and the orders between them, so a replay across a dawn shows what really happened", () => {
+    const group = startedGroup();
+    const dawnMs = startOfDayMs(Date.parse(nextTime())) + dayMs;
+    const timeAt = (hoursAfterDawn: number) => new Date(dawnMs + hoursAfterDawn * 3_600_000).toISOString();
+    const keepAt = (hoursAfterDawn: number) => keepKingdom(group.tables, upkeepRowsOf(group), new Date(timeAt(hoursAfterDawn)));
+    const marchTo = (target: number, hoursAfterDawn: number) =>
+      march(group.tables, mapOf(group, timeAt(hoursAfterDawn)), ann, { troop: "all", targets: [target], strategy: defaultStrategy }, timeAt(hoursAfterDawn));
+    settleHome(group.tables, mapOf(group), ann, someSquare, nextTime());
+    group.tables.ledger.insert({ memberId: ann, type: "earn", coin: "silver", amount: 1, at: nextTime() });
+    keepAt(0.1);
+    marchTo(someSquare + 20 * kingdomBoard.side, 10.5);
+    const squareByHour = new Map<number, number[]>();
+    for (let hour = 6; hour < 30; hour++) {
+      if (hour === 24) keepAt(24.1);
+      squareByHour.set(hour, mapOf(group, timeAt(hour + (hour === 24 ? 0.2 : 0))).squaresOf(ann));
+    }
+    group.tables.kingdomOrders.insert({ memberId: ann, game: 1, kind: "plan", coin: "all", squares: [0], strategy: defaultStrategy, at: timeAt(11) });
+    const inputs = { game: currentGameOf(group.kingdomGames)!, checkpoints: group.kingdomCheckpoints, orders: group.kingdomOrders, ledger: group.ledger };
+    const replayedSquares = pastKingdomMapsOf(inputs, new Date(timeAt(30.5))).map((map) => map.squaresOf(ann));
+    expect(replayedSquares.slice(0, 19)).toEqual([...squareByHour.values()].slice(0, 19));
+    expect(replayedSquares).toHaveLength(24);
+    expect(new Set(replayedSquares.map(String)).size).toBeGreaterThan(12);
+    keepAt(48.1);
+    expect(new Set(group.kingdomCheckpoints.map((row) => row.dawn))).toEqual(new Set([timeAt(24), timeAt(48)]));
+    expect(group.kingdomOrders.map((order) => order.at)).toEqual([timeAt(11)]);
   });
 
   it("crown a winner with a trophy of the final board and start the next season's game at the next dawn", () => {

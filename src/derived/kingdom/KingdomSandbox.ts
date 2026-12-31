@@ -1,4 +1,4 @@
-import { coinKinds, tickMs, type CoinKind } from "../../rules/rules";
+import { coinKinds, replayHourCount, tickMs, type CoinKind } from "../../rules/rules";
 import type { KingdomMap } from "./KingdomMap";
 import { hoursPerDay, nextDawnHour, playHour } from "./kingdomHours";
 import { carryOutOrder, type NewKingdomOrder } from "./playKingdom";
@@ -24,12 +24,13 @@ export class KingdomSandbox {
     readonly map: KingdomMap,
     private readonly hour: number,
     private readonly recruitCountByCoinByArmy: RecruitCountByCoinByArmy,
+    readonly pastMaps: readonly KingdomMap[],
   ) {
     map.setUpcomingChanges(dawnChangesOf(recruitCountByCoinByArmy));
   }
 
   static startingFrom(setup: ScenarioSetup = { armies: [] }): KingdomSandbox {
-    return new KingdomSandbox(scenarioMapOf(setup), startHour, {});
+    return new KingdomSandbox(scenarioMapOf(setup), startHour, {}, []);
   }
 
   get time(): Date {
@@ -50,13 +51,13 @@ export class KingdomSandbox {
 
   withRecruitCount(armyId: SandboxArmyId, coin: CoinKind, count: number): KingdomSandbox {
     const countByCoin = { ...this.recruitCountByCoinOf(armyId), [coin]: Math.min(count, maxRecruitCount) };
-    return new KingdomSandbox(this.map.copy(), this.hour, { ...this.recruitCountByCoinByArmy, [armyId]: countByCoin });
+    return new KingdomSandbox(this.map.copy(), this.hour, { ...this.recruitCountByCoinByArmy, [armyId]: countByCoin }, this.pastMaps);
   }
 
   withOrder(order: NewKingdomOrder): KingdomSandbox {
     const map = this.map.copy();
     carryOutOrder(map, order);
-    return new KingdomSandbox(map, this.hour, this.recruitCountByCoinByArmy);
+    return new KingdomSandbox(map, this.hour, this.recruitCountByCoinByArmy, this.pastMaps);
   }
 
   afterHour(): KingdomSandbox {
@@ -70,11 +71,13 @@ export class KingdomSandbox {
   private advancedTo(lastHour: number): KingdomSandbox {
     const map = this.map.copy();
     const dawnChanges = dawnChangesOf(this.recruitCountByCoinByArmy);
+    const pastMaps = [...this.pastMaps];
     let { hour } = this;
     while (hour < lastHour && !map.winner) {
       hour++;
+      pastMaps.push(map.copy());
       playHour(map, hour, () => dawnChanges);
     }
-    return new KingdomSandbox(map, hour, this.recruitCountByCoinByArmy);
+    return new KingdomSandbox(map, hour, this.recruitCountByCoinByArmy, pastMaps.slice(-replayHourCount));
   }
 }

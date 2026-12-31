@@ -28,6 +28,7 @@ export {
   soldiersPerFusion,
   winningTerritoryShare,
   previewHourCount,
+  replayHourCount,
   isSameStrategy,
   kingdomBoardSide,
   campaignKinds,
