@@ -102,8 +102,10 @@ export class HourMarch {
     const walkableSquares = closerSquares.filter((square) => !staysBeside || square !== goalSquare);
     const freeSquare = walkableSquares.find((square) => this.isEnterable(memberId, square));
     if (freeSquare !== undefined) return freeSquare;
-    const squareBeingLeft = walkableSquares.find((square) => this.map.isHeldBy(memberId, square) && moverSet.has(square));
-    if (squareBeingLeft !== undefined) return squareBeingLeft;
+    const passableComradeSquare = walkableSquares.find(
+      (square) => this.map.isHeldBy(memberId, square) && (moverSet.has(square) || (!staysBeside && this.isGivingWay(square))),
+    );
+    if (passableComradeSquare !== undefined) return passableComradeSquare;
     if (this.map.planFor(soldier)?.strategy.contact !== "attack") return undefined;
     return closerSquares.find((square) => this.map.isEnemyOccupied(memberId, square));
   }
@@ -163,21 +165,27 @@ export class HourMarch {
       const settled = new Set(ready);
       pending = pending.filter((intent) => !settled.has(intent) && this.canStillMove(intent));
     }
-    for (const intent of pending) this.swapWithWaitingComrade(intent);
+    for (const intent of pending) this.swapWithComradeGivingWay(intent);
   }
 
-  private swapWithWaitingComrade(intent: Intent): void {
+  private swapWithComradeGivingWay(intent: Intent): void {
     if (!this.canStillMove(intent)) return;
     const { from, to } = intent;
     const marcher = this.map.soldierOn(from)!;
     const comrade = this.map.soldierOn(to);
-    if (comrade?.memberId !== marcher.memberId || !this.isWaiting(comrade) || this.isWaiting(marcher)) return;
+    if (comrade?.memberId !== marcher.memberId || !this.isGivingWay(to) || this.isWithoutOwnGoal(from)) return;
     this.map.swapSoldiers(from, to);
     this.actedSoldierIds.add(marcher.id).add(comrade.id);
   }
 
-  private isWaiting({ id }: Soldier): boolean {
-    return this.goalBySoldierId.get(id)?.staysBeside === true;
+  private isGivingWay(square: number): boolean {
+    return this.isWithoutOwnGoal(square) && !this.isStandingReady(this.map.soldierOn(square)!, square);
+  }
+
+  private isWithoutOwnGoal(square: number): boolean {
+    const { id, memberId } = this.map.soldierOn(square)!;
+    const goal = this.goalBySoldierId.get(id);
+    return goal ? goal.staysBeside : !this.heldPostsOf(memberId).has(square);
   }
 
   private canStillMove({ soldierId, from }: Intent): boolean {

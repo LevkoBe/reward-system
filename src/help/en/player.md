@@ -161,7 +161,7 @@ The **Sandbox** button above the map opens a practice map where you play every s
 
 #### How warriors move and fight
 
-- **Each hour**, every soldier with a goal takes one step closer to it, and all soldiers on the map move **at the same time**. A soldier standing on a target holds it. Spare soldiers head for the nearest target nobody of yours holds yet; once every target is held, they wait beside the targets.
+- **Each hour**, every soldier with a goal takes one step closer to it, and all soldiers on the map move **at the same time**. A soldier standing on a target holds it. Spare soldiers head for the nearest target nobody of yours holds yet; once every target is held, they wait beside the targets. When your own warrior without a goal, or a spare one, blocks the only way forward, the two swap places. A warrior that holds a target, guards a protected place or stands ready near an enemy keeps its square; the others walk around it.
 - **When warriors of different players meet, they fight**: a step onto an enemy, two enemies swapping squares, or two stepping into the same square. Each side's chance of death is the other side's value divided by its own, at most 100%. A soldier that stood still for the past hour counts double. So a copper attacking a standing silver always dies, and the silver dies 1 time in 18 (1 ÷ (2 × 9)). Equal soldiers both die. A survivor takes the square.
 - **A soldier that stood still for a whole hour** is drawn as a filled, crossed box, like a crate, and counts double in fights.
 - **New soldiers** appear at dawn on the free square nearest your home, strongest first.

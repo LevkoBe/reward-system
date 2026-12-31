@@ -296,6 +296,31 @@ describe("kingdom strategies", () => {
     expect(pointsOf(map, ann)).toEqual([home, mark]);
   });
 
+  const cornerPoint = { x: 0, y: 0 };
+  const edgeMark = { x: 6, y: 0 };
+  const silverOnEdge = { at: cornerPoint, coin: "silver" as const };
+  const copperInTheWay = { at: { x: 1, y: 0 } };
+
+  it("a marcher swaps places with a warrior without a goal that stands in its way", () => {
+    const map = mapWith([{ memberId: ann, home, soldiers: [silverOnEdge, copperInTheWay], planByTroop: { silver: { targets: [edgeMark] } } }]);
+    marchScenarioHours(map, 1);
+    expect(map.soldierOn(at(copperInTheWay.at))?.coin).toBe("silver");
+    expect(map.soldierOn(at(cornerPoint))?.coin).toBe("copper");
+    marchScenarioHours(map, 10, 1);
+    expect(pointsOf(map, ann)).toEqual([cornerPoint, edgeMark]);
+    expect(map.soldierOn(at(edgeMark))?.coin).toBe("silver");
+  });
+
+  it("a marcher never pushes a warrior off the mark it holds", () => {
+    const planByTroop = { silver: { targets: [edgeMark] }, copper: { targets: [copperInTheWay.at] } };
+    const map = mapWith([{ memberId: ann, home, soldiers: [silverOnEdge, copperInTheWay], planByTroop }]);
+    for (let hour = 0; hour < 12; hour++) {
+      marchScenarioHours(map, 1, hour);
+      expect(map.soldierOn(at(copperInTheWay.at))?.coin).toBe("copper");
+    }
+    expect(map.soldierOn(at(edgeMark))?.coin).toBe("silver");
+  });
+
   it("hold the line never steps onto an enemy, attack does, and switching back attacks again", () => {
     const enemy = { memberId: "bob", home: { x: 15, y: 15 }, soldiers: [{ at: { x: 3, y: 0 }, coin: "copper" as const }] };
     const lineArmy = (contact: "attack" | "holdLine") => ({
