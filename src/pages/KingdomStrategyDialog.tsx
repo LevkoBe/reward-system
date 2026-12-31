@@ -1,25 +1,27 @@
 import { SlidersHorizontal } from "lucide-react";
-import { Body, Box, FormField, IconButton, Modal, MultiSelect, Select, type Entries } from "@levkobe/c7one-dev";
+import { Body, Box, FormField, IconButton, Modal, Select, type Entries } from "@levkobe/c7one-dev";
 import { useI18n } from "../i18n/i18n";
 import {
   contactKinds,
   goalKinds,
   headcountKinds,
-  protectedPlaceKinds,
-  protectedPlacesAmong,
   ranksReachableMarks,
   reachedKinds,
   type ContactKind,
   type GoalKind,
   type HeadcountKind,
+  type Priorities,
   type ReachedKind,
   type Strategy,
 } from "../rules/rules";
+import { KingdomPriorities } from "./KingdomPriorities";
 
 interface KingdomStrategyDialogProps {
   disabled: boolean;
   strategy: Strategy;
   onStrategyChange: (change: Partial<Strategy>) => void;
+  priorities: Priorities;
+  onPrioritiesChange: (priorities: Priorities) => void;
 }
 
 function useStrategyItems() {
@@ -28,7 +30,6 @@ function useStrategyItems() {
     headcount: headcountKinds.map((headcount) => ({ value: headcount, label: t(`choice.headcount.${headcount}`) })),
     goal: goalKinds.map((goal) => ({ value: goal, label: t(`choice.goal.${goal}`) })),
     contact: contactKinds.map((contact) => ({ value: contact, label: t(`choice.contact.${contact}`) })),
-    protect: protectedPlaceKinds.map((kind) => ({ value: kind, label: t(`choice.protect.${kind}`) })),
     onReached: reachedKinds.map((onReached) => ({ value: onReached, label: t(`choice.reached.${onReached}`) })),
   };
 }
@@ -49,7 +50,7 @@ function LabeledSelect({ id, label, ...selectProps }: LabeledSelectProps) {
   );
 }
 
-export function KingdomStrategyDialog({ disabled, strategy, onStrategyChange }: KingdomStrategyDialogProps) {
+export function KingdomStrategyDialog({ disabled, strategy, onStrategyChange, priorities, onPrioritiesChange }: KingdomStrategyDialogProps) {
   const { t } = useI18n();
   const items = useStrategyItems();
   return (
@@ -77,15 +78,6 @@ export function KingdomStrategyDialog({ disabled, strategy, onStrategyChange }: 
           value={strategy.contact}
           onSelect={(value) => onStrategyChange({ contact: value as ContactKind })}
         />
-        <FormField id="kingdom-protect" label={t("kingdom.protect")}>
-          <MultiSelect
-            aria-labelledby="kingdom-protect-label"
-            items={items.protect}
-            values={strategy.protect}
-            onValuesChange={(values) => onStrategyChange({ protect: protectedPlacesAmong(values) })}
-            emptyLabel={t("kingdom.protect.nothing")}
-          />
-        </FormField>
         {ranksReachableMarks(strategy.goal) && (
           <LabeledSelect
             id="kingdom-reached"
@@ -95,6 +87,7 @@ export function KingdomStrategyDialog({ disabled, strategy, onStrategyChange }: 
             onSelect={(value) => onStrategyChange({ onReached: value as ReachedKind })}
           />
         )}
+        <KingdomPriorities priorities={priorities} onPrioritiesChange={onPrioritiesChange} />
       </Box>
     </Modal>
   );

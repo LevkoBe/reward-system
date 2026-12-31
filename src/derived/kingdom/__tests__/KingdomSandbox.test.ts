@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { kingdomCommandsOf, type KingdomCommands } from "../../../commands/commands";
 import type { NewRowIn } from "../../../data/data";
-import { defaultStrategy } from "../../../rules/rules";
+import { defaultPriorities, defaultStrategy } from "../../../rules/rules";
 import type { BoardPoint } from "../Board";
 import { KingdomSandbox } from "../KingdomSandbox";
 import { playKingdom } from "../playKingdom";
@@ -19,7 +19,7 @@ const settled = (sandbox: KingdomSandbox, armyId: SandboxArmyId, home: BoardPoin
   commanded(sandbox, armyId, ({ settleHome }) => settleHome(at(home)));
 
 const marched = (sandbox: KingdomSandbox, armyId: SandboxArmyId, target: BoardPoint) =>
-  commanded(sandbox, armyId, ({ march }) => march({ troop: "silver", targets: [at(target)], strategy: defaultStrategy }));
+  commanded(sandbox, armyId, ({ march }) => march({ troop: "silver", targets: [at(target)], strategy: defaultStrategy, priorities: defaultPriorities }));
 
 function hoursLater(sandbox: KingdomSandbox, hours: number): KingdomSandbox {
   return hours === 0 ? sandbox : hoursLater(sandbox.afterHour(), hours - 1);

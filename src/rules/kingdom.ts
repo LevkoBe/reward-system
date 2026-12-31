@@ -34,15 +34,33 @@ export interface Strategy {
   headcount: HeadcountKind;
   goal: GoalKind;
   contact: ContactKind;
-  protect: readonly ProtectedPlaceKind[];
   onReached: ReachedKind;
+}
+
+export const dutyKinds = ["ownMarks", "sharedMarks", ...protectedPlaceKinds] as const;
+export type DutyKind = (typeof dutyKinds)[number];
+
+export interface Priorities {
+  duties: readonly DutyKind[];
+  protect: readonly ProtectedPlaceKind[];
+  higherCoinFirst: boolean;
+}
+
+export const defaultPriorities: Priorities = { duties: dutyKinds, protect: [], higherCoinFirst: true };
+
+export function isProtectedPlaceKind(duty: DutyKind): duty is ProtectedPlaceKind {
+  return (protectedPlaceKinds as readonly DutyKind[]).includes(duty);
+}
+
+export function isSamePriorities(first: Priorities, second: Priorities): boolean {
+  const settings = Object.keys(defaultPriorities) as (keyof Priorities)[];
+  return settings.every((setting) => String(first[setting]) === String(second[setting]));
 }
 
 export const defaultStrategy: Strategy = {
   headcount: "all",
   goal: "nearestWarrior",
   contact: "attack",
-  protect: [],
   onReached: "stop",
 };
 

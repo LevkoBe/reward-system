@@ -1,12 +1,15 @@
 import {
   coinKinds,
   coinRankOf,
+  defaultPriorities,
   highestTroopFirst,
+  protectedPlaceKinds,
   roadSpeedOf,
   soldiersPerFusion,
   winningTerritoryShare,
   type BuildingKind,
   type CoinKind,
+  type Priorities,
   type ProtectedPlaceKind,
   type Season,
   type Strategy,
@@ -49,11 +52,13 @@ export type PlanByTroop = ReadonlyMap<Troop, Plan>;
 
 export interface MarchOrder extends Plan {
   troop: Troop;
+  priorities: Priorities;
 }
 
 export interface Realm {
   home: number;
   planByTroop: PlanByTroop;
+  priorities: Priorities;
 }
 
 export interface KingdomGameInfo {
@@ -182,6 +187,10 @@ export class KingdomMap {
     return planByTroop.get(soldier.coin) ?? planByTroop.get("all");
   }
 
+  prioritiesOf(memberId: string): Priorities {
+    return this.realmByMember.get(memberId)?.priorities ?? defaultPriorities;
+  }
+
   planAfterMarch(memberId: string, { troop, targets, strategy }: MarchOrder): Plan {
     const plannedTargets = this.planByTroopOf(memberId).get(troop)?.targets ?? [];
     return { targets: [...plannedTargets, ...targets], strategy };
@@ -205,16 +214,17 @@ export class KingdomMap {
     return this.targetsOf(memberId).filter((square) => this.isHeldBy(memberId, square));
   }
 
-  protectedPlacesOf(memberId: string, { protect }: Strategy): number[] {
+  protectedPlacesOf(memberId: string, kind: ProtectedPlaceKind): number[] {
+    if (!this.prioritiesOf(memberId).protect.includes(kind)) return [];
     const placesByKind: Record<ProtectedPlaceKind, () => number[]> = {
       home: () => [this.realmOf(memberId).home],
       forts: () => this.fortsOf(memberId),
     };
-    return protect.flatMap((kind) => placesByKind[kind]());
+    return placesByKind[kind]();
   }
 
   heldPostsOf(memberId: string): number[] {
-    const protectedPlaces = [...this.planByTroopOf(memberId).values()].flatMap(({ strategy }) => this.protectedPlacesOf(memberId, strategy));
+    const protectedPlaces = protectedPlaceKinds.flatMap((kind) => this.protectedPlacesOf(memberId, kind));
     return [...this.heldTargetsOf(memberId), ...protectedPlaces.filter((square) => this.isHeldBy(memberId, square))];
   }
 
@@ -292,6 +302,12 @@ export class KingdomMap {
     return pathDistancesTo(this.board, goal, { speedOf: (square) => this.speedOn(square) / slowdownOf(square), isWall });
   }
 
+  marchDistanceFrom(square: number, distancesToGoal: readonly number[]): number {
+    if (distancesToGoal[square] === 0) return 0;
+    const closestNeighbourDistance = Math.min(...this.board.neighboursOf(square).map((neighbour) => distancesToGoal[neighbour]));
+    return closestNeighbourDistance + 1 / this.speedOn(square);
+  }
+
   rememberAppliedOrder(orderId: string): void {
     this.appliedOrderIdSet.add(orderId);
   }
@@ -307,7 +323,12 @@ export class KingdomMap {
     const previousHome = this.homeOf(memberId);
     if (previousHome !== undefined) this.homeOwnerBySquare.delete(previousHome);
     this.homeOwnerBySquare.set(home, memberId);
-    this.realmByMember.set(memberId, { home, planByTroop: noPlans });
+    this.realmByMember.set(memberId, { home, planByTroop: noPlans, priorities: this.prioritiesOf(memberId) });
+  }
+
+  setPriorities(memberId: string, priorities: Priorities): void {
+    const realm = this.realmByMember.get(memberId);
+    if (realm) this.realmByMember.set(memberId, { ...realm, priorities });
   }
 
   setPlan(memberId: string, troop: Troop, plan: Plan): void {

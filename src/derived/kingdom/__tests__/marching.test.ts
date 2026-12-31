@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultStrategy, type ContactKind } from "../../../rules/rules";
+import { defaultPriorities, defaultStrategy, type ContactKind, type DutyKind, type Priorities, type ProtectedPlaceKind } from "../../../rules/rules";
 import type { BoardPoint } from "../Board";
 import type { KingdomMap } from "../KingdomMap";
 import { kingdomScenarios, scenarioMapOf, type ArmySetup } from "../scenarios";
@@ -230,9 +230,11 @@ describe("kingdom strategies", () => {
     expect(pointsOf(map, ann)).toEqual([{ x: 1, y: 8 }]);
   });
 
+  const guardingFirst = (...protect: ProtectedPlaceKind[]): Priorities => ({ ...defaultPriorities, duties: ["home", "forts", "ownMarks", "sharedMarks"], protect });
+
   it("protecting home keeps one warrior there while the rest march", () => {
     const soldiers = [home, { x: 8, y: 9 }, { x: 8, y: 10 }].map((point) => ({ at: point }));
-    const map = mapWith([{ memberId: ann, home, soldiers, targets: [{ x: 8, y: 14 }, { x: 9, y: 14 }, { x: 10, y: 14 }], strategy: { protect: ["home"] } }]);
+    const map = mapWith([{ memberId: ann, home, soldiers, targets: [{ x: 8, y: 14 }, { x: 9, y: 14 }, { x: 10, y: 14 }], priorities: guardingFirst("home") }]);
     marchScenarioHours(map, 12);
     expect(map.isHeldBy(ann, at(home))).toBe(true);
     expect(map.heldTargetsOf(ann)).toHaveLength(2);
@@ -253,7 +255,8 @@ describe("kingdom strategies", () => {
 
   it("protecting forts without marks sends the closest warrior to each own fort and leaves the rest and enemy forts alone", () => {
     const map = mapWith([{ memberId: ann, home, soldiers: soldiersAroundHome }, bobsArmy], fortWorld);
-    map.hold(ann, "all", { ...defaultStrategy, protect: ["forts"] });
+    map.hold(ann, "all", defaultStrategy);
+    map.setPriorities(ann, guardingFirst("forts"));
     marchScenarioHours(map, 10);
     expect(pointsOf(map, ann)).toEqual(expect.arrayContaining([westFort, eastFort, { x: 8, y: 7 }]));
   });
@@ -263,35 +266,124 @@ describe("kingdom strategies", () => {
     const targets = [at(mark), at({ x: 9, y: 14 }), at({ x: 7, y: 14 })];
     const map = mapWith([{ memberId: ann, home, soldiers: soldiersAroundHome }, bobsArmy], fortWorld);
     const heldFortCount = () => [westFort, eastFort].filter((fort) => map.isHeldBy(ann, at(fort))).length;
-    map.setPlan(ann, "all", { targets, strategy: { ...defaultStrategy, protect: ["forts"] } });
+    map.setPlan(ann, "all", { targets, strategy: defaultStrategy });
+    map.setPriorities(ann, guardingFirst("forts"));
     marchScenarioHours(map, 20);
     expect([heldFortCount(), map.heldTargetsOf(ann).length]).toEqual([2, 1]);
-    map.setPlan(ann, "all", { targets, strategy: defaultStrategy });
+    map.setPriorities(ann, defaultPriorities);
     marchScenarioHours(map, 30, 40);
     expect([heldFortCount(), map.heldTargetsOf(ann).length]).toEqual([0, 3]);
-    map.hold(ann, "all", { ...defaultStrategy, protect: ["forts"] });
+    map.hold(ann, "all", defaultStrategy);
+    map.setPriorities(ann, guardingFirst("forts"));
     marchScenarioHours(map, 30, 80);
     expect(heldFortCount()).toBe(2);
   });
 
-  it("two kinds that both protect forts send one warrior to each fort", () => {
+  it("an army of two kinds sends one warrior to each fort", () => {
     const soldiers = [
       { at: { x: 7, y: 8 }, coin: "silver" as const },
       { at: { x: 9, y: 8 }, coin: "silver" as const },
       { at: { x: 7, y: 9 } },
       { at: { x: 9, y: 9 } },
     ];
-    const protectForts = { targets: [], strategy: { protect: ["forts"] as const } };
-    const map = mapWith([{ memberId: ann, home, soldiers, planByTroop: { all: protectForts, silver: protectForts } }, bobsArmy], fortWorld);
+    const map = mapWith([{ memberId: ann, home, soldiers, priorities: guardingFirst("forts"), planByTroop: { all: { targets: [] }, silver: { targets: [] } } }, bobsArmy], fortWorld);
     const squaresBefore = map.squaresOf(ann);
     marchScenarioHours(map, 12);
     expect([westFort, eastFort].every((fort) => map.isHeldBy(ann, at(fort)))).toBe(true);
     expect(map.squaresOf(ann).filter((square) => squaresBefore.includes(square))).toHaveLength(2);
   });
 
+  it.each(["nearestWarrior", "path"] as const)("a kind marches to the fort it marked with %s, though the army protects its forts", (goal) => {
+    const soldiers = [
+      { at: { x: 6, y: 8 }, coin: "gold" as const },
+      { at: { x: 3, y: 9 } },
+    ];
+    const planByTroop = {
+      all: { targets: [] },
+      gold: { targets: [westFort], strategy: { goal, headcount: "markCount" as const } },
+    };
+    const map = mapWith([{ memberId: ann, home, soldiers, planByTroop, priorities: { protect: ["forts"] } }, bobsArmy], fortWorld);
+    marchScenarioHours(map, 6);
+    expect(map.soldierOn(at(westFort))?.coin).toBe("gold");
+    marchScenarioHours(map, 20, 10);
+    expect(map.soldierOn(at(eastFort))?.coin).toBe("copper");
+  });
+
+  it("guards still man a marked fort when the kind that marked it has no warriors", () => {
+    const planByTroop = { all: { targets: [] }, gold: { targets: [westFort] } };
+    const map = mapWith([{ memberId: ann, home, soldiers: soldiersAroundHome, planByTroop, priorities: { protect: ["forts"] } }, bobsArmy], fortWorld);
+    marchScenarioHours(map, 10);
+    expect(map.isHeldBy(ann, at(westFort))).toBe(true);
+  });
+
+  const rankingsOfOneWarrior: { duties: DutyKind[]; expected: BoardPoint }[] = [
+    { duties: ["ownMarks", "sharedMarks", "home", "forts"], expected: { x: 2, y: 4 } },
+    { duties: ["sharedMarks", "ownMarks", "home", "forts"], expected: { x: 14, y: 12 } },
+    { duties: ["home", "ownMarks", "sharedMarks", "forts"], expected: home },
+    { duties: ["forts", "home", "ownMarks", "sharedMarks"], expected: { x: 8, y: 14 } },
+  ];
+
+  it.each(rankingsOfOneWarrior)("a lone warrior serves the first of $duties", ({ duties, expected }) => {
+    const planByTroop = { gold: { targets: [{ x: 2, y: 4 }] }, all: { targets: [{ x: 14, y: 12 }] } };
+    const army: ArmySetup = { memberId: ann, home, soldiers: [{ at: { x: 8, y: 11 }, coin: "gold" }], planByTroop, priorities: { duties, protect: ["home", "forts"] } };
+    const map = mapWith([army], { structures: [{ at: { x: 8, y: 14 }, memberId: ann, coin: "copper" }] });
+    marchScenarioHours(map, 20);
+    expect(pointsOf(map, ann)).toEqual([expected]);
+  });
+
+  it("a spare warrior of a kind helps with everyone's marks, but one on hold or beyond the mark count stays", () => {
+    const sharedMark = { x: 14, y: 8 };
+    const isSharedMarkHeld = (gold: NonNullable<ArmySetup["planByTroop"]>["gold"]) => {
+      const soldiers = [{ x: 6, y: 8 }, { x: 7, y: 8 }].map((point) => ({ at: point, coin: "gold" as const }));
+      const map = mapWith([{ memberId: ann, home, soldiers, planByTroop: { gold, all: { targets: [sharedMark] } } }]);
+      marchScenarioHours(map, 12);
+      return map.isHeldBy(ann, at(sharedMark));
+    };
+    const targets = [{ x: 4, y: 8 }];
+    expect(isSharedMarkHeld({ targets })).toBe(true);
+    expect(isSharedMarkHeld({ targets, strategy: { headcount: "markCount" } })).toBe(false);
+    expect(isSharedMarkHeld({ targets: [] })).toBe(false);
+  });
+
+  describe("higher coin first", () => {
+    const contestedMark = { x: 5, y: 0 };
+    const armyWith = (higherCoinFirst: boolean, soldiers: ArmySetup["soldiers"], planByTroop: ArmySetup["planByTroop"]) =>
+      mapWith([{ memberId: ann, home, soldiers, planByTroop, priorities: { higherCoinFirst } }]);
+
+    it.each([
+      { higherCoinFirst: true, holder: "gold" },
+      { higherCoinFirst: false, holder: "copper" },
+    ])("a mark that two kinds want goes to the $holder when it is $higherCoinFirst, also when the copper already holds it", ({ higherCoinFirst, holder }) => {
+      const planByTroop = { gold: { targets: [contestedMark] }, copper: { targets: [contestedMark] } };
+      const soldiers = [
+        { at: { x: 0, y: 0 }, coin: "gold" as const },
+        { at: contestedMark, coin: "copper" as const },
+      ];
+      const map = armyWith(higherCoinFirst, soldiers, planByTroop);
+      marchScenarioHours(map, 10);
+      expect(map.soldierOn(at(contestedMark))?.coin).toBe(holder);
+      const squares = map.squaresOf(ann);
+      marchScenarioHours(map, 5, 40);
+      expect(map.squaresOf(ann)).toEqual(squares);
+    });
+
+    it("the higher coin takes a free square that both want, whatever the draw", () => {
+      const planByTroop = { gold: { targets: [{ x: 0, y: 0 }] }, copper: { targets: [{ x: 9, y: 0 }] } };
+      const soldiers = [
+        { at: { x: 6, y: 0 }, coin: "gold" as const },
+        { at: { x: 4, y: 0 }, coin: "copper" as const },
+      ];
+      for (let hour = 0; hour < 20; hour++) {
+        const map = armyWith(true, soldiers, planByTroop);
+        marchScenarioHours(map, 1, hour);
+        expect(map.soldierOn(at(contestedMark))?.coin).toBe("gold");
+      }
+    });
+  });
+
   it("a marcher walks around a guard that stands in its way", () => {
     const mark = { x: 14, y: 8 };
-    const map = mapWith([{ memberId: ann, home, soldiers: [{ at: home }, { at: { x: 5, y: 8 } }], targets: [mark], strategy: { protect: ["home"] } }]);
+    const map = mapWith([{ memberId: ann, home, soldiers: [{ at: home }, { at: { x: 5, y: 8 } }], targets: [mark], priorities: guardingFirst("home") }]);
     marchScenarioHours(map, 15);
     expect(pointsOf(map, ann)).toEqual([home, mark]);
   });
@@ -309,6 +401,33 @@ describe("kingdom strategies", () => {
     marchScenarioHours(map, 10, 1);
     expect(pointsOf(map, ann)).toEqual([cornerPoint, edgeMark]);
     expect(map.soldierOn(at(edgeMark))?.coin).toBe("silver");
+  });
+
+  it("two warriors of one army that meet head-on trade places and both reach their marks", () => {
+    const west = { x: 0, y: 0 };
+    const planByTroop = { silver: { targets: [edgeMark] }, copper: { targets: [west] } };
+    const soldiers = [
+      { at: west, coin: "silver" as const },
+      { at: edgeMark, coin: "copper" as const },
+    ];
+    const map = mapWith([{ memberId: ann, home, soldiers, planByTroop }]);
+    marchScenarioHours(map, 8);
+    expect(map.soldierOn(at(edgeMark))?.coin).toBe("silver");
+    expect(map.soldierOn(at(west))?.coin).toBe("copper");
+  });
+
+  it("a marcher crossing a mark of another kind goes on instead of stepping back and forth", () => {
+    const goldMark = { x: 8, y: 11 };
+    const crossedMark = { x: 8, y: 10 };
+    const planByTroop = { gold: { targets: [goldMark] }, silver: { targets: [crossedMark] } };
+    const soldiers = [
+      { at: { x: 9, y: 10 }, coin: "gold" as const },
+      { at: goldMark, coin: "copper" as const },
+      { at: { x: 9, y: 11 }, coin: "copper" as const },
+    ];
+    const map = mapWith([{ memberId: ann, home, soldiers, planByTroop }]);
+    marchScenarioHours(map, 6);
+    expect(map.soldierOn(at(goldMark))?.coin).toBe("gold");
   });
 
   it("a marcher never pushes a warrior off the mark it holds", () => {

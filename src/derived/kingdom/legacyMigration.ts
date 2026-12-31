@@ -1,5 +1,5 @@
 import type { Campaign, LedgerEntry } from "../../data/data";
-import { dayMs, defaultStrategy, tickMs, type CampaignKind } from "../../rules/rules";
+import { dayMs, defaultPriorities, defaultStrategy, tickMs, type CampaignKind } from "../../rules/rules";
 import type { Board } from "./Board";
 import { KingdomMap, type KingdomGameInfo, type KingdomSnapshot, type PlanByTroop } from "./KingdomMap";
 import { LegacyKingdomMap } from "./LegacyKingdomMap";
@@ -83,7 +83,7 @@ function planForAll(targets: readonly number[]): PlanByTroop {
 function realmSnapshotOf(legacyMap: LegacyKingdomMap, memberId: string): KingdomSnapshot["realms"][number] {
   return {
     memberId,
-    realm: { home: legacyMap.homeOf(memberId)!, planByTroop: planForAll(legacyMap.targetsOf(memberId)) },
+    realm: { home: legacyMap.homeOf(memberId)!, planByTroop: planForAll(legacyMap.targetsOf(memberId)), priorities: defaultPriorities },
     recruitCount: legacyMap.recruitCountOf(memberId),
     soldiers: legacyMap.squaresOf(memberId).map((square) => ({
       square,

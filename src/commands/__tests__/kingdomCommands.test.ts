@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Campaign } from "../../data/data";
 import { currentGameOf, pastKingdomMapsOf, playKingdom, startOfDayMs, trophyOwnerIdAt } from "../../derived/derived";
 import { kingdomBoard, checkpointsOf, mapWith, marchScenarioHours } from "../../derived/kingdom/__tests__/kingdomFixtures";
-import { dayMs, defaultStrategy } from "../../rules/rules";
+import { dayMs, defaultPriorities, defaultStrategy } from "../../rules/rules";
 import { build, rejoinTheRest, hold, keepKingdom, march, settleHome } from "../commands";
 import { memoryGroup, nextTime } from "./memoryGroup";
 
@@ -49,25 +49,25 @@ describe("kingdom commands", () => {
 
   it("refuse a march before the member has a home", () => {
     const group = startedGroup();
-    expect(march(group.tables, mapOf(group), ann, { troop: "silver", targets: [1], strategy: defaultStrategy })).toBe(false);
+    expect(march(group.tables, mapOf(group), ann, { troop: "silver", targets: [1], strategy: defaultStrategy, priorities: defaultPriorities })).toBe(false);
     expect(group.kingdomOrders).toEqual([]);
   });
 
   it("keep the targets already planned for the same soldiers when a march adds new ones, and clear them with Hold", () => {
     const group = startedGroup();
     settleHome(group.tables, mapOf(group), ann, someSquare, nextTime());
-    march(group.tables, mapOf(group), ann, { troop: "silver", targets: [1, 2], strategy: defaultStrategy }, nextTime());
-    march(group.tables, mapOf(group), ann, { troop: "silver", targets: [2, 3], strategy: defaultStrategy }, nextTime());
+    march(group.tables, mapOf(group), ann, { troop: "silver", targets: [1, 2], strategy: defaultStrategy, priorities: defaultPriorities }, nextTime());
+    march(group.tables, mapOf(group), ann, { troop: "silver", targets: [2, 3], strategy: defaultStrategy, priorities: defaultPriorities }, nextTime());
     expect(mapOf(group).targetsOf(ann)).toEqual([1, 2, 3]);
-    hold(group.tables, mapOf(group), ann, { troop: "silver", strategy: defaultStrategy }, nextTime());
+    hold(group.tables, mapOf(group), ann, { troop: "silver", strategy: defaultStrategy, priorities: defaultPriorities }, nextTime());
     expect(mapOf(group).targetsOf(ann)).toEqual([]);
   });
 
   it("write the strategy and the coin a plan is for", () => {
     const group = startedGroup();
     settleHome(group.tables, mapOf(group), ann, someSquare, nextTime());
-    const strategy = { ...defaultStrategy, goal: "nearHome", contact: "holdLine", protect: ["home"] } as const;
-    march(group.tables, mapOf(group), ann, { troop: "gold", targets: [5], strategy }, nextTime());
+    const strategy = { ...defaultStrategy, goal: "nearHome", contact: "holdLine" } as const;
+    march(group.tables, mapOf(group), ann, { troop: "gold", targets: [5], strategy, priorities: defaultPriorities }, nextTime());
     expect(group.kingdomOrders[group.kingdomOrders.length - 1]).toEqual(expect.objectContaining({ coin: "gold", strategy }));
     expect(mapOf(group).planByTroopOf(ann).get("gold")).toEqual({ targets: [5], strategy });
   });
@@ -76,7 +76,7 @@ describe("kingdom commands", () => {
     const group = startedGroup();
     settleHome(group.tables, mapOf(group), ann, someSquare, nextTime());
     expect(rejoinTheRest(group.tables, mapOf(group), ann, "silver", nextTime())).toBe(false);
-    hold(group.tables, mapOf(group), ann, { troop: "silver", strategy: defaultStrategy }, nextTime());
+    hold(group.tables, mapOf(group), ann, { troop: "silver", strategy: defaultStrategy, priorities: defaultPriorities }, nextTime());
     expect(mapOf(group).planByTroopOf(ann).has("silver")).toBe(true);
     expect(rejoinTheRest(group.tables, mapOf(group), ann, "silver", nextTime())).toBe(true);
     expect(mapOf(group).planByTroopOf(ann).has("silver")).toBe(false);
@@ -85,12 +85,12 @@ describe("kingdom commands", () => {
   it("march everyone without own orders, leave a coin's own orders alone, and end them all with a Hold for all", () => {
     const group = startedGroup();
     settleHome(group.tables, mapOf(group), ann, someSquare, nextTime());
-    march(group.tables, mapOf(group), ann, { troop: "silver", targets: [1], strategy: defaultStrategy }, nextTime());
-    march(group.tables, mapOf(group), ann, { troop: "all", targets: [2], strategy: defaultStrategy }, nextTime());
+    march(group.tables, mapOf(group), ann, { troop: "silver", targets: [1], strategy: defaultStrategy, priorities: defaultPriorities }, nextTime());
+    march(group.tables, mapOf(group), ann, { troop: "all", targets: [2], strategy: defaultStrategy, priorities: defaultPriorities }, nextTime());
     expect(mapOf(group).planByTroopOf(ann).get("silver")?.targets).toEqual([1]);
     expect(mapOf(group).planByTroopOf(ann).get("all")?.targets).toEqual([2]);
     const orderCountBeforeHold = group.kingdomOrders.length;
-    hold(group.tables, mapOf(group), ann, { troop: "all", strategy: defaultStrategy }, nextTime());
+    hold(group.tables, mapOf(group), ann, { troop: "all", strategy: defaultStrategy, priorities: defaultPriorities }, nextTime());
     expect(group.kingdomOrders).toHaveLength(orderCountBeforeHold + 1);
     expect(mapOf(group).planByTroopOf(ann)).toEqual(new Map([["all", { targets: [], strategy: defaultStrategy }]]));
   });
@@ -106,7 +106,7 @@ describe("kingdom commands", () => {
   it("never write the ledger", () => {
     const group = startedGroup();
     settleHome(group.tables, mapOf(group), ann, someSquare, nextTime());
-    march(group.tables, mapOf(group), ann, { troop: "silver", targets: [1], strategy: defaultStrategy }, nextTime());
+    march(group.tables, mapOf(group), ann, { troop: "silver", targets: [1], strategy: defaultStrategy, priorities: defaultPriorities }, nextTime());
     expect(group.ledger).toEqual([]);
   });
 });
@@ -157,7 +157,7 @@ describe("kingdom upkeep", () => {
     const timeAt = (hoursAfterDawn: number) => new Date(dawnMs + hoursAfterDawn * 3_600_000).toISOString();
     const keepAt = (hoursAfterDawn: number) => keepKingdom(group.tables, upkeepRowsOf(group), new Date(timeAt(hoursAfterDawn)));
     const marchTo = (target: number, hoursAfterDawn: number) =>
-      march(group.tables, mapOf(group, timeAt(hoursAfterDawn)), ann, { troop: "all", targets: [target], strategy: defaultStrategy }, timeAt(hoursAfterDawn));
+      march(group.tables, mapOf(group, timeAt(hoursAfterDawn)), ann, { troop: "all", targets: [target], strategy: defaultStrategy, priorities: defaultPriorities }, timeAt(hoursAfterDawn));
     settleHome(group.tables, mapOf(group), ann, someSquare, nextTime());
     group.tables.ledger.insert({ memberId: ann, type: "earn", coin: "silver", amount: 1, at: nextTime() });
     keepAt(0.1);

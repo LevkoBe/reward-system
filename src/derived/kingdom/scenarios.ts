@@ -1,4 +1,4 @@
-import { defaultStrategy, tickMs, type CoinKind, type Strategy, type Troop } from "../../rules/rules";
+import { defaultPriorities, defaultStrategy, tickMs, type CoinKind, type Priorities, type Strategy, type Troop } from "../../rules/rules";
 import { kingdomBoard, type BoardPoint } from "./Board";
 import { marchHour } from "./kingdomHours";
 import { KingdomMap, type KingdomGameInfo, type KingdomSnapshot, type Plan } from "./KingdomMap";
@@ -15,6 +15,7 @@ export interface ArmySetup<MemberId extends string = string> {
   soldiers?: readonly SoldierSetup[];
   targets?: readonly BoardPoint[];
   strategy?: Partial<Strategy>;
+  priorities?: Partial<Priorities>;
   planByTroop?: Partial<Record<Troop, { targets: readonly BoardPoint[]; strategy?: Partial<Strategy> }>>;
 }
 
@@ -70,7 +71,8 @@ function realmSnapshotOf(army: ArmySetup): KingdomSnapshot["realms"][number] {
     soldier: { id: `${army.memberId}:${index + 1}`, memberId: army.memberId, coin: soldier.coin ?? "copper" },
     isStill: soldier.isStill ?? false,
   }));
-  return { memberId: army.memberId, realm: { home: squareOf(army.home), planByTroop: planByTroopOf(army) }, recruitCount: soldiers.length, soldiers };
+  const realm = { home: squareOf(army.home), planByTroop: planByTroopOf(army), priorities: { ...defaultPriorities, ...army.priorities } };
+  return { memberId: army.memberId, realm, recruitCount: soldiers.length, soldiers };
 }
 
 export function scenarioMapOf({ armies, world = {} }: ScenarioSetup): KingdomMap {

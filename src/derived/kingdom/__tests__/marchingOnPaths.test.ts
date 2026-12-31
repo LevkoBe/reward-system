@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultStrategy, previewHourCount, type GoalKind, type HeadcountKind } from "../../../rules/rules";
+import { defaultPriorities, defaultStrategy, previewHourCount, type GoalKind, type HeadcountKind } from "../../../rules/rules";
 import type { BoardPoint } from "../Board";
 import { mapFromCheckpointRows, checkpointRowsOf } from "../checkpointCodec";
 import type { KingdomMap } from "../KingdomMap";
@@ -148,7 +148,7 @@ describe("marks as path", () => {
     const loaded = mapFromCheckpointRows(kingdomBoard, annsMap(setup).gameInfo, checkpointRowsOf(annsMap(setup)));
     marchScenarioHours(loaded, 40);
     expect(pointsOf(loaded, ann)).toEqual([{ x: 4, y: 6 }]);
-    const unsent = { troop: "all" as const, targets: bendingBack.map(at), strategy: { ...defaultStrategy, goal: "path" as const } };
+    const unsent = { troop: "all" as const, targets: bendingBack.map(at), strategy: { ...defaultStrategy, goal: "path" as const }, priorities: defaultPriorities };
     const previewMaps = marchPreviewOf(annsMap({ ...setup, targets: [] }), ann, new Date(atHour(0)), unsent);
     expect(previewMaps.map((map) => pointsOf(map, ann)[0])).toEqual(bendingBack.slice(0, previewHourCount));
   });

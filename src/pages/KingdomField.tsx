@@ -51,14 +51,14 @@ export function KingdomField({
   const [draftSquares, setDraftSquares] = useState<readonly number[]>(noDraftSquares);
   const lastSeenView = useKingdomView(lastSeenMap, memberId);
   const needsHome = map.needsHome(memberId);
-  const { chosenCoin, troop, plan, strategy, isChanged: isStrategyChanged } = marchStrategy;
+  const { chosenCoin, troop, plan, strategy, priorities, isChanged: isStrategyChanged } = marchStrategy;
   const hasDraft = draftSquares.length > 0;
   const isBuilding = isBuildingTool(tool);
   const canMarch = hasDraft || (plan !== undefined && plan.targets.length > 0);
   const hasUnsentOrder = !isBuilding && canMarch && (hasDraft || isStrategyChanged);
   const unsentOrder = useMemo(
-    () => (hasUnsentOrder ? { troop, targets: draftSquares, strategy } : undefined),
-    [hasUnsentOrder, troop, draftSquares, strategy],
+    () => (hasUnsentOrder ? { troop, targets: draftSquares, strategy, priorities } : undefined),
+    [hasUnsentOrder, troop, draftSquares, strategy, priorities],
   );
   const playback = useMapPlayback({ map, pastMaps, memberId, unsentOrder, currentTime });
   const isReplaying = playback.kind === "replay";
@@ -89,10 +89,10 @@ export function KingdomField({
     playback.stop();
   };
   const march = () => {
-    if (commands.march({ troop, targets: draftSquares, strategy })) clearDraft();
+    if (commands.march({ troop, targets: draftSquares, strategy, priorities })) clearDraft();
   };
   const hold = () => {
-    if (commands.hold({ troop, strategy })) clearDraft();
+    if (commands.hold({ troop, strategy, priorities })) clearDraft();
   };
   const build = () => {
     if (isBuildingTool(tool) && commands.build(draftSquares, tool)) clearDraft();
@@ -137,6 +137,8 @@ export function KingdomField({
               disabled={isBuilding}
               strategy={strategy}
               onStrategyChange={marchStrategy.changeStrategy}
+              priorities={priorities}
+              onPrioritiesChange={marchStrategy.changePriorities}
             />
           }
           playbackButtons={playbackButtons}

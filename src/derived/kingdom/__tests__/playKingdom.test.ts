@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultStrategy, type Strategy } from "../../../rules/rules";
+import { defaultPriorities, defaultStrategy, type Priorities } from "../../../rules/rules";
 import type { KingdomMap } from "../KingdomMap";
 import { hasKingdomPast, pastKingdomMapsOf, playKingdom, playKingdomAsOf, type KingdomInputs } from "../playKingdom";
 import {
@@ -99,7 +99,10 @@ describe("kingdom checkpoints", () => {
     settleOrder(ann, annHome),
     settleOrder(bob, bobHome),
     planOrder(ann, [bobHome], firstDawn + 2),
-    planOrder(bob, [{ x: 12, y: 3 }], firstDawn + 30, { strategy: { headcount: "markCount", goal: "nearHome", contact: "goAround", protect: ["home", "forts"], onReached: "findBetter" } }),
+    planOrder(bob, [{ x: 12, y: 3 }], firstDawn + 30, {
+      strategy: { headcount: "markCount", goal: "nearHome", contact: "goAround", onReached: "findBetter" },
+      priorities: { duties: ["forts", "home", "sharedMarks", "ownMarks"], protect: ["home", "forts"], higherCoinFirst: false },
+    }),
   ];
   const ledger = [earned(ann, "silver", 3, 1), earned(bob, "bronze", 4, 2), earned(ann, "copper", 2, firstDawn + 3)];
 
@@ -121,17 +124,15 @@ describe("kingdom checkpoints", () => {
     expect(atCheckpoint.targetsOf(ann)).toEqual([at({ x: 3, y: 12 })]);
   });
 
-  it("keep the known protected places, and protect nothing when the stored value is anything else", () => {
-    const protectAfterCheckpoint = (storedFields: object) => {
-      const strategy = { ...defaultStrategy, protect: undefined, ...storedFields } as unknown as Strategy;
-      const inputs = inputsWith({ orders: [settleOrder(ann, annHome), planOrder(ann, [bobHome], 1, { strategy })] });
-      const checkpoints = checkpointsOf(playAt(firstDawn, inputs), firstDawn);
-      return playAt(firstDawn, inputsWith({ checkpoints })).planByTroopOf(ann).get("all")!.strategy.protect;
+  it("keep valid priorities, and fall back to the default for each part that is anything else", () => {
+    const prioritiesAfterCheckpoint = (stored: object) => {
+      const orders = [settleOrder(ann, annHome), planOrder(ann, [bobHome], 1, { priorities: stored as Priorities })];
+      const checkpoints = checkpointsOf(playAt(firstDawn, inputsWith({ orders })), firstDawn);
+      return playAt(firstDawn, inputsWith({ checkpoints })).prioritiesOf(ann);
     };
-    expect(protectAfterCheckpoint({ protect: ["forts", "home"] })).toEqual(["home", "forts"]);
-    expect(protectAfterCheckpoint({ protect: ["forts", "moat"] })).toEqual(["forts"]);
-    expect(protectAfterCheckpoint({ protect: "home" })).toEqual([]);
-    expect(protectAfterCheckpoint({ garrison: 3 })).toEqual([]);
+    const guardsFirst = { duties: ["forts", "home", "ownMarks", "sharedMarks"], protect: ["home", "forts"], higherCoinFirst: false };
+    expect(prioritiesAfterCheckpoint(guardsFirst)).toEqual(guardsFirst);
+    expect(prioritiesAfterCheckpoint({ duties: ["forts"], protect: ["forts", "moat"], higherCoinFirst: "no" })).toEqual({ ...defaultPriorities, protect: ["forts"] });
   });
 
   it("load when their plans were stored in an older form, and keep the orders for all beside a coin's own", () => {

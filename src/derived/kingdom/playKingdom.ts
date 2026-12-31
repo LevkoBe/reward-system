@@ -12,7 +12,7 @@ import { nextDawnHour, playHour } from "./kingdomHours";
 import { KingdomMap, type KingdomGameInfo } from "./KingdomMap";
 import { nextHourAfter } from "./nextHourAfter";
 import { SoldierChangeQueue } from "./soldierChanges";
-import { validStrategy } from "./validStrategy";
+import { validPriorities, validStrategy } from "./validStrategy";
 import { valueOrInserted } from "./valueOrInserted";
 
 export interface KingdomInputs {
@@ -28,15 +28,25 @@ function isTroop(value: unknown): value is Troop {
   return troopKinds.includes(value as Troop);
 }
 
+function applyPriorities(map: KingdomMap, { memberId, priorities }: NewKingdomOrder): void {
+  if (priorities) map.setPriorities(memberId, validPriorities(priorities));
+}
+
 const applyByOrderKind: Record<KingdomOrderKind, (map: KingdomMap, order: NewKingdomOrder, squares: number[]) => void> = {
   settle: (map, { memberId }, [wantedHome]) => {
     if (wantedHome !== undefined) map.settleHome(memberId, wantedHome);
   },
-  plan: (map, { memberId, coin, strategy }, squares) => {
-    if (isTroop(coin)) map.setPlan(memberId, coin, { targets: squares, strategy: validStrategy(strategy) });
+  plan: (map, order, squares) => {
+    const { memberId, coin, strategy } = order;
+    if (!isTroop(coin)) return;
+    map.setPlan(memberId, coin, { targets: squares, strategy: validStrategy(strategy) });
+    applyPriorities(map, order);
   },
-  hold: (map, { memberId, coin, strategy }) => {
-    if (isTroop(coin)) map.hold(memberId, coin, validStrategy(strategy));
+  hold: (map, order) => {
+    const { memberId, coin, strategy } = order;
+    if (!isTroop(coin)) return;
+    map.hold(memberId, coin, validStrategy(strategy));
+    applyPriorities(map, order);
   },
   follow: (map, { memberId, coin }) => {
     if (isTroop(coin)) map.removePlan(memberId, coin);

@@ -8,15 +8,15 @@ export interface KingdomTables {
   kingdomOrders: { insert: (order: NewRowIn<"kingdomOrders">) => unknown };
 }
 
-function writeTroopOrder(tables: KingdomTables, map: KingdomMap, memberId: string, kind: "plan" | "hold", { troop, targets, strategy }: MarchOrder, at: string): boolean {
+function writeTroopOrder(tables: KingdomTables, map: KingdomMap, memberId: string, kind: "plan" | "hold", { troop, targets, strategy, priorities }: MarchOrder, at: string): boolean {
   if (map.needsHome(memberId) || map.winner) return false;
   const { game } = map.gameInfo;
-  tables.kingdomOrders.insert({ memberId, game, kind, squares: [...targets], coin: troop, strategy, at });
+  tables.kingdomOrders.insert({ memberId, game, kind, squares: [...targets], coin: troop, strategy, priorities, at });
   return true;
 }
 
 export function march(tables: KingdomTables, map: KingdomMap, memberId: string, order: MarchOrder, at = now()): boolean {
-  return writeTroopOrder(tables, map, memberId, "plan", { troop: order.troop, ...map.planAfterMarch(memberId, order) }, at);
+  return writeTroopOrder(tables, map, memberId, "plan", { ...order, ...map.planAfterMarch(memberId, order) }, at);
 }
 
 export function hold(tables: KingdomTables, map: KingdomMap, memberId: string, order: Omit<MarchOrder, "targets">, at = now()): boolean {

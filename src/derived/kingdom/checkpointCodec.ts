@@ -2,12 +2,13 @@ import {
   coinKinds,
   coinRankOf,
   troopKinds,
+  type Priorities,
   type Strategy,
   type Troop,
 } from "../../rules/rules";
 import type { Board } from "./Board";
 import { KingdomMap, type KingdomGameInfo, type KingdomSnapshot, type Plan, type Winner } from "./KingdomMap";
-import { validStrategy } from "./validStrategy";
+import { validPriorities, validStrategy } from "./validStrategy";
 
 export interface CheckpointRowContent {
   memberId?: string;
@@ -28,6 +29,7 @@ interface EncodedRealm {
   home: number;
   recruitCount: number;
   plans: EncodedPlan[];
+  priorities?: Priorities;
   soldiers: EncodedSoldier[];
 }
 
@@ -58,6 +60,7 @@ export function checkpointRowsOf(map: KingdomMap): CheckpointRowContent[] {
       home: realm.home,
       recruitCount,
       plans: [...realm.planByTroop].map(([troop, plan]) => encodedPlan(troop, plan)),
+      priorities: realm.priorities,
       soldiers: soldiers.map(({ square, soldier, isStill }) => [square, coinRankOf(soldier.coin), recruitNumberOf(soldier.id), isStill ? 1 : 0]),
     };
     return { memberId, state: JSON.stringify(encoded) };
@@ -75,7 +78,7 @@ export function mapFromCheckpointRows(board: Board, gameInfo: KingdomGameInfo, r
       return [
         {
           memberId,
-          realm: { home: realm.home, planByTroop: new Map(decodedPlans(realm.plans)) },
+          realm: { home: realm.home, planByTroop: new Map(decodedPlans(realm.plans)), priorities: validPriorities(realm.priorities) },
           recruitCount: realm.recruitCount,
           soldiers: realm.soldiers.map(([square, coin, recruitNumber, isStill]) => ({
             square,

@@ -18,6 +18,7 @@ Make the Kingdom cheap to replay, fair, and hard to corrupt, and add strategies,
 - **Time:**
   - An order takes effect at the next hour.
   - An order dated before the latest checkpoint counts as written at the checkpoint. The checkpoint lists the orders it already holds, so none is applied twice.
+  - The army's priorities (`Priorities`) travel with each plan or hold order and belong to the whole army. `ArmyOrders` in `goals.ts` goes through them one duty at a time.
   - Orders need a connection.
 - **Movement:**
   - Every soldier moves at the same time, in rounds.

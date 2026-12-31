@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import type { CellGridState, GridCell, GridPiece } from "@levkobe/c7one-dev/drawing";
 import type { KingdomMap, Soldier } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
-import { kingdomSquareBackground } from "../look/look";
+import { coinColor, kingdomSquareBackground } from "../look/look";
 import { highestTroopFirst, roadSpeedOf, type CoinKind, type TerrainKind, type Troop } from "../rules/rules";
 import { useKingdomOwnerById, type KingdomOwner } from "./useKingdomOwnerById";
 
@@ -56,7 +56,7 @@ function targetLookOf(owner: KingdomOwner, troop: Troop): MarkLook {
 }
 
 export function pieceOf(soldier: Soldier, square: number, owner: KingdomOwner, isStandingStill: boolean): GridPiece {
-  return { id: soldier.id, cell: square, color: owner.color, isFramed: isStandingStill, ...warriorLookOf(owner, soldier.coin) };
+  return { id: soldier.id, cell: square, color: coinColor(soldier.coin), isFramed: isStandingStill, ...warriorLookOf(owner, soldier.coin) };
 }
 
 export interface MarchDraft {

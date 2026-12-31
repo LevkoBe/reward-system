@@ -17,8 +17,8 @@ const sameLetter = { copper: "a", bronze: "a", silver: "a", gold: "a", unique: "
 
 describe("kingdom pieces", () => {
   it("shows each coin's own symbol plainly when the symbols differ", () => {
-    expect(pieceOf(soldierOf("silver"), 3, ownerWith(shapes), false)).toEqual({ id: "soldier-silver", cell: 3, color: "#f80", mark: "■", isFramed: false });
-    expect(pieceOf(soldierOf("gold"), 4, ownerWith(shapes), false)).toEqual({ id: "soldier-gold", cell: 4, color: "#f80", mark: "◆", isFramed: false });
+    expect(pieceOf(soldierOf("silver"), 3, ownerWith(shapes), false)).toEqual({ id: "soldier-silver", cell: 3, color: "var(--color-coin-silver)", mark: "■", isFramed: false });
+    expect(pieceOf(soldierOf("gold"), 4, ownerWith(shapes), false)).toEqual({ id: "soldier-gold", cell: 4, color: "var(--color-coin-gold)", mark: "◆", isFramed: false });
   });
 
   it("frames a soldier that stands still and leaves a moving one unframed", () => {
