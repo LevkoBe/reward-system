@@ -36,5 +36,6 @@
 ## Later
 
 - [ ] Publish the app with google, check other things for completeness
+  - [x] Show the admin the limits of Google Sheets and of the browser: Inbox → ⋮ → Storage and limits
   - [ ] Learn whether it costs anything, what limits apply (e.g., game poll for sheets or amount of log records, etc), what are some app's bottlenecks, potential lag points (check with 0 transition speed), and so on
 - [ ] Consider sound fx, e.g., for gear rotation (mechanical click), for list completion (pencil strike-through), etc

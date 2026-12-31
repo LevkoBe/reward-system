@@ -79,6 +79,7 @@ Players' own rewards never reach you: their authors deliver them.
 | **Catalog** | Earn (the store) and Spend trees. Add and edit categories, deeds and rewards, and drag rows to reorder or move them. A category's icon is picked by typing part of its name, such as *cart*, and choosing from the matching icons; achievements pick theirs the same way. Archive what you no longer want offered. |
 | **Members** | Add members, set roles, invite by email (shared groups). **Restart** starts a player over as new: their deeds, orders, progress and coins go; their name, email, look and invite stay. |
 | **Settings** | Group name, currency name, money name (used by price caps), level scale, admin PIN, the random-deed bonus, the starred deed bonus, and the exchange fee in copper (0 makes exchanges free; a waiting exchange keeps the fee it was asked with). |
+| **Storage and limits** | Where the group's data lives, how it's kept safe, and how close it is to its limits, the closest first. A shared group shows the size of its spreadsheet, this device's requests to Google in the last minute (60 reads and 60 writes are allowed for one account) and how long one read takes. A group on this device shows how full the browser's storage is: about 5 MB in all. |
 
 ### Writing a good deed
 

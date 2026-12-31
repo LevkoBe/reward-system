@@ -4,6 +4,7 @@ import {
   Check,
   EllipsisVertical,
   FolderTree,
+  HardDrive,
   PackageCheck,
   Settings,
   Undo2,
@@ -61,6 +62,7 @@ import { AchievementsTab } from "./AchievementsTab";
 import { CatalogTab } from "./CatalogTab";
 import { MembersTab } from "./MembersTab";
 import { SettingsTab } from "./SettingsTab";
+import { StorageTab } from "./StorageTab";
 import { CoinBadge, PurseBadges } from "./CoinBadge";
 import { EstimateMark } from "./EstimateMark";
 import { ItemTextLists } from "./ItemTextLists";
@@ -75,7 +77,7 @@ type EntryOfKind<Kind extends InboxEntry["kind"]> = Extract<InboxEntry, { kind: 
 
 type RowProps<Kind extends InboxEntry["kind"]> = { entry: EntryOfKind<Kind>; context: InboxRowContext };
 
-const toolPanels = ["achievements", "catalog", "members", "settings"] as const;
+const toolPanels = ["achievements", "catalog", "members", "settings", "storage"] as const;
 type ToolPanel = (typeof toolPanels)[number];
 
 const panelByTool: Record<ToolPanel, ComponentType> = {
@@ -83,9 +85,10 @@ const panelByTool: Record<ToolPanel, ComponentType> = {
   catalog: CatalogTab,
   members: MembersTab,
   settings: SettingsTab,
+  storage: StorageTab,
 };
 
-const iconByTool = { achievements: Award, catalog: FolderTree, members: Users, settings: Settings };
+const iconByTool = { achievements: Award, catalog: FolderTree, members: Users, settings: Settings, storage: HardDrive };
 
 function claimTitleOf(claim: Claim, deed: Deed): string {
   const partialShare = partialShareOf(claim);
