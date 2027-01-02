@@ -1,11 +1,10 @@
 import { useState } from "react";
 import { Crown } from "lucide-react";
 import { Box, Collection, Icon, Item, Surface } from "@levkobe/c7one-dev";
-import { periodWindow } from "@levkobe/c7one-dev/progression";
 import { useRows, type Member } from "../data/data";
-import { memberName } from "../derived/derived";
+import { memberName, reportWindow } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
-import { periodOptions, type ReportPeriod } from "../rules/rules";
+import type { ReportPeriod } from "../rules/rules";
 import { MemberAvatar, useCurrentMember } from "../session/session";
 import { AnnouncementsCard } from "./AnnouncementsCard";
 import { LeaderboardCard } from "./LeaderboardCard";
@@ -54,8 +53,8 @@ function MemberCard({
 }
 
 function GroupStandings() {
-  const [period, setPeriod] = useState<ReportPeriod>("month");
-  const window = periodWindow(period, new Date(), periodOptions);
+  const [period, setPeriod] = useState<ReportPeriod>("last30Days");
+  const window = reportWindow(period, new Date());
   return (
     <Box flow="column" width="fill" className="c7-align gap-4">
       <Box flow="row" width="fill<48rem">

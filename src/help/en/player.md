@@ -194,7 +194,7 @@ Below the cards:
 - **Gifts to you:** Accept or Decline. The coins move to you only if you accept.
 - **Your gifts on the way:** waiting for an answer.
 - **Announcements:** messages from everyone, newest first, and what changed in the app. **New announcement** publishes yours, with a deed from the store if you like, for example one you pay for. The others see it when they next open the app, unless it is over 14 days old by then, and players can add its deed to their own. The last 20 of each person are kept, and you can delete yours.
-- **Leaderboard:** players ranked by what they **earned** for all time, this month or this week. Spending and transfers don't lower it.
+- **Leaderboard:** players ranked by what they **earned** for all time, the last 30 days or the last 7 days, today included. Spending and transfers don't lower it.
 - **Everyone's earnings per day:** all players layered in their kingdom colors, the one who earned most in the chosen period at the back.
 
 The coins move once the admin's app settles the gift.

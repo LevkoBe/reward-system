@@ -104,8 +104,8 @@ export const uk: Translation<typeof en, "uk"> = {
 
   period: "Період",
   "period.all": "За весь час",
-  "period.month": "Цього місяця",
-  "period.week": "Цього тижня",
+  "period.last30Days": "Останні 30 днів",
+  "period.last7Days": "Останні 7 днів",
   "leaderboard.title": "Рейтинг",
   "leaderboard.rank": "Місце",
   "leaderboard.member": "Учасник",

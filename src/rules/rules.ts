@@ -185,7 +185,7 @@ export function isAchievementRule(value: unknown): value is AchievementRule {
 
 export const periodOptions: PeriodOptions = { weekStartsOn: 1 };
 
-export const reportPeriods = ["all", "month", "week"] as const;
+export const reportPeriods = ["all", "last30Days", "last7Days"] as const;
 export type ReportPeriod = (typeof reportPeriods)[number];
 
 export const earnModes = ["all", "day", "week", "month"] as const;

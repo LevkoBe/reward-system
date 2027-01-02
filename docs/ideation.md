@@ -1,5 +1,7 @@
 # Plans
 
+- [ ] deed payments sometimes pay when they were approved instead of when they were completed
+
 # Ideation
 
 # When I have no other changes to make

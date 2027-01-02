@@ -91,8 +91,8 @@ export const en = {
 
   period: "Period",
   "period.all": "All time",
-  "period.month": "This month",
-  "period.week": "This week",
+  "period.last30Days": "Last 30 days",
+  "period.last7Days": "Last 7 days",
   "leaderboard.title": "Leaderboard",
   "leaderboard.rank": "Rank",
   "leaderboard.member": "Member",

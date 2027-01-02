@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { periodWindow } from "@levkobe/c7one-dev/progression";
-import { periodOptions } from "../../rules/rules";
+import type { ReportPeriod } from "../../rules/rules";
 import type { Category, LedgerEntry, Member } from "../../data/data";
 import { claim } from "../../commands/commands";
 import { deedRow, memoryGroup, nextTime, rewardRow, storeDeedRow } from "../../commands/__tests__/memoryGroup";
@@ -11,6 +11,7 @@ import {
   isOneEmptyCategory,
   leaderboard,
   lifetimeEarned,
+  reportWindow,
   type CatalogBranch,
   type CatalogLeaf,
 } from "../derived";
@@ -66,14 +67,18 @@ describe("leaderboard", () => {
 });
 
 describe("leaderboard periods", () => {
-  it("this week starts on Monday, so Sunday's entries count and last Sunday's don't", () => {
+  it.each<[ReportPeriod, number]>([
+    ["last7Days", 7],
+    ["last30Days", 30],
+  ])("%s covers today and the days before it, across a month's start", (period, dayCount) => {
+    const firstDay = new Date(2026, 5, 3 - dayCount + 1);
     const ledger = [
-      entry("ann", "earn", 50, new Date(2026, 4, 17, 23, 59).toISOString()),
-      entry("bob", "earn", 5, new Date(2026, 4, 18, 0, 0).toISOString()),
-      entry("bob", "earn", 2, new Date(2026, 4, 24, 23, 59).toISOString()),
+      entry("ann", "earn", 50, new Date(firstDay.getTime() - 1).toISOString()),
+      entry("bob", "earn", 5, firstDay.toISOString()),
+      entry("bob", "earn", 2, new Date(2026, 5, 3, 23, 59).toISOString()),
     ];
-    const week = periodWindow("week", new Date(2026, 4, 24, 12), periodOptions);
-    expect(leaderboard([ann, bob], ledger, week).map((standing) => [standing.member.id, standing.earned])).toEqual([
+    const standings = leaderboard([ann, bob], ledger, reportWindow(period, new Date(2026, 5, 3, 12)));
+    expect(standings.map((standing) => [standing.member.id, standing.earned])).toEqual([
       ["bob", 7],
       ["ann", 0],
     ]);

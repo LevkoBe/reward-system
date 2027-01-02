@@ -22,6 +22,7 @@ export type { CatalogLeaf, CatalogBranch, EmptyCategories, EmptyCategoryFilter }
 export { canChangeCategory, categoryOwnershipFor } from "./categoryOwnership";
 export { leaderboard } from "./leaderboard";
 export type { Standing } from "./leaderboard";
+export { reportWindow } from "./reportWindow";
 export { deedEvents } from "./deedEvents";
 export {
   categoriesOfSideInTreeOrder,

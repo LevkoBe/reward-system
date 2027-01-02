@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { Box, Select } from "@levkobe/c7one-dev";
 import { BarChart, Heatmap, LineChart } from "@levkobe/c7one-dev/charts";
-import { periodWindow } from "@levkobe/c7one-dev/progression";
 import { useMemberStats, useStreakmap } from "../commands/commands";
+import { reportWindow } from "../derived/derived";
 import { useI18n } from "../i18n/i18n";
 import { useCategoryColors } from "../look/look";
-import { periodOptions, type ReportPeriod } from "../rules/rules";
+import type { ReportPeriod } from "../rules/rules";
 import { useCurrentMember } from "../session/session";
 import { PeriodSelect } from "./PeriodSelect";
 import { StatsCard } from "./StatsCard";
@@ -21,7 +21,7 @@ function MemberStatsView({
 }) {
   const { t } = useI18n();
   const stats = useMemberStats(memberId);
-  const window = periodWindow(period, new Date(), periodOptions);
+  const window = reportWindow(period, new Date());
   const dailyEarnings = stats.dailyEarnings(window);
   const categoryColors = useCategoryColors();
   const categoryEarnings = stats
@@ -60,7 +60,7 @@ export function StatsPage() {
   const { t } = useI18n();
   const currentMember = useCurrentMember();
   const playerItems = usePlayerItems();
-  const [period, setPeriod] = useState<ReportPeriod>("month");
+  const [period, setPeriod] = useState<ReportPeriod>("last30Days");
   const [pickedMemberId, setPickedMemberId] = useState<string>();
   if (!currentMember) return null;
   const picksMember = currentMember.role === "admin";
